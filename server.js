@@ -142,7 +142,7 @@ function nightPlan(){const d=G.day,ap=G.reqs.filter(r=>r.day===d&&r.status==="ap
   return {deaths,notes}}
 function body(req){return new Promise(r=>{let b="";req.on("data",d=>{b+=d;if(b.length>1e6)req.destroy()});req.on("end",()=>{try{r(JSON.parse(b||"{}"))}catch(e){r({})}})})}
 const json=(res,code,o)=>{res.writeHead(code,{"Content-Type":"application/json"});res.end(JSON.stringify(o))};
-const MIME={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".css":"text/css",".webp":"image/webp",".png":"image/png",".jpg":"image/jpeg",".svg":"image/svg+xml",".json":"application/json"};
+const MIME={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".css":"text/css",".webp":"image/webp",".png":"image/png",".jpg":"image/jpeg",".svg":"image/svg+xml",".json":"application/json",".webmanifest":"application/manifest+json"};
 const who=t=>G.players.find(p=>p.token===t)||null, spec=t=>G.specs.find(s=>s.token===t)||null;
 const pushMsg=(arr,m)=>{arr.push(m);if(arr.length>300)arr.splice(0,arr.length-300)};
 

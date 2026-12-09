@@ -1,5 +1,5 @@
 <!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Lupus in Tabula</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2a1760"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Lupus"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="apple-touch-icon" href="icons/icon-180.png"><title>Lupus in Tabula</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cardo:wght@400;700&family=Inter:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="app.css"></head><body>
 <div id="app"></div>
@@ -132,4 +132,4 @@ function bind(me){
 async function send(){const tx=$("#tx");if(!tx||!tx.value.trim())return;const text=tx.value;tx.value="";drafts[chan]="";const r=await post("/api/chat",{token,chan,text});if(r.error){msg=r.error;tx.value=text;drafts[chan]=text;alert(r.error)}}
 async function join(){const r=await post("/api/join",{name:prof.name,color:prof.color,photo:prof.photo,spec:$("#sp").checked,token});if(r.error){msg=r.error;return render()}token=r.token;try{localStorage.setItem("lupus-token",token)}catch(e){}msg="";connect()}
 if(token)connect();else render();
-</script></body></html>
+</script><script>if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})</script></body></html>
