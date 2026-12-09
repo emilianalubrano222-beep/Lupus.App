@@ -131,5 +131,5 @@ function bind(me){
 }
 async function send(){const tx=$("#tx");if(!tx||!tx.value.trim())return;const text=tx.value;tx.value="";drafts[chan]="";const r=await post("/api/chat",{token,chan,text});if(r.error){msg=r.error;tx.value=text;drafts[chan]=text;alert(r.error)}}
 async function join(){const r=await post("/api/join",{name:prof.name,color:prof.color,photo:prof.photo,spec:$("#sp").checked,token});if(r.error){msg=r.error;return render()}token=r.token;try{localStorage.setItem("lupus-token",token)}catch(e){}msg="";connect()}
-if(token)connect();else render();
+render();if(token){try{connect()}catch(e){}setTimeout(()=>{if(!V&&token){token=null;try{localStorage.removeItem("lupus-token")}catch(x){}try{es&&es.close()}catch(x){}render()}},12000)}
 </script><script>if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})</script></body></html>
