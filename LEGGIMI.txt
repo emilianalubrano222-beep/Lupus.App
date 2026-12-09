@@ -1,0 +1,16 @@
+LUPUS IN TABULA ONLINE - versione 0.2 (prova)
+
+AVVIO: serve Node.js. Doppio clic su avvia-windows.bat (Windows), avvia-mac.command (Mac) o ./avvia-linux.sh.
+La finestra mostra il PIN e gli indirizzi.
+  - Il GM apre  http://localhost:3000/gm  e inserisce il PIN.
+  - I giocatori aprono l'indirizzo mostrato dal telefono (stesso Wi-Fi). Per giocare da casa diverse vedi ONLINE.txt.
+  - Chi vuole solo guardare spunta "spettatore" quando entra.
+
+COSA FA
+  - Fino a 20 giocatori + GM, spettatori illimitati (icona occhio con l'elenco).
+  - Il GM sceglie il mazzo (anche suggerito), distribuisce, pubblica i ruoli in bacheca (carte originali).
+  - Ogni giocatore vede la carta che si gira; toccando il proprio avatar la rivede.
+  - Di notte i poteri si inviano al GM, che approva/rifiuta e risponde (Buono/Cattivo/Si/No).
+  - Chat: pubblica (solo di giorno), ognuno col GM, Lupi, Satanisti, Fantasmi, Spettatori. Nessuna chat privata tra giocatori.
+  - Votazione 1, sospettati, arringhe, votazione finale con i Fantasmi.
+LIMITI: gli effetti dei poteri li applica il GM a mano (tranne "approva ed elimina bersaglio"). Voce: usate ancora Discord.
