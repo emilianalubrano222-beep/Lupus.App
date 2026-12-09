@@ -119,7 +119,8 @@ function closeVote(){const v=G.vote;if(!v||!v.open)throw "Nessuna votazione aper
     G.phase="arringa";G.ann.unshift({t:now(),text:"Vanno in arringa: "+v.result.suspects.join(", ")+". Ora le arringhe."})}
   else{const win=t[0],tie=!win||(t[1]&&t[1].voters.length===win.voters.length);
     v.result={winner:tie?null:win.target,name:tie?null:win.name,tie:!!tie};
-    G.ann.unshift({t:now(),text:tie?"Parità: nessuno viene eliminato.":win.name+" è il più votato e viene eliminato dal GM."})}
+    if(!tie){const q=P(win.target);if(q)q.alive=false}G.phase="day";
+    G.ann.unshift({t:now(),text:tie?"Parità: nessuno viene eliminato.":win.name+" è il più votato ed è eliminato. Passa tra i morti."})}
   log("Votazione chiusa")}
 
 // ---- poteri automatici (il GM conferma sempre) ----
