@@ -1,0 +1,256 @@
+// Lupus in Tabula online — server senza dipendenze (versione 0.2). Avvio: node server.js
+const http=require("http"),fs=require("fs"),path=require("path"),crypto=require("crypto"),os=require("os");
+const {ROLES,BY}=require("./public/roles.js");
+const PORT=+process.env.PORT||3000, PUB=path.join(__dirname,"public"), SAVE=path.join(__dirname,"stato.json");
+const PIN=process.env.PIN||String(1000+crypto.randomInt(9000));
+const rnd=n=>crypto.randomInt(n), shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const uid=()=>crypto.randomBytes(8).toString("hex");
+const now=()=>{const d=new Date();return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")};
+
+const fresh=()=>({phase:"lobby",day:0,corvi:0,sirena:0,siglaOn:false,siglaId:"lxBEsEJpiL0",nSus:2,dealId:0,players:[],specs:[],log:[],ann:[],vote:null,reqs:[],board:null,
+  chat:{pub:[],wolves:[],sat:[],ghost:[],spec:[],gm:{}}});
+let G=fresh();
+try{G=Object.assign(G,JSON.parse(fs.readFileSync(SAVE,"utf8")))}catch(e){}
+const save=()=>{try{fs.writeFileSync(SAVE,JSON.stringify(G))}catch(e){}};
+const clients=new Set();
+const log=t=>{G.log.unshift(now()+" "+t);G.log=G.log.slice(0,200)};
+const isOn=t=>[...clients].some(c=>c.token===t);
+const P=id=>G.players.find(p=>p.id===id);
+const isWolf=p=>!!p.roleId&&BY[p.roleId].wolf;
+const isSat=p=>!!p.roleId&&(p.sat||BY[p.roleId].fac==="satanista");
+const shownId=p=>p.roleId===14?33:p.roleId; // il Distorto crede di essere la Veggente
+
+function companions(p){
+  const R=BY[p.roleId],others=f=>G.players.filter(x=>x!==p&&f(x)).map(x=>x.name),out=[];
+  if(p.roleId===14)return out;
+  if(R.wolf){const w=others(isWolf);out.push(w.length?"Gli altri Lupi: "+w.join(", "):"Sei l'unico Lupo.")}
+  if(R.knows){const w=others(isWolf);out.push("I Lupi sono: "+(w.join(", ")||"nessuno"))}
+  if(isSat(p)){const s=others(isSat);out.push(s.length?"Gli altri Satanisti: "+s.join(", "):"Sei l'unico Satanista.")}
+  return out;
+}
+
+// ---- chat: chi può leggere / scrivere ----
+// Regole: pubblica solo di giorno (vivi); GM con ogni giocatore sempre; Lupi tra Lupi; Satanisti tra Satanisti;
+// Fantasmi tra Fantasmi; spettatori tra spettatori. Nessuna chat privata tra giocatori.
+function chansFor(c){
+  const out=[];
+  const dayOpen=G.phase==="day"||G.phase==="arringa"||G.phase==="vote"; // durante i corvi (silenzio) la pubblica è chiusa
+  if(c.gm){
+    out.push({id:"pub",label:"Pubblica",tag:"GM scrive sempre",w:true,msgs:G.chat.pub});
+    out.push({id:"wolves",label:"Lupi",tag:"Solo lettura",w:false,msgs:G.chat.wolves});
+    out.push({id:"sat",label:"Satanisti",tag:"Solo lettura",w:false,msgs:G.chat.sat});
+    out.push({id:"ghost",label:"Fantasmi",tag:"Solo lettura",w:false,msgs:G.chat.ghost});
+    out.push({id:"spec",label:"Spettatori",tag:"Solo lettura",w:false,msgs:G.chat.spec});
+    return out;
+  }
+  const sp=G.specs.find(s=>s.token===c.token);
+  if(sp){
+    out.push({id:"pub",label:"Pubblica",tag:"Sola lettura",w:false,msgs:G.chat.pub});
+    out.push({id:"spec",label:"Spettatori",tag:"Solo spettatori",w:true,msgs:G.chat.spec});
+    return out;
+  }
+  const me=G.players.find(p=>p.token===c.token);if(!me)return out;
+  out.push({id:"pub",label:"Pubblica",tag:dayOpen?"Aperta":"Solo di giorno",w:me.alive&&dayOpen,msgs:G.chat.pub});
+  out.push({id:"gm",label:"Scrivi al GM",tag:"Sempre aperta",w:true,msgs:G.chat.gm[me.id]||[]});
+  if(isWolf(me))out.push({id:"wolves",label:"Lupi",tag:"Solo Lupi",w:me.alive,msgs:G.chat.wolves});
+  if(isSat(me))out.push({id:"sat",label:"Satanisti",tag:"Solo Satanisti",w:me.alive,msgs:G.chat.sat});
+  if(!me.alive)out.push({id:"ghost",label:"Fantasmi",tag:"Solo Fantasmi",w:true,msgs:G.chat.ghost});
+  return out;
+}
+const slim=ch=>ch.map(c=>({id:c.id,label:c.label,tag:c.tag,w:c.w,msgs:c.msgs.slice(-60)}));
+const pub=p=>({id:p.id,name:p.name,alive:p.alive,online:isOn(p.token)});
+
+function voteView(c,me){
+  const v=G.vote;if(!v)return null;
+  const elig=G.players.filter(p=>v.stage===2||p.alive);
+  const o={stage:v.stage,open:v.open,suspects:v.suspects||null,voted:Object.keys(v.cast).length,total:elig.length,mine:me?(v.cast[me.id]||null):null,
+    can:!!me&&v.open&&(v.stage===2?v.order[v.turn]===me.id:me.alive)};
+  if(v.stage===2&&v.open){const cur=P(v.order[v.turn]);o.turnName=cur?cur.name:null;o.turnDead=cur?!cur.alive:false;o.done=v.turn}
+  if(!v.open&&v.result)o.result=v.result;
+  return o;
+}
+function viewFor(c){
+  const base={phase:G.phase,corvi:G.corvi||0,sirena:G.sirena||0,sigla:G.siglaOn?G.siglaId:null,nSus:G.nSus||2,day:G.day,dealId:G.dealId,players:G.players.map(pub),specs:G.specs.map(s=>({id:s.id,name:s.name,online:isOn(s.token)})),
+    ann:G.ann.slice(0,30),board:G.board,chans:slim(chansFor(c))};
+  if(c.gm){
+    return Object.assign(base,{gm:true,pin:PIN,rows:G.players.map(p=>({id:p.id,name:p.name,alive:p.alive,online:isOn(p.token),roleId:p.roleId||null,sat:!!p.sat,extra:p.extra||""})),
+      gmThreads:Object.fromEntries(Object.entries(G.chat.gm).map(([k,v])=>[k,v.slice(-60)])),
+      reqs:G.reqs.slice(-60),plan:nightPlan(),log:G.log.slice(0,60),vote:G.vote?Object.assign(voteView(c,null),{tally:tally()}):null});
+  }
+  const sp=G.specs.find(s=>s.token===c.token);
+  if(sp)return Object.assign(base,{me:{id:sp.id,name:sp.name,spec:true},vote:voteView(c,null)});
+  const me=G.players.find(p=>p.token===c.token);
+  if(!me)return Object.assign(base,{me:null});
+  base.me={id:me.id,name:me.name,alive:me.alive,roleId:me.roleId?shownId(me):null,companions:me.roleId?companions(me):[],extra:me.extra||""};
+  base.reqs=G.reqs.filter(r=>r.pid===me.id).slice(-10);
+  base.vote=voteView(c,me);
+  return base;
+}
+function tally(){const v=G.vote;if(!v)return[];const t={};for(const[voter,x]of Object.entries(v.cast)){(t[x]=t[x]||[]).push(voter)}
+  return Object.entries(t).map(([target,vs])=>({target,name:(P(target)||{}).name,voters:vs.map(i=>(P(i)||{}).name)})).sort((a,b)=>b.voters.length-a.voters.length)}
+function push(){for(const c of clients){try{c.res.write("data:"+JSON.stringify(viewFor(c))+"\n\n")}catch(e){clients.delete(c)}}}
+const changed=()=>{save();push()};
+
+// ---- distribuzione ruoli ----
+function deal(counts,fill){
+  const ps=G.players;if(!ps.length)throw "Nessun giocatore.";
+  let deck=[];for(const[id,n]of Object.entries(counts||{}))for(let i=0;i<n;i++)if(BY[id])deck.push(+id);
+  if(fill)while(deck.length<ps.length)deck.push(9);
+  if(deck.length<ps.length)throw `Mazzo troppo corto: ${deck.length} carte per ${ps.length} giocatori.`;
+  deck=shuffle(deck);
+  if(deck.length>ps.length){let pick=deck.slice(0,ps.length),rest=deck.slice(ps.length);
+    if(!pick.some(id=>BY[id].wolf)){const wi=rest.findIndex(id=>BY[id].wolf);if(wi>=0){const bi=pick.findIndex(id=>BY[id].fac==="buono");const k=bi>=0?bi:0;[pick[k],rest[wi]]=[rest[wi],pick[k]]}}
+    deck=shuffle(pick)}
+  ps.forEach((p,i)=>{p.roleId=deck[i];p.alive=true;p.sat=false;p.extra="";
+    if(p.roleId===55)p.extra="Moneta iniziale: "+(rnd(2)?"Testa → vince con i Buoni":"Croce → vince con i Cattivi")});
+  const cnt={};deck.forEach(id=>cnt[id]=(cnt[id]||0)+1);
+  G.dealId++;G.phase="night";G.day=0;G.vote=null;G.reqs=[];G.ann=[];
+  G.chat={pub:[],wolves:[],sat:[],ghost:[],spec:G.chat.spec,gm:{}};
+  G.boardDraft=Object.entries(cnt).map(([id,n])=>({id:+id,n})).sort((a,b)=>a.id-b.id);
+  log("Ruoli distribuiti a "+ps.length+" giocatori");
+}
+
+function closeVote(){const v=G.vote;if(!v||!v.open)throw "Nessuna votazione aperta.";v.open=false;const t=tally();
+  if(v.stage===1){const top=t.map(x=>x.voters.length);const N=G.nSus||2,lim=top[N-1]!==undefined?top[N-1]:0;
+    v.next=t.filter(x=>x.voters.length>=lim&&x.voters.length>0).map(x=>x.target);v.result={suspects:v.next.map(i=>(P(i)||{}).name)};
+    G.phase="arringa";G.ann.unshift({t:now(),text:"Vanno in arringa: "+v.result.suspects.join(", ")+". Ora le arringhe."})}
+  else{const win=t[0],tie=!win||(t[1]&&t[1].voters.length===win.voters.length);
+    v.result={winner:tie?null:win.target,name:tie?null:win.name,tie:!!tie};
+    G.ann.unshift({t:now(),text:tie?"Parità: nessuno viene eliminato.":win.name+" è il più votato e viene eliminato dal GM."})}
+  log("Votazione chiusa")}
+
+// ---- poteri automatici (il GM conferma sempre) ----
+const SEEN_GOOD=[37,39,40,43,49,50,54,55,62,66,67],IMMUNE=/immune (allo sbrano|ai lupi|di notte)|non muore di notte/i;
+function seenAs(p){const R=BY[p.roleId];if(!R)return"";if(SEEN_GOOD.includes(p.roleId))return"Buono";
+  if(R.fac==="buono")return"Buono";if(R.fac==="cattivo")return"Cattivo";return""} // solitari/satanisti non codificati: decide il GM
+const kindOf=p=>{const id=shownId(p);if(id===33&&p.roleId!==14)return"seer";if(p.roleId===23)return"medium";if(p.roleId===7)return"protect";if(BY[p.roleId].wolf)return"wolfkill";return"manual"};
+function suggestFor(p,t,kind){if(!t)return"";
+  if(kind==="seer"){if(t.roleId===11)return seenAs(t)+" (attenzione: il Criceto Mannaro muore se visto dalla Veggente)";return seenAs(t)}
+  if(kind==="medium")return t.alive?"":seenAs(t);return""}
+function nightPlan(){const d=G.day,ap=G.reqs.filter(r=>r.day===d&&r.status==="approved"),deaths=[],notes=[];
+  const prot=ap.filter(r=>r.kind==="protect"&&r.target).map(r=>r.target);
+  const wk=ap.filter(r=>r.kind==="wolfkill"&&r.target).slice(-1)[0];
+  if(wk){const t=P(wk.target);if(t&&t.alive){
+    if(prot.includes(t.id))notes.push(t.name+": sbranamento fermato dal Bodyguard.");
+    else if(IMMUNE.test(BY[t.roleId].desc))notes.push(t.name+" ("+BY[t.roleId].name+") è immune: "+BY[t.roleId].desc);
+    else deaths.push({id:t.id,name:t.name,why:"sbranato dai Lupi"})}}
+  for(const r of ap.filter(r=>r.kind==="seer"&&r.target)){const t=P(r.target);if(t&&t.alive&&t.roleId===11&&!deaths.some(x=>x.id===t.id))deaths.push({id:t.id,name:t.name,why:"visto dalla Veggente (Criceto Mannaro)"})}
+  for(const r of ap.filter(r=>r.kind==="manual"))notes.push("Da applicare a mano: "+r.name+" ("+r.role+") → "+r.targetName+(r.note?" — "+r.note:""));
+  return {deaths,notes}}
+function body(req){return new Promise(r=>{let b="";req.on("data",d=>{b+=d;if(b.length>1e6)req.destroy()});req.on("end",()=>{try{r(JSON.parse(b||"{}"))}catch(e){r({})}})})}
+const json=(res,code,o)=>{res.writeHead(code,{"Content-Type":"application/json"});res.end(JSON.stringify(o))};
+const MIME={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".css":"text/css",".webp":"image/webp",".png":"image/png",".jpg":"image/jpeg",".svg":"image/svg+xml",".json":"application/json"};
+const who=t=>G.players.find(p=>p.token===t)||null, spec=t=>G.specs.find(s=>s.token===t)||null;
+const pushMsg=(arr,m)=>{arr.push(m);if(arr.length>300)arr.splice(0,arr.length-300)};
+
+http.createServer(async(req,res)=>{
+  const u=new URL(req.url,"http://x");
+  if(u.pathname==="/api/stream"){
+    const c={res,token:u.searchParams.get("token"),gm:u.searchParams.get("pin")===PIN};
+    if(!c.gm&&!who(c.token)&&!spec(c.token)){res.writeHead(401);return res.end()}
+    res.writeHead(200,{"Content-Type":"text/event-stream","Cache-Control":"no-cache",Connection:"keep-alive"});
+    res.write("retry:2000\n\n");clients.add(c);res.write("data:"+JSON.stringify(viewFor(c))+"\n\n");push();
+    const hb=setInterval(()=>{try{res.write(":hb\n\n")}catch(e){}},20000);
+    req.on("close",()=>{clearInterval(hb);clients.delete(c);push()});return;
+  }
+  if(req.method==="POST"&&u.pathname.startsWith("/api/")){
+    const b=await body(req);
+    try{
+      if(u.pathname==="/api/join"){
+        const name=String(b.name||"").trim().slice(0,24);
+        let p=b.token&&(who(b.token)||spec(b.token));
+        if(!p){if(!name)throw "Scrivi un nome.";
+          const lc=name.toLowerCase(),dup=[...G.players,...G.specs].find(x=>x.name.toLowerCase()===lc);
+          if(dup){if(isOn(dup.token))throw "Nome già in uso.";p=dup} // riprende il posto se era scollegato
+          else if(b.spec){p={id:uid(),token:uid()+uid(),name};G.specs.push(p);log(name+" guarda la partita")}
+          else{if(G.phase!=="lobby")throw "La partita è già iniziata: puoi entrare come spettatore.";if(G.players.length>=20)throw "Massimo 20 giocatori.";
+            p={id:uid(),token:uid()+uid(),name,alive:true,roleId:null,sat:false,extra:""};G.players.push(p);log(name+" è entrato")}}
+        changed();return json(res,200,{token:p.token});
+      }
+      if(u.pathname==="/api/chat"){
+        const text=String(b.text||"").trim().slice(0,400);if(!text)throw "Messaggio vuoto.";
+        const gm=b.pin===PIN;let c=null;
+        if(gm){
+          const m={t:now(),from:"GM",text,gm:true};
+          if(b.chan==="pub")pushMsg(G.chat.pub,m);
+          else if(b.chan==="gm"&&P(b.pid)){pushMsg(G.chat.gm[b.pid]=G.chat.gm[b.pid]||[],m)}
+          else throw "Il GM può scrivere nella pubblica o a un giocatore.";
+          changed();return json(res,200,{ok:1});
+        }
+        const cl={token:b.token};const list=chansFor(cl),ch=list.find(x=>x.id===b.chan);
+        if(!ch)throw "Chat non disponibile.";if(!ch.w)throw "Questa chat adesso è chiusa.";
+        const me=who(b.token)||spec(b.token);const m={t:now(),from:me.name,text,pid:me.id};
+        if(b.chan==="gm")pushMsg(G.chat.gm[me.id]=G.chat.gm[me.id]||[],m);else pushMsg(G.chat[b.chan],m);
+        changed();return json(res,200,{ok:1});
+      }
+      if(u.pathname==="/api/vote"){const p=who(b.token);const v=G.vote;if(!p||!v||!v.open)throw "Votazione chiusa.";
+        if(!(v.stage===2||p.alive))throw "Non puoi votare.";
+        if(b.target&&!(v.suspects?v.suspects.includes(b.target):(P(b.target)&&P(b.target).alive)))throw "Bersaglio non valido.";
+        if(v.stage===2){if(v.order[v.turn]!==p.id)throw "Non è il tuo turno.";if(!b.target)throw "Scegli chi eliminare.";v.cast[p.id]=b.target;v.turn++;if(v.turn>=v.order.length)closeVote();}
+        else if(b.target)v.cast[p.id]=b.target;else delete v.cast[p.id];
+        changed();return json(res,200,{ok:1})}
+      if(u.pathname==="/api/action"){const p=who(b.token);if(!p||!p.alive)throw "Non puoi agire.";if(G.phase!=="night")throw "I poteri si usano di notte.";
+        const t=P(b.target);const kind=kindOf(p);
+        if(kind==="protect"&&t&&t.id===p.id)throw "Il Bodyguard deve scegliere un altro giocatore.";
+        if(kind==="medium"&&t&&t.alive)throw "Il Medium sceglie un giocatore morto.";
+        if(kind!=="medium"&&t&&!t.alive)throw "Scegli un giocatore vivo.";
+        G.reqs=G.reqs.filter(a=>!(a.pid===p.id&&a.day===G.day&&a.status==="pending"));
+        G.reqs.push({id:uid(),day:G.day,pid:p.id,name:p.name,role:BY[shownId(p)].name,real:BY[p.roleId].name,target:t?t.id:null,targetName:t?t.name:"—",note:String(b.note||"").slice(0,200),status:"pending",answer:"",t:now(),kind,suggest:suggestFor(p,t,kind)});
+        changed();return json(res,200,{ok:1})}
+      if(u.pathname==="/api/gm"){
+        if(b.pin!==PIN)return json(res,403,{error:"PIN errato"});
+        const p=P(b.pid);
+        switch(b.action){
+          case "deal":deal(b.counts,b.fill);break;
+          case "board":{const d=G.boardDraft;if(!d)throw "Distribuisci prima i ruoli.";G.board={t:now(),roles:d,total:G.players.length};log("Ruoli pubblicati in bacheca");break}
+          case "phase":{const ph=b.phase;if(!["night","day"].includes(ph))throw "Fase non valida.";
+            if(ph==="night"&&G.phase!=="night")G.day++;G.phase=ph;if(ph==="day"){G.vote=null;G.sirena=(G.sirena||0)+1}
+            G.ann.unshift({t:now(),text:ph==="night"?"Scende la notte.":"La sirena! È l'alba: i vivi possono parlare, i morti sono muti."});log(ph==="night"?"Inizia la notte":"Inizia il giorno");break}
+          case "alive":if(!p)throw "?";p.alive=!!b.alive;log(p.name+(p.alive?" è tornato in vita":" è morto"));
+            G.ann.unshift({t:now(),text:p.alive?p.name+" è tornato in vita.":p.name+" è stato eliminato."});break;
+          case "clearann":G.ann=[];break;
+          case "sat":if(!p)throw "?";p.sat=!!b.sat;break;
+          case "extra":if(!p)throw "?";p.extra=String(b.text||"").slice(0,200);break;
+          case "announce":{const t=String(b.text||"").trim().slice(0,300);if(!t)throw "Messaggio vuoto.";G.ann.unshift({t:now(),text:t});break}
+          case "corvi":{if(G.phase==="lobby")throw "Distribuisci prima i ruoli.";G.phase="corvi";G.corvi=(G.corvi||0)+1;G.vote={stage:1,open:true,cast:{}};
+            G.ann.unshift({t:now(),text:"I corvi! Silenzio: si vota chi manda in arringa."});log("Corvi: silenzio e votazione");break}
+          case "dawn":{const pl=nightPlan();pl.deaths.forEach(x=>{const q=P(x.id);if(q)q.alive=false});
+            if(G.phase==="night")G.day++;G.phase="day";G.vote=null;G.sirena=(G.sirena||0)+1;
+            G.ann.unshift({t:now(),text:"La sirena! È l'alba. "+(pl.deaths.length?"Stanotte sono morti: "+pl.deaths.map(x=>x.name).join(", ")+".":"Stanotte non è morto nessuno.")});
+            log("Alba: "+(pl.deaths.map(x=>x.name+" ("+x.why+")").join("; ")||"nessun morto"));break}
+          case "sigla":G.siglaOn=true;log("Sigla avviata");break;
+          case "siglaoff":G.siglaOn=false;break;
+          case "nsus":G.nSus=Math.max(1,Math.min(5,+b.n||2));break;
+          case "voteopen":{const st=+b.stage===2?2:1;
+            if(st===2){const sus=G.vote&&G.vote.next;if(!sus||!sus.length)throw "Chiudi prima la prima votazione.";G.phase="vote";G.vote={stage:2,open:true,cast:{},suspects:sus,order:[...G.players.filter(p=>!p.alive),...G.players.filter(p=>p.alive)].map(p=>p.id),turn:0}}
+            else{G.phase="vote";G.vote={stage:1,open:true,cast:{}}}
+            log("Votazione "+st+" aperta");break}
+          case "voteclose":closeVote();break;
+          case "voteskip":{const v=G.vote;if(!v||!v.open||v.stage!==2)throw "Nessun turno da saltare.";v.turn++;if(v.turn>=v.order.length)closeVote();break}
+          case "req":{const r=G.reqs.find(x=>x.id===b.rid);if(!r)throw "Richiesta non trovata.";
+            if(b.decision==="approve")r.status="approved";else if(b.decision==="refuse")r.status="refused";else throw "?";
+            r.answer=String(b.answer||"").slice(0,200);
+            if(r.answer)pushMsg(G.chat.gm[r.pid]=G.chat.gm[r.pid]||[],{t:now(),from:"GM",text:r.answer,gm:true});
+            if(b.kill&&r.target){const tp=P(r.target);if(tp){tp.alive=false;log(tp.name+" eliminato dal potere di "+r.name);G.ann.unshift({t:now(),text:tp.name+" è stato eliminato."})}}
+            break}
+          case "kick":G.players=G.players.filter(x=>x.id!==b.pid);G.specs=G.specs.filter(x=>x.id!==b.pid);if(p)log(p.name+" rimosso");break;
+          case "reset":{const sp=G.specs,ch=G.chat.spec;G=fresh();G.specs=sp;G.chat.spec=ch;log("Partita azzerata");break}
+          case "wipe":G=fresh();break;
+          default:throw "Azione sconosciuta.";
+        }
+        changed();return json(res,200,{ok:1});
+      }
+      return json(res,404,{error:"?"});
+    }catch(e){return json(res,400,{error:String(e)})}
+  }
+  let f=u.pathname==="/"?"/index.html":u.pathname==="/gm"?"/gm.html":u.pathname;
+  const fp=path.normalize(path.join(PUB,f));
+  if(!fp.startsWith(PUB)||!fs.existsSync(fp)||fs.statSync(fp).isDirectory()){res.writeHead(404);return res.end("Non trovato")}
+  res.writeHead(200,{"Content-Type":MIME[path.extname(fp)]||"application/octet-stream","Cache-Control":f.startsWith("/carte/")?"public,max-age=86400":"no-cache"});fs.createReadStream(fp).pipe(res);
+}).listen(PORT,"0.0.0.0",()=>{
+  const ips=Object.values(os.networkInterfaces()).flat().filter(i=>i.family==="IPv4"&&!i.internal).map(i=>i.address);
+  console.log("\n  LUPUS 0.2 — server avviato\n");
+  console.log("  Pannello GM :  http://localhost:"+PORT+"/gm     (PIN: "+PIN+")");
+  console.log("  Giocatori   :  "+(ips.length?ips.map(i=>"http://"+i+":"+PORT).join("  oppure  "):"http://localhost:"+PORT));
+  console.log("\n  Chiudi questa finestra per fermare il server.\n");
+});

@@ -1,0 +1,27 @@
+GIOCARE ONLINE CON TUTTI IN CASE DIVERSE
+========================================
+
+OPZIONE 1 — la più veloce (per provare stasera): tunnel dal computer del GM, gratis, senza account
+  1. Avvia il server come da LEGGIMI.txt (resta aperta la finestra).
+  2. Installa cloudflared (https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/)
+     Windows: winget install --id Cloudflare.cloudflared
+     Mac:     brew install cloudflared
+  3. In un secondo terminale:  cloudflared tunnel --url http://localhost:3000
+  4. Compare un indirizzo tipo https://qualcosa.trycloudflare.com  → mandalo ai giocatori (WhatsApp ecc.).
+     Il GM apre quell'indirizzo + /gm  (oppure localhost:3000/gm).
+  Il computer del GM deve restare acceso per tutta la partita. L'indirizzo cambia a ogni avvio.
+
+OPZIONE 2 — sempre online, senza tenere acceso il computer: Render (piano gratuito)
+  1. Crea un account su github.com e un repository nuovo; carica il contenuto di questa cartella
+     (pulsante "Add file > Upload files").
+  2. Crea un account su render.com > New > Web Service > collega il repository.
+     Runtime: Node. Build Command: (vuoto o "echo ok"). Start Command: node server.js. Piano: Free.
+  3. In "Environment" aggiungi la variabile PIN con un numero scelto da te (es. 4821): sarà il PIN del GM.
+  4. Render ti dà un indirizzo https://lupus-xxxx.onrender.com → quello è per tutti; il GM usa lo stesso + /gm.
+  Note: il piano gratuito si "addormenta" dopo ~15 minuti senza visite e si risveglia in circa un minuto:
+  apri l'indirizzo qualche minuto prima della partita. Se il servizio si riavvia, la partita in corso si perde
+  (il file stato.json non è permanente sul piano gratuito).
+
+SICUREZZA
+  - Con indirizzi pubblici scegli sempre un PIN tuo (PIN=4821 node server.js oppure variabile su Render).
+  - Dai l'indirizzo solo ai giocatori: chi lo ha può entrare con un nome.
