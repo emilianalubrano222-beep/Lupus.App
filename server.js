@@ -12,7 +12,7 @@ const fresh=()=>({phase:"lobby",day:0,corvi:0,sirena:0,siglaOn:false,siglaId:"lx
 let G=fresh();
 try{G=Object.assign(G,JSON.parse(fs.readFileSync(SAVE,"utf8")))}catch(e){}
 const save=()=>{try{fs.writeFileSync(SAVE,JSON.stringify(G))}catch(e){}};
-const clients=new Set();
+const clients=new Set(),voice=new Set();
 const log=t=>{G.log.unshift(now()+" "+t);G.log=G.log.slice(0,200)};
 const isOn=t=>[...clients].some(c=>c.token===t);
 const P=id=>G.players.find(p=>p.id===id);
@@ -60,6 +60,7 @@ function chansFor(c){
 const slim=ch=>ch.map(c=>({id:c.id,label:c.label,tag:c.tag,w:c.w,msgs:c.msgs.slice(-60)}));
 const cleanCol=c=>/^#[0-9a-fA-F]{6}$/.test(c||"")?c:null,cleanPh=x=>typeof x==="string"&&x.length<14000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(x)?x:null;
 const ROOM="LupusInTabula-"+require("crypto").randomBytes(5).toString("hex");
+const cid=c=>c.gm?"gm":((who(c.token)||spec(c.token)||{}).id||null);
 const pub=p=>({id:p.id,name:p.name,alive:p.alive,online:isOn(p.token),color:p.color||null,photo:p.photo||null});
 
 function voteView(c,me){
@@ -72,7 +73,7 @@ function voteView(c,me){
   return o;
 }
 function viewFor(c){
-  const base={room:ROOM,phase:G.phase,corvi:G.corvi||0,sirena:G.sirena||0,sigla:G.siglaOn?G.siglaId:null,nSus:G.nSus||2,day:G.day,dealId:G.dealId,players:G.players.map(pub),specs:G.specs.map(s=>({id:s.id,name:s.name,online:isOn(s.token),color:s.color||null,photo:s.photo||null})),
+  const base={voice:[...voice],room:ROOM,phase:G.phase,corvi:G.corvi||0,sirena:G.sirena||0,sigla:G.siglaOn?G.siglaId:null,nSus:G.nSus||2,day:G.day,dealId:G.dealId,players:G.players.map(pub),specs:G.specs.map(s=>({id:s.id,name:s.name,online:isOn(s.token),color:s.color||null,photo:s.photo||null})),
     ann:G.ann.slice(0,30),board:G.board,chans:slim(chansFor(c))};
   if(c.gm){
     return Object.assign(base,{gm:true,pin:PIN,rows:G.players.map(p=>({id:p.id,name:p.name,alive:p.alive,online:isOn(p.token),roleId:p.roleId||null,sat:!!p.sat,extra:p.extra||""})),
@@ -153,7 +154,7 @@ http.createServer(async(req,res)=>{
     res.writeHead(200,{"Content-Type":"text/event-stream","Cache-Control":"no-cache",Connection:"keep-alive"});
     res.write("retry:2000\n\n");clients.add(c);res.write("data:"+JSON.stringify(viewFor(c))+"\n\n");push();
     const hb=setInterval(()=>{try{res.write(":hb\n\n")}catch(e){}},20000);
-    req.on("close",()=>{clearInterval(hb);clients.delete(c);push()});return;
+    req.on("close",()=>{clearInterval(hb);clients.delete(c);const i=cid(c);if(i&&voice.has(i)&&![...clients].some(x=>cid(x)===i))voice.delete(i);push()});return;
   }
   if(req.method==="POST"&&u.pathname.startsWith("/api/")){
     const b=await body(req);
@@ -168,6 +169,14 @@ http.createServer(async(req,res)=>{
           else{if(G.phase!=="lobby")throw "La partita è già iniziata: puoi entrare come spettatore.";if(G.players.length>=20)throw "Massimo 20 giocatori.";
             p={id:uid(),token:uid()+uid(),name,alive:true,roleId:null,sat:false,extra:"",color:cleanCol(b.color),photo:cleanPh(b.photo)};G.players.push(p);log(name+" è entrato")}}
         changed();return json(res,200,{token:p.token});
+      }
+      if(u.pathname==="/api/rtc"){
+        const gm=b.pin===PIN,me=gm?{id:"gm"}:(who(b.token)||spec(b.token));if(!me)throw "Non sei nella stanza.";
+        if(b.join){voice.add(me.id);push();return json(res,200,{ok:1})}
+        if(b.leave){voice.delete(me.id);push();return json(res,200,{ok:1})}
+        if(b.to&&b.data&&voice.has(me.id)){const msg="event:rtc\ndata:"+JSON.stringify({from:me.id,data:b.data})+"\n\n";
+          for(const c of clients)if(cid(c)===b.to){try{c.res.write(msg)}catch(e){}}}
+        return json(res,200,{ok:1});
       }
       if(u.pathname==="/api/profile"){
         const me=who(b.token)||spec(b.token);if(!me)throw "Non sei nella stanza.";

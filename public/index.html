@@ -4,6 +4,7 @@
 <link rel="stylesheet" href="app.css"></head><body>
 <div id="app"></div>
 <script src="roles.js"></script>
+<script src="voice.js"></script>
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const FAC={buono:"Villaggio",cattivo:"Lupi",solitario:"Solitario",variabile:"Variabile",satanista:"Satanisti"};
@@ -11,7 +12,8 @@ let token=null,V=null,es=null,msg="",chan="pub",sheet=null,popup=null,target=nul
 try{token=localStorage.getItem("lupus-token")}catch(e){}
 const post=(u,b)=>fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}).then(r=>r.json());
 function connect(){if(es)es.close();es=new EventSource("/api/stream?token="+encodeURIComponent(token));
-  es.onmessage=e=>{V=JSON.parse(e.data);if(V.me===null){token=null;try{localStorage.removeItem("lupus-token")}catch(x){}es.close();V=null}
+  es.addEventListener("rtc",e=>Voice.signal(JSON.parse(e.data)));
+  es.onmessage=e=>{V=JSON.parse(e.data);if(V.me)Voice.update(V.voice,canSpeak());if(V.me===null){token=null;try{localStorage.removeItem("lupus-token")}catch(x){}es.close();V=null}
     if(V&&V.me&&!V.me.spec&&V.me.roleId&&V.dealId&&seenDeal!==V.dealId&&sheet!=="reveal"){const k="lupus-deal";let s=null;try{s=localStorage.getItem(k)}catch(x){}
       if(s!==String(V.dealId)){sheet="reveal";try{localStorage.setItem(k,String(V.dealId))}catch(x){}}seenDeal=V.dealId}
     if(V&&V.corvi!=null){if(lastCorvi!==null&&V.corvi>lastCorvi){crow();if(V.me&&!V.me.spec&&V.vote&&V.vote.can)sheet="vote"}lastCorvi=V.corvi}
@@ -46,6 +48,8 @@ function seat(p,i,me){const mine=me&&p.id===me.id,cls="av"+(mine?" me":"")+(targ
 function ghost(p){return `<button class="seat" data-p="${p.id}"><span class="av gh" style="${p.photo?`background:url(${p.photo}) center/cover`:""}">${avTx(p)}<i class="gi">${ghostSvg}</i></span><span class="nm dim">${esc(p.name)}</span></button>`}
 function ph(){return V.phase==="night"?`Notte ${V.day+1}`:V.phase==="day"?`Giorno ${V.day+1}`:V.phase==="corvi"?`Giorno ${V.day+1} · I corvi`:V.phase==="arringa"?`Giorno ${V.day+1} · Arringhe`:V.phase==="vote"?`Giorno ${V.day+1} · Voto`:"Sala d'attesa"}
 function card(id,cls){return `<img class="cardimg ${cls||""}" src="carte/${id}.jpg" alt="${esc(BY[id].name)}">`}
+const canSpeak=()=>!!(V&&V.me&&!V.me.spec&&V.me.alive&&["lobby","day","arringa"].includes(V.phase));
+async function voiceJoin(){Voice.init(V.me.id,{token});const ok=await Voice.join();if(!ok){alert(Voice.err);return}Voice.update(V.voice,canSpeak());await Voice.connectExisting();popup=null;render()}
 function pfForm(title,btn,extra){return `<h1>${title}</h1><div class="pfp"><span class="av big" id="pfav" style="background:${pf.photo?`url(${pf.photo}) center/cover`:pf.color}">${pf.photo?"":esc(ini(pf.name||"?"))}</span><label class="ph">Scegli foto<input type="file" id="pff" accept="image/*" hidden></label>${pf.photo?`<button id="pfx" class="lnk">Togli foto</button>`:""}</div><input id="nm" placeholder="Il tuo nome" maxlength="24" autocomplete="off" value="${esc(pf.name)}"><div class="cols">${COLS.map(c=>`<button class="col ${pf.color===c?"on":""}" data-col="${c}" style="background:${c}"></button>`).join("")}</div>${extra||""}<button class="pri" id="go">${btn}</button>`}
 function pfBind(onok){
   const nm=$("#nm");if(nm)nm.oninput=()=>{pf.name=nm.value};
@@ -91,7 +95,7 @@ function render(){
 function overlay(me){
   if(V.sigla&&!siglaClosed)return `<div class="modal sg"><h2>Si comincia!</h2><div class="yt"><iframe src="https://www.youtube-nocookie.com/embed/${esc(V.sigla)}?autoplay=1&playsinline=1&rel=0" allow="autoplay; encrypted-media" allowfullscreen title="Sigla"></iframe></div><button id="sgx">Chiudi</button></div>`;
   if(popup==="eye")return `<div class="modal" id="bg"><div class="pop"><h3>Chi sta guardando (${V.specs.length})</h3>${V.specs.length?V.specs.map(s=>`<div class="row"><span class="av sm" style="background:${avBg(s)}">${avTx(s)}</span>${esc(s.name)}<small>${s.online?"online":"offline"}</small></div>`).join(""):"<p class='dim'>Nessuno spettatore.</p>"}</div></div>`;
-  if(popup==="menu")return `<div class="modal" id="bg"><div class="pop"><h3>Menu</h3>${V.board?`<button class="pri" id="mb">Bacheca dei ruoli</button>`:`<p class="dim">La bacheca dei ruoli apparirà quando il GM la pubblica.</p>`}<a href="https://meet.jit.si/${V.room}" target="_blank" rel="noopener" class="cl"><button class="pri">📞 Chiamata vocale</button></a><button id="mpf">Il mio profilo</button><button id="mx">Esci dalla stanza</button></div></div>`;
+  if(popup==="menu")return `<div class="modal" id="bg"><div class="pop"><h3>Menu</h3>${V.board?`<button class="pri" id="mb">Bacheca dei ruoli</button>`:`<p class="dim">La bacheca dei ruoli apparirà quando il GM la pubblica.</p>`}<a href="https://meet.jit.si/${V.room}" target="_blank" rel="noopener" class="cl"><button class="pri">📞 Chiamata vocale</button></a>${Voice.on?`<p class="dim">Sei in voce. Usa la barra in basso.</p>`:`<button class="pri" id="mv">🎤 Entra in voce</button><p class="dim">${V.me.spec?"Da spettatore ascolti soltanto.":"Parli di giorno; di notte e durante il voto il microfono è chiuso."}</p>`}<button id="mpf">Il mio profilo</button><button id="mx">Esci dalla stanza</button></div></div>`;
   if(popup==="board"&&V.board)return `<div class="modal" id="bg"><div class="pop wide"><h3>Ruoli della partita</h3><p class="dim">${V.board.total} giocatori. Si vedono i ruoli, non chi li ha. Tocca una carta per ingrandirla.</p><div class="bgrid">${V.board.roles.map(r=>`<button class="bc" data-z="${r.id}"><img src="carte/${r.id}t.jpg" alt="${esc(BY[r.id].name)}"><span>×${r.n}</span></button>`).join("")}</div></div></div>`;
   if(popup&&popup.zoom)return `<div class="modal" id="bg"><div class="zoom">${card(popup.zoom)}</div></div>`;
   if(sheet==="reveal"&&me.roleId)return `<div class="modal rv"><h2>Il GM ha distribuito i ruoli</h2><p>Tocca la carta per girarla</p><div class="scene"><div class="flip" id="flip"><div class="face back">Lupus<br>in Tabula</div><div class="face front">${card(me.roleId)}</div></div></div>${me.companions.length?`<div class="comp" id="cmp" hidden>${me.companions.map(esc).join("<br>")}</div>`:""}<div class="two"><button id="rvh">Nascondi la carta</button><button class="pri" id="rvo">Ho capito</button></div></div>`;
@@ -115,7 +119,7 @@ function bind(me){
   const E=(s,f)=>{const x=$(s);if(x)x.onclick=f};
   E("#eye",()=>{popup="eye";render()});E("#menu",()=>{popup="menu";render()});E("#snd",send);
   E("#bg",e=>{if(e.target.id==="bg"){popup=null;if(sheet&&sheet!=="reveal")sheet=null;render()}});
-  E("#mb",()=>{popup="board";render()});E("#mpf",()=>{pf={name:me.name,color:(prof&&prof.color)||COLS[0],photo:(prof&&prof.photo)||null};popup=null;render()});E("#mx",()=>{try{localStorage.removeItem("lupus-token")}catch(e){}token=null;V=null;if(es)es.close();popup=null;render()});
+  E("#mb",()=>{popup="board";render()});E("#mv",voiceJoin);E("#mpf",()=>{pf={name:me.name,color:(prof&&prof.color)||COLS[0],photo:(prof&&prof.photo)||null};popup=null;render()});E("#mx",()=>{try{localStorage.removeItem("lupus-token")}catch(e){}token=null;V=null;if(es)es.close();popup=null;render()});
   document.querySelectorAll("[data-z]").forEach(b=>b.onclick=e=>{e.stopPropagation();popup={zoom:b.dataset.z};render()});
   E("#pw",()=>{sheet="power";msg="";render()});
   E("#vb",()=>{sheet="vote";render()});E("#vc",()=>{sheet=null;render()});
