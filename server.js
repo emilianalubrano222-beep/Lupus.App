@@ -59,6 +59,7 @@ function chansFor(c){
 }
 const slim=ch=>ch.map(c=>({id:c.id,label:c.label,tag:c.tag,w:c.w,msgs:c.msgs.slice(-60)}));
 const cleanCol=c=>/^#[0-9a-fA-F]{6}$/.test(c||"")?c:null,cleanPh=x=>typeof x==="string"&&x.length<14000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(x)?x:null;
+const ROOM="LupusInTabula-"+require("crypto").randomBytes(5).toString("hex");
 const pub=p=>({id:p.id,name:p.name,alive:p.alive,online:isOn(p.token),color:p.color||null,photo:p.photo||null});
 
 function voteView(c,me){
@@ -71,7 +72,7 @@ function voteView(c,me){
   return o;
 }
 function viewFor(c){
-  const base={phase:G.phase,corvi:G.corvi||0,sirena:G.sirena||0,sigla:G.siglaOn?G.siglaId:null,nSus:G.nSus||2,day:G.day,dealId:G.dealId,players:G.players.map(pub),specs:G.specs.map(s=>({id:s.id,name:s.name,online:isOn(s.token),color:s.color||null,photo:s.photo||null})),
+  const base={room:ROOM,phase:G.phase,corvi:G.corvi||0,sirena:G.sirena||0,sigla:G.siglaOn?G.siglaId:null,nSus:G.nSus||2,day:G.day,dealId:G.dealId,players:G.players.map(pub),specs:G.specs.map(s=>({id:s.id,name:s.name,online:isOn(s.token),color:s.color||null,photo:s.photo||null})),
     ann:G.ann.slice(0,30),board:G.board,chans:slim(chansFor(c))};
   if(c.gm){
     return Object.assign(base,{gm:true,pin:PIN,rows:G.players.map(p=>({id:p.id,name:p.name,alive:p.alive,online:isOn(p.token),roleId:p.roleId||null,sat:!!p.sat,extra:p.extra||""})),
