@@ -1,8 +1,8 @@
 <!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2a1760"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Lupus"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="apple-touch-icon" href="icons/icon-180.png"><title>Lupus in Tabula</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cardo:wght@400;700&family=Inter:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="app.css"></head><body>
-<div id="app"></div>
+<link rel="stylesheet" href="app.css"></head><body><script>window.addEventListener("error",function(e){var a=document.getElementById("app");if(a&&(!a.children.length||/Caricamento/.test(a.innerText)))a.innerHTML='<div style="padding:24px;color:#fff;font:16px -apple-system,sans-serif"><h2>Lupus in Tabula</h2><p>Errore di avvio. Mandalo a chi gestisce il gioco:</p><pre style="white-space:pre-wrap;background:#0006;padding:10px;border-radius:8px">'+String(e.message)+" ("+String(e.filename||"").split("/").pop()+":"+e.lineno+")"+"</pre></div>"});</script>
+<div id="app"><div style="padding:40px;color:#fff;font:16px -apple-system,sans-serif;text-align:center">Caricamento… se resta così più di un minuto, ricarica la pagina.</div></div>
 <script src="roles.js"></script>
 <script src="voice.js"></script>
 <script>
