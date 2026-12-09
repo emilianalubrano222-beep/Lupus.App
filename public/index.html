@@ -35,17 +35,35 @@ let lastSir=null;
 let lastCorvi=null,siglaClosed=false,lastSigla=null;
 const ini=n=>(n||"?").trim()[0].toUpperCase(),TINT=["#7a4fd0","#5f6fe0","#b4559f","#3f9a8a","#c0894a"];
 const tint=(id,i)=>TINT[i%5];
+const COLS=["#7a4fd0","#5f6fe0","#b4559f","#3f9a8a","#c0894a","#d0554f","#4f8fd0","#6aa84f"];
+let prof=null;try{prof=JSON.parse(localStorage.getItem("lupus-profile")||"null")}catch(e){}
+let pf=null; // modulo profilo in modifica
+const avBg=(p,i)=>p.photo?`url(${p.photo}) center/cover`:(p.color||tint(p.id,i||0));
+const avTx=p=>p.photo?"":esc(ini(p.name));
 const ghostSvg='<svg width="14" height="14" viewBox="0 0 24 24" fill="#fff" stroke="#120a2a" stroke-width="1.5"><path d="M5 21V11a7 7 0 0 1 14 0v10l-3-2-2 2-2-2-2 2-2-2-3 2z"/></svg>';
 function seat(p,i,me){const mine=me&&p.id===me.id,cls="av"+(mine?" me":"")+(target===p.id?" tgt":"")+(p.online?"":" off");
-  return `<button class="seat" data-p="${p.id}"><span class="${cls}" style="background:${tint(p.id,i)}">${esc(ini(p.name))}${mine&&me.roleId?'<i class="cb"></i>':""}</span><span class="nm">${esc(p.name)}</span></button>`}
-function ghost(p){return `<button class="seat" data-p="${p.id}"><span class="av gh">${esc(ini(p.name))}<i class="gi">${ghostSvg}</i></span><span class="nm dim">${esc(p.name)}</span></button>`}
+  return `<button class="seat" data-p="${p.id}"><span class="${cls}" style="background:${avBg(p,i)}">${avTx(p)}${mine&&me.roleId?'<i class="cb"></i>':""}</span><span class="nm">${esc(p.name)}</span></button>`}
+function ghost(p){return `<button class="seat" data-p="${p.id}"><span class="av gh" style="${p.photo?`background:url(${p.photo}) center/cover`:""}">${avTx(p)}<i class="gi">${ghostSvg}</i></span><span class="nm dim">${esc(p.name)}</span></button>`}
 function ph(){return V.phase==="night"?`Notte ${V.day+1}`:V.phase==="day"?`Giorno ${V.day+1}`:V.phase==="corvi"?`Giorno ${V.day+1} · I corvi`:V.phase==="arringa"?`Giorno ${V.day+1} · Arringhe`:V.phase==="vote"?`Giorno ${V.day+1} · Voto`:"Sala d'attesa"}
 function card(id,cls){return `<img class="cardimg ${cls||""}" src="carte/${id}.jpg" alt="${esc(BY[id].name)}">`}
+function pfForm(title,btn,extra){return `<h1>${title}</h1><div class="pfp"><span class="av big" id="pfav" style="background:${pf.photo?`url(${pf.photo}) center/cover`:pf.color}">${pf.photo?"":esc(ini(pf.name||"?"))}</span><label class="ph">Scegli foto<input type="file" id="pff" accept="image/*" hidden></label>${pf.photo?`<button id="pfx" class="lnk">Togli foto</button>`:""}</div><input id="nm" placeholder="Il tuo nome" maxlength="24" autocomplete="off" value="${esc(pf.name)}"><div class="cols">${COLS.map(c=>`<button class="col ${pf.color===c?"on":""}" data-col="${c}" style="background:${c}"></button>`).join("")}</div>${extra||""}<button class="pri" id="go">${btn}</button>`}
+function pfBind(onok){
+  const nm=$("#nm");if(nm)nm.oninput=()=>{pf.name=nm.value};
+  document.querySelectorAll(".col").forEach(b=>b.onclick=()=>{pf.name=nm.value;pf.color=b.dataset.col;pf.photo=pf.photo;render()});
+  const f=$("#pff");if(f)f.onchange=()=>{const file=f.files[0];if(!file)return;pf.name=nm.value;const im=new Image();im.onload=()=>{const c=document.createElement("canvas");c.width=c.height=96;const x=c.getContext("2d"),s=Math.min(im.width,im.height);x.drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,96,96);pf.photo=c.toDataURL("image/jpeg",.7);render()};im.src=URL.createObjectURL(file)};
+  const px=$("#pfx");if(px)px.onclick=()=>{pf.name=nm.value;pf.photo=null;render()};
+  $("#go").onclick=onok;nm.onkeydown=e=>{if(e.key==="Enter")onok()}}
+function saveProf(){pf.name=($("#nm").value||"").trim();if(!pf.name){msg="Scrivi un nome.";return false}prof={name:pf.name,color:pf.color,photo:pf.photo||null};try{localStorage.setItem("lupus-profile",JSON.stringify(prof))}catch(e){}return true}
 function render(){
   const a=$("#app");
   if(V&&V.sigla&&!siglaClosed&&document.querySelector(".sg iframe"))return; // non riavviare il video
-  if(!token||!V){a.innerHTML=`<div class="login"><h1>Lupus in Tabula</h1><p>Scrivi il tuo nome per entrare.</p><input id="nm" placeholder="Il tuo nome" maxlength="24" autocomplete="off"><label class="chk"><input type="checkbox" id="sp"> Voglio solo guardare (spettatore)</label><button class="pri" id="go">Entra</button><div class="err">${esc(msg)}</div></div>`;
-    $("#go").onclick=join;$("#nm").onkeydown=e=>{if(e.key==="Enter")join()};return}
+  if(pf){a.innerHTML=`<div class="login">${pfForm(V&&token?"Il tuo profilo":"Crea il tuo profilo",V&&token?"Salva":"Continua",`<div class="err">${esc(msg)}</div>`)}<button id="pfc" class="lnk">Annulla</button></div>`;
+    pfBind(async()=>{if(!saveProf())return render();if(V&&token){const r=await post("/api/profile",{token,name:prof.name,color:prof.color,photo:prof.photo});if(r.error){msg=r.error;return render()}}msg="";pf=null;render()});
+    const c=$("#pfc");if(c)c.onclick=()=>{pf=null;msg="";render()};return}
+  if(!token||!V){
+    if(!prof){pf={name:"",color:COLS[0],photo:null};return render()}
+    a.innerHTML=`<div class="login"><h1>Lupus in Tabula</h1><div class="pfp"><span class="av big" style="background:${avBg(prof)}">${avTx(prof)}</span></div><p>Ciao <b>${esc(prof.name)}</b>!</p><label class="chk"><input type="checkbox" id="sp"> Voglio solo guardare (spettatore)</label><button class="pri" id="go">Entra</button><button id="pfe" class="lnk">Cambia profilo</button><div class="err">${esc(msg)}</div></div>`;
+    $("#go").onclick=join;$("#pfe").onclick=()=>{pf={...prof};render()};return}
   const me=V.me,spec=!!me.spec,alive=V.players.filter(p=>p.alive),dead=V.players.filter(p=>!p.alive);
   const wasFocus=document.activeElement&&document.activeElement.id==="tx";const keepInput=wasFocus?document.activeElement.value:(drafts[chan]||"");
   const night=V.phase==="night";
@@ -72,8 +90,8 @@ function render(){
 }
 function overlay(me){
   if(V.sigla&&!siglaClosed)return `<div class="modal sg"><h2>Si comincia!</h2><div class="yt"><iframe src="https://www.youtube-nocookie.com/embed/${esc(V.sigla)}?autoplay=1&playsinline=1&rel=0" allow="autoplay; encrypted-media" allowfullscreen title="Sigla"></iframe></div><button id="sgx">Chiudi</button></div>`;
-  if(popup==="eye")return `<div class="modal" id="bg"><div class="pop"><h3>Chi sta guardando (${V.specs.length})</h3>${V.specs.length?V.specs.map(s=>`<div class="row"><span class="av sm" style="background:#5a2fb0">${esc(ini(s.name))}</span>${esc(s.name)}<small>${s.online?"online":"offline"}</small></div>`).join(""):"<p class='dim'>Nessuno spettatore.</p>"}</div></div>`;
-  if(popup==="menu")return `<div class="modal" id="bg"><div class="pop"><h3>Menu</h3>${V.board?`<button class="pri" id="mb">Bacheca dei ruoli</button>`:`<p class="dim">La bacheca dei ruoli apparirà quando il GM la pubblica.</p>`}<button id="mx">Esci dalla stanza</button></div></div>`;
+  if(popup==="eye")return `<div class="modal" id="bg"><div class="pop"><h3>Chi sta guardando (${V.specs.length})</h3>${V.specs.length?V.specs.map(s=>`<div class="row"><span class="av sm" style="background:${avBg(s)}">${avTx(s)}</span>${esc(s.name)}<small>${s.online?"online":"offline"}</small></div>`).join(""):"<p class='dim'>Nessuno spettatore.</p>"}</div></div>`;
+  if(popup==="menu")return `<div class="modal" id="bg"><div class="pop"><h3>Menu</h3>${V.board?`<button class="pri" id="mb">Bacheca dei ruoli</button>`:`<p class="dim">La bacheca dei ruoli apparirà quando il GM la pubblica.</p>`}<button id="mpf">Il mio profilo</button><button id="mx">Esci dalla stanza</button></div></div>`;
   if(popup==="board"&&V.board)return `<div class="modal" id="bg"><div class="pop wide"><h3>Ruoli della partita</h3><p class="dim">${V.board.total} giocatori. Si vedono i ruoli, non chi li ha. Tocca una carta per ingrandirla.</p><div class="bgrid">${V.board.roles.map(r=>`<button class="bc" data-z="${r.id}"><img src="carte/${r.id}t.jpg" alt="${esc(BY[r.id].name)}"><span>×${r.n}</span></button>`).join("")}</div></div></div>`;
   if(popup&&popup.zoom)return `<div class="modal" id="bg"><div class="zoom">${card(popup.zoom)}</div></div>`;
   if(sheet==="reveal"&&me.roleId)return `<div class="modal rv"><h2>Il GM ha distribuito i ruoli</h2><p>Tocca la carta per girarla</p><div class="scene"><div class="flip" id="flip"><div class="face back">Lupus<br>in Tabula</div><div class="face front">${card(me.roleId)}</div></div></div>${me.companions.length?`<div class="comp" id="cmp" hidden>${me.companions.map(esc).join("<br>")}</div>`:""}<div class="two"><button id="rvh">Nascondi la carta</button><button class="pri" id="rvo">Ho capito</button></div></div>`;
@@ -97,7 +115,7 @@ function bind(me){
   const E=(s,f)=>{const x=$(s);if(x)x.onclick=f};
   E("#eye",()=>{popup="eye";render()});E("#menu",()=>{popup="menu";render()});E("#snd",send);
   E("#bg",e=>{if(e.target.id==="bg"){popup=null;if(sheet&&sheet!=="reveal")sheet=null;render()}});
-  E("#mb",()=>{popup="board";render()});E("#mx",()=>{try{localStorage.removeItem("lupus-token")}catch(e){}token=null;V=null;if(es)es.close();popup=null;render()});
+  E("#mb",()=>{popup="board";render()});E("#mpf",()=>{pf={name:me.name,color:(prof&&prof.color)||COLS[0],photo:(prof&&prof.photo)||null};popup=null;render()});E("#mx",()=>{try{localStorage.removeItem("lupus-token")}catch(e){}token=null;V=null;if(es)es.close();popup=null;render()});
   document.querySelectorAll("[data-z]").forEach(b=>b.onclick=e=>{e.stopPropagation();popup={zoom:b.dataset.z};render()});
   E("#pw",()=>{sheet="power";msg="";render()});
   E("#vb",()=>{sheet="vote";render()});E("#vc",()=>{sheet=null;render()});
@@ -108,6 +126,6 @@ function bind(me){
   E("#as",async()=>{const r=await post("/api/action",{token,target:$("#at").value,note:$("#an").value});target=$("#at").value||null;msg=r.error||"Inviato al GM ✓";render()});
 }
 async function send(){const tx=$("#tx");if(!tx||!tx.value.trim())return;const text=tx.value;tx.value="";drafts[chan]="";const r=await post("/api/chat",{token,chan,text});if(r.error){msg=r.error;tx.value=text;drafts[chan]=text;alert(r.error)}}
-async function join(){const r=await post("/api/join",{name:$("#nm").value,spec:$("#sp").checked,token});if(r.error){msg=r.error;return render()}token=r.token;try{localStorage.setItem("lupus-token",token)}catch(e){}msg="";connect()}
+async function join(){const r=await post("/api/join",{name:prof.name,color:prof.color,photo:prof.photo,spec:$("#sp").checked,token});if(r.error){msg=r.error;return render()}token=r.token;try{localStorage.setItem("lupus-token",token)}catch(e){}msg="";connect()}
 if(token)connect();else render();
 </script></body></html>

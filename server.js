@@ -58,7 +58,8 @@ function chansFor(c){
   return out;
 }
 const slim=ch=>ch.map(c=>({id:c.id,label:c.label,tag:c.tag,w:c.w,msgs:c.msgs.slice(-60)}));
-const pub=p=>({id:p.id,name:p.name,alive:p.alive,online:isOn(p.token)});
+const cleanCol=c=>/^#[0-9a-fA-F]{6}$/.test(c||"")?c:null,cleanPh=x=>typeof x==="string"&&x.length<14000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(x)?x:null;
+const pub=p=>({id:p.id,name:p.name,alive:p.alive,online:isOn(p.token),color:p.color||null,photo:p.photo||null});
 
 function voteView(c,me){
   const v=G.vote;if(!v)return null;
@@ -70,7 +71,7 @@ function voteView(c,me){
   return o;
 }
 function viewFor(c){
-  const base={phase:G.phase,corvi:G.corvi||0,sirena:G.sirena||0,sigla:G.siglaOn?G.siglaId:null,nSus:G.nSus||2,day:G.day,dealId:G.dealId,players:G.players.map(pub),specs:G.specs.map(s=>({id:s.id,name:s.name,online:isOn(s.token)})),
+  const base={phase:G.phase,corvi:G.corvi||0,sirena:G.sirena||0,sigla:G.siglaOn?G.siglaId:null,nSus:G.nSus||2,day:G.day,dealId:G.dealId,players:G.players.map(pub),specs:G.specs.map(s=>({id:s.id,name:s.name,online:isOn(s.token),color:s.color||null,photo:s.photo||null})),
     ann:G.ann.slice(0,30),board:G.board,chans:slim(chansFor(c))};
   if(c.gm){
     return Object.assign(base,{gm:true,pin:PIN,rows:G.players.map(p=>({id:p.id,name:p.name,alive:p.alive,online:isOn(p.token),roleId:p.roleId||null,sat:!!p.sat,extra:p.extra||""})),
@@ -162,10 +163,16 @@ http.createServer(async(req,res)=>{
         if(!p){if(!name)throw "Scrivi un nome.";
           const lc=name.toLowerCase(),dup=[...G.players,...G.specs].find(x=>x.name.toLowerCase()===lc);
           if(dup){if(isOn(dup.token))throw "Nome già in uso.";p=dup} // riprende il posto se era scollegato
-          else if(b.spec){p={id:uid(),token:uid()+uid(),name};G.specs.push(p);log(name+" guarda la partita")}
+          else if(b.spec){p={id:uid(),token:uid()+uid(),name,color:cleanCol(b.color),photo:cleanPh(b.photo)};G.specs.push(p);log(name+" guarda la partita")}
           else{if(G.phase!=="lobby")throw "La partita è già iniziata: puoi entrare come spettatore.";if(G.players.length>=20)throw "Massimo 20 giocatori.";
-            p={id:uid(),token:uid()+uid(),name,alive:true,roleId:null,sat:false,extra:""};G.players.push(p);log(name+" è entrato")}}
+            p={id:uid(),token:uid()+uid(),name,alive:true,roleId:null,sat:false,extra:"",color:cleanCol(b.color),photo:cleanPh(b.photo)};G.players.push(p);log(name+" è entrato")}}
         changed();return json(res,200,{token:p.token});
+      }
+      if(u.pathname==="/api/profile"){
+        const me=who(b.token)||spec(b.token);if(!me)throw "Non sei nella stanza.";
+        const name=String(b.name||"").trim().slice(0,24);
+        if(name&&name!==me.name){const lc=name.toLowerCase();if([...G.players,...G.specs].some(x=>x!==me&&x.name.toLowerCase()===lc))throw "Nome già in uso.";me.name=name}
+        me.color=cleanCol(b.color);me.photo=cleanPh(b.photo);changed();return json(res,200,{ok:1});
       }
       if(u.pathname==="/api/chat"){
         const text=String(b.text||"").trim().slice(0,400);if(!text)throw "Messaggio vuoto.";
