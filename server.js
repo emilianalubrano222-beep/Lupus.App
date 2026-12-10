@@ -131,7 +131,7 @@ const EFL={none:"Solo risposta",kill:"Elimina il bersaglio",revive:"Rianima il b
   sat:"Recluta il bersaglio come Satanista",judge:"Elimina il bersaglio solo se è Satanista",mark:"Segna il bersaglio (nota visibile al GM)",msg:"Recapita il messaggio anonimo al bersaglio",ann:"Annuncia la risposta a tutti",protect:"Protegge il bersaglio"};
 // w: N notte, D giorno, B entrambi · n: bersagli · once: usi totali · ev: ogni N notti · x: usabile anche da morto · dt: bersaglio morto
 const POWERS={2:{w:"B",n:2,ef:["none","kill"]},3:{w:"N",n:1,ef:["protect"],x:1},5:{w:"B",n:1,ef:["kill"],once:2},6:{w:"D",n:1,ef:["ann","none"],once:1},8:{w:"N",n:2,ef:["none"]},10:{w:"N",n:1,ef:["msg"]},
- 12:{w:"N",n:1,ef:["mark","revive"]},14:{w:"N",n:1,ef:["none"]},18:{w:"N",n:1,ef:["mark"]},19:{w:"B",n:0,ef:["none"],once:1},22:{w:"B",n:1,ef:["sac"],once:1,dt:1},24:{w:"N",n:1,ef:["judge"],ev:2},25:{w:"N",n:0,ef:["none"],once:1},
+ 12:{w:"N",n:1,ef:["revive"],dt:1},14:{w:"N",n:1,ef:["none"]},18:{w:"N",n:1,ef:["mark"]},19:{w:"B",n:0,ef:["none"],once:1},22:{w:"B",n:1,ef:["sac"],once:1,dt:1},24:{w:"N",n:1,ef:["judge"],ev:2},25:{w:"N",n:0,ef:["none"],once:1},
  26:{w:"N",n:1,ef:["none"],once:1,dt:1},27:{w:"N",n:1,ef:["mark","kill"]},29:{w:"D",n:1,ef:["none"],once:1},30:{w:"N",n:1,ef:["killself"],once:1},31:{w:"N",n:1,ef:["none"],once:1},
  32:{w:"N",n:1,ef:["kill","revive"],potion:1},34:{w:"N",n:0,ef:["none","kill"],once:1},35:{w:"N",n:1,ef:["mark"]},37:{w:"N",n:1,ef:["revive"],once:1,dt:1},39:{w:"N",n:1,ef:["mark"]},41:{w:"N",n:1,ef:["mark"]},
  42:{w:"N",n:1,ef:["mark","kill"],ev:2},48:{w:"N",n:1,ef:["protect"]},49:{w:"N",n:1,ef:["kill"],once:1,x:1},52:{w:"N",n:1,ef:["none"]},53:{w:"N",n:1,ef:["mark"],once:1},54:{w:"N",n:1,ef:["none","mark"],once:1},
