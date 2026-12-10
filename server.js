@@ -139,7 +139,7 @@ const POWERS={2:{w:"B",n:2,ef:["none","kill"]},3:{w:"N",n:1,ef:["protect"],x:1,d
  56:{w:"N",n:1,ef:["mark"],once:1},57:{w:"N",n:1,ef:["mark"]},61:{w:"N",n:1,ef:["mark","kill"]},62:{w:"N",n:1,ef:["kill"]},63:{w:"N",n:1,ef:["mark"]},64:{w:"N",n:0,ef:["swarm","none"]},65:{w:"N",n:1,ef:["none"]},66:{w:"N",n:1,ef:["mark"]},69:{w:"N",n:1,ef:["sat"]}};
 const kindOf=p=>{const id=shownId(p);if(id===33&&p.roleId!==14)return"seer";if(p.roleId===23)return"medium";if(p.roleId===7)return"protect";if(BY[p.roleId].wolf)return"wolfkill";if(POWERS[p.roleId])return"power";return"manual"};
 const used=(p,key)=>G.reqs.filter(r=>r.pid===p.id&&r.kind==="power"&&r.status!=="refused"&&(!key||r.variant===key)).length;
-function pwOf(p){const k=kindOf(p);if(k==="seer"||k==="protect"||k==="wolfkill")return{w:"N",n:1};if(k==="medium")return{w:"N",n:1,dt:1};
+function pwOf(p){if(p.sat&&BY[p.roleId].fac!=="satanista")return null;const k=kindOf(p);if(k==="seer"||k==="protect"||k==="wolfkill")return{w:"N",n:1};if(k==="medium")return{w:"N",n:1,dt:1};
   const d=POWERS[p.roleId];if(!d)return null;const o={w:d.w,n:d.n,dt:d.dt||0,x:d.x||0,ded:d.ded||0,potion:d.potion||0,alch:p.roleId===2?1:0,opt2:p.roleId===69?1:0};
   if(p.roleId===2)o.left={domanda:used(p,"domanda")?0:1,elimina:used(p,"elimina")?0:1};else if(d.potion){o.left={morte:used(p,"morte")?0:1,vita:used(p,"vita")?0:1}}else if(d.once)o.left=Math.max(0,d.once-used(p));return o}
 function suggestFor(p,t,kind){if(!t)return"";
@@ -160,7 +160,7 @@ function planFor(ap,pl){pl=pl||{souls:[],deaths:[],revives:[],sats:[],marks:[],m
       case"judge":if(t&&isSat(t))D(t.id,"giudicato da "+who);else pl.notes.push(who+": "+(t?t.name:"?")+" non è Satanista, nessun effetto.");break;
       case"sat":{const dbl=ap.some(z=>z.kind==="power"&&z.eff==="double"&&z.target===r.pid);const list=[t];if(r.target2){if(dbl)list.push(P(r.target2));else pl.notes.push(who+": secondo reclutamento ("+r.target2name+") ignorato, il potere non è raddoppiato dal Giocatore d'Azzardo.")}
         for(const q of list){if(!q)continue;const R=BY[q.roleId],no=isSat(q)?"è già Satanista":q.roleId===24?"è Mika'el":R.wolf?"è un Lupo":R.knows?"conosce i Lupi":R.fac==="solitario"?"è un Solitario":"";
-          if(no)pl.notes.push(who+": "+q.name+" non è reclutabile ("+no+").");else{pl.sats.push(q.id);pl.notes.push(q.name+" viene reclutato dai Satanisti e mantiene il suo potere ("+R.name+"): avvisalo tu.")}}break}
+          if(no)pl.notes.push(who+": "+q.name+" non è reclutabile ("+no+").");else{pl.sats.push(q.id);pl.notes.push(q.name+" viene reclutato dai Satanisti e perde i suoi poteri ("+R.name+").")}}break}
       case"swarm":{const pool=G.players.filter(q=>q.alive&&q.id!==r.pid&&q.roleId!==66);const ids=r.swarm||[];ids.forEach(id=>{const q=P(id);if(q)hit(r,q,"punto dallo sciame")});if(!ids.length)pl.notes.push(who+": lo sciame non colpisce nessuno.");break}
       case"rewind":{G.players.forEach(q=>{if(!q.alive&&(q.diedAt!=null)&&q.diedAt>=(G.sirena||0)-1&&q.id!==r.pid)pl.revives.push({id:q.id,name:q.name,why:"Giratempo"});if(q.alive&&q.revivedAt!=null&&q.revivedAt>=(G.sirena||0)-1&&q.id!==r.pid)D(q.id,"resurrezione annullata dal Giratempo")});pl.notes.push(who+" riporta indietro di 24 ore.");break}
       case"double":if(t)pl.notes.push(who+" raddoppia il potere di "+t.name+(BY[t.roleId].wolf?": il branco fa 2 sbranamenti.":"."));break;
@@ -171,7 +171,7 @@ function planFor(ap,pl){pl=pl||{souls:[],deaths:[],revives:[],sats:[],marks:[],m
       case"ann":if(r.answer)pl.anns.push(r.answer);break;
       default:pl.notes.push(who+" → "+r.targetName+(r.target2name?" e "+r.target2name:"")+(r.note?" — "+r.note:"")+(r.answer?" (risposta: "+r.answer+")":""))}}
   return pl}
-function applyPlan(pl){pl.revives.forEach(x=>{const q=P(x.id);if(q)q.soulDue=false});pl.deaths.forEach(x=>{const q=P(x.id);if(q)setAlive(q,false)});pl.revives.forEach(x=>{const q=P(x.id);if(q)setAlive(q,true)});pl.sats.forEach(id=>{const q=P(id);if(q&&!q.sat){q.sat=true;pushMsg(G.chat.gm[q.id]=G.chat.gm[q.id]||[],{t:now(),from:"GM",text:"Sei stato reclutato dai Satanisti: ora fai parte del loro gruppo e tieni il tuo potere. Vinci con loro.",gm:true})}});
+function applyPlan(pl){pl.revives.forEach(x=>{const q=P(x.id);if(q)q.soulDue=false});pl.deaths.forEach(x=>{const q=P(x.id);if(q)setAlive(q,false)});pl.revives.forEach(x=>{const q=P(x.id);if(q)setAlive(q,true)});pl.sats.forEach(id=>{const q=P(id);if(q&&!q.sat){q.sat=true;pushMsg(G.chat.gm[q.id]=G.chat.gm[q.id]||[],{t:now(),from:"GM",text:"Sei stato reclutato dai Satanisti: ora fai parte del loro gruppo ma perdi i tuoi poteri. Vinci con loro.",gm:true})}});
   pl.marks.forEach(m=>{const q=P(m.id);if(q)q.extra=((q.extra?q.extra+"; ":"")+m.text).slice(0,200)});
   pl.msgs.forEach(m=>pushMsg(G.chat.gm[m.id]=G.chat.gm[m.id]||[],{t:now(),from:"Un corvo",text:m.text,gm:true}));pl.anns.forEach(t=>G.ann.unshift({t:now(),text:t}))}
 function winHint(){const a=G.players.filter(p=>p.alive&&p.roleId);if(!a.length)return null;
