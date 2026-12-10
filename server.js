@@ -250,6 +250,7 @@ http.createServer(async(req,res)=>{
         if(pw.w==="N"&&!night)throw "Questo potere si usa di notte.";if(pw.w==="D"&&night)throw "Questo potere si usa di giorno.";
         const t=b.target?P(b.target):null,d=POWERS[p.roleId],alch=p.roleId===2,av=alch?(b.variant==="elimina"?"elimina":"domanda"):null,nn=alch&&av==="elimina"?1:pw.n,t2=nn>=2&&b.target2?P(b.target2):null;
         if(alch&&av==="elimina"&&G.phase!=="arringa")throw "L'Alchimista elimina dopo aver ascoltato le arringhe.";
+        if(alch&&av==="elimina"){const dq=G.reqs.filter(r=>r.pid===p.id&&r.variant==="domanda"&&r.status==="approved").slice(-1)[0];if(!dq)throw "Prima devi fare la domanda ai due giocatori e il GM deve approvarla.";if(!t||(t.id!==dq.target&&t.id!==dq.target2))throw "Devi eliminare uno dei due giocatori che hai interrogato: "+dq.targetName+" o "+dq.target2name+"."}
         if(alch&&av==="domanda"&&G.phase==="arringa")throw "La domanda si fa prima o dopo le arringhe, non durante.";
         if(nn>=1&&!t)throw "Scegli un bersaglio.";if(nn>=2&&!t2)throw "Scegli due bersagli.";
         if(kind==="protect"&&t&&t.id===p.id)throw "Il Bodyguard deve scegliere un altro giocatore.";
