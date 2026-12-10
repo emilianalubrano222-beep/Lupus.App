@@ -128,10 +128,10 @@ const SEEN_GOOD=[37,39,40,43,49,50,54,55,62,66,67],IMMUNE=/immune (allo sbrano|a
 function seenAs(p){const R=BY[p.roleId];if(!R)return"";if(SEEN_GOOD.includes(p.roleId))return"Buono";
   if(R.fac==="buono")return"Buono";if(R.fac==="cattivo")return"Cattivo";return""} // solitari/satanisti non codificati: decide il GM
 const EFL={none:"Solo risposta",kill:"Elimina il bersaglio",revive:"Rianima il bersaglio",sac:"Chi usa il potere muore e rianima il bersaglio",killself:"Elimina il bersaglio e muore anche chi usa il potere",
-  sat:"Recluta il bersaglio come Satanista",judge:"Elimina il bersaglio solo se è Satanista",mark:"Segna il bersaglio (nota visibile al GM)",msg:"Recapita il messaggio anonimo al bersaglio",ann:"Annuncia la risposta a tutti",protect:"Protegge il bersaglio"};
+  sat:"Recluta il bersaglio come Satanista",judge:"Elimina il bersaglio solo se è Satanista",mark:"Segna il bersaglio (nota visibile al GM)",msg:"Recapita il messaggio anonimo al bersaglio",ann:"Annuncia la risposta a tutti",protect:"Protegge il bersaglio",soul:"Protegge l'anima: se muore stanotte, torna in vita la notte dopo"};
 // w: N notte, D giorno, B entrambi · n: bersagli · once: usi totali · ev: ogni N notti · x: usabile anche da morto · dt: bersaglio morto
 const POWERS={2:{w:"B",n:2,ef:["none","kill"]},3:{w:"N",n:1,ef:["protect"],x:1},5:{w:"B",n:1,ef:["kill"],once:2},6:{w:"D",n:1,ef:["ann","none"],once:1},8:{w:"N",n:2,ef:["none"]},10:{w:"N",n:1,ef:["msg"]},
- 12:{w:"N",n:1,ef:["revive"],dt:1},14:{w:"N",n:1,ef:["none"]},18:{w:"N",n:1,ef:["mark"]},19:{w:"B",n:0,ef:["none"],once:1},22:{w:"B",n:1,ef:["sac"],once:1,dt:1},24:{w:"N",n:1,ef:["judge"],ev:2},25:{w:"N",n:0,ef:["none"],once:1},
+ 12:{w:"N",n:1,ef:["soul"]},14:{w:"N",n:1,ef:["none"]},18:{w:"N",n:1,ef:["mark"]},19:{w:"B",n:0,ef:["none"],once:1},22:{w:"B",n:1,ef:["sac"],once:1,dt:1},24:{w:"N",n:1,ef:["judge"],ev:2},25:{w:"N",n:0,ef:["none"],once:1},
  26:{w:"N",n:1,ef:["none"],once:1,dt:1},27:{w:"N",n:1,ef:["mark","kill"]},29:{w:"D",n:1,ef:["none"],once:1},30:{w:"N",n:1,ef:["killself"],once:1},31:{w:"N",n:1,ef:["none"],once:1},
  32:{w:"N",n:1,ef:["kill","revive"],potion:1},34:{w:"N",n:0,ef:["none","kill"],once:1},35:{w:"N",n:1,ef:["mark"]},37:{w:"N",n:1,ef:["revive"],once:1,dt:1},39:{w:"N",n:1,ef:["mark"]},41:{w:"N",n:1,ef:["mark"]},
  42:{w:"N",n:1,ef:["mark","kill"],ev:2},48:{w:"N",n:1,ef:["protect"]},49:{w:"N",n:1,ef:["kill"],once:1,x:1},52:{w:"N",n:1,ef:["none"]},53:{w:"N",n:1,ef:["mark"],once:1},54:{w:"N",n:1,ef:["none","mark"],once:1},
@@ -145,7 +145,7 @@ function suggestFor(p,t,kind){if(!t)return"";
   if(kind==="seer"){if(t.roleId===11)return seenAs(t)+" (attenzione: il Criceto Mannaro muore se visto dalla Veggente)";return seenAs(t)}
   if(kind==="medium")return t.alive?"":seenAs(t);
   if([52,65].includes(p.roleId))return seenAs(t);if(p.roleId===31)return BY[t.roleId].name;if(p.roleId===26&&!t.alive)return BY[t.roleId].name;return""}
-function planFor(ap,pl){pl=pl||{deaths:[],revives:[],sats:[],marks:[],msgs:[],anns:[],notes:[],prot:[]};
+function planFor(ap,pl){pl=pl||{souls:[],deaths:[],revives:[],sats:[],marks:[],msgs:[],anns:[],notes:[],prot:[]};
   const D=(id,why)=>{const t=P(id);if(t&&t.roleId===66&&t.id!==undefined&&why.indexOf("sacrific")<0&&why.indexOf("rimorso")<0){pl.notes.push(t.name+" (Lilith) è invincibile: può morire solo se votata in arringa.");return}if(t&&t.alive&&!pl.deaths.some(x=>x.id===id))pl.deaths.push({id,name:t.name,why})};
   for(const r of ap)if(r.kind==="power"&&r.eff==="protect"&&r.target)pl.prot.push(r.target);
   const hit=(r,t,why)=>{if(t.roleId===66){D(t.id,why);return false}if(pl.prot.includes(t.id)){pl.notes.push(r.name+" ("+r.role+") colpisce "+t.name+" ma la protezione lo salva: va a vuoto.");return false}D(t.id,why);return true};
@@ -158,12 +158,14 @@ function planFor(ap,pl){pl=pl||{deaths:[],revives:[],sats:[],marks:[],msgs:[],an
       case"killself":if(t)hit(r,t,"colpito da "+who);D(r.pid,"muore per il rimorso");break;
       case"judge":if(t&&t.sat)D(t.id,"giudicato da "+who);else pl.notes.push(who+": "+(t?t.name:"?")+" non è Satanista, nessun effetto.");break;
       case"sat":if(t)pl.sats.push(t.id);break;
+      case"soul":if(t){pl.souls.push(t.id);pl.notes.push(who+" protegge l'anima di "+t.name+": se muore stanotte tornerà in vita la notte dopo.")}break;
       case"mark":if(t)pl.marks.push({id:t.id,text:BY[me.roleId].name+": "+(r.note||"segnato")});break;
       case"msg":if(t&&r.note)pl.msgs.push({id:t.id,text:r.note});break;
       case"ann":if(r.answer)pl.anns.push(r.answer);break;
       default:pl.notes.push(who+" → "+r.targetName+(r.target2name?" e "+r.target2name:"")+(r.note?" — "+r.note:"")+(r.answer?" (risposta: "+r.answer+")":""))}}
+  G.players.filter(q=>q.soulDue&&!q.alive).forEach(q=>{if(!pl.revives.some(x=>x.id===q.id))pl.revives.push({id:q.id,name:q.name,why:"anima protetta dal Custode"})});
   return pl}
-function applyPlan(pl){pl.deaths.forEach(x=>{const q=P(x.id);if(q)q.alive=false});pl.revives.forEach(x=>{const q=P(x.id);if(q)q.alive=true});pl.sats.forEach(id=>{const q=P(id);if(q)q.sat=true});
+function applyPlan(pl){pl.revives.forEach(x=>{const q=P(x.id);if(q)q.soulDue=false});pl.deaths.forEach(x=>{const q=P(x.id);if(q)q.alive=false});pl.revives.forEach(x=>{const q=P(x.id);if(q)q.alive=true});pl.sats.forEach(id=>{const q=P(id);if(q)q.sat=true});
   pl.marks.forEach(m=>{const q=P(m.id);if(q)q.extra=((q.extra?q.extra+"; ":"")+m.text).slice(0,200)});
   pl.msgs.forEach(m=>pushMsg(G.chat.gm[m.id]=G.chat.gm[m.id]||[],{t:now(),from:"Un corvo",text:m.text,gm:true}));pl.anns.forEach(t=>G.ann.unshift({t:now(),text:t}))}
 function nightPlan(){const d=G.day,ap=G.reqs.filter(r=>r.day===d&&r.status==="approved"&&!r.applied),deaths=[],notes=[];
@@ -249,12 +251,13 @@ http.createServer(async(req,res)=>{
         const t=b.target?P(b.target):null,t2=b.target2?P(b.target2):null,d=POWERS[p.roleId];
         if(pw.n>=1&&!t)throw "Scegli un bersaglio.";if(pw.n>=2&&!t2)throw "Scegli due bersagli.";
         if(kind==="protect"&&t&&t.id===p.id)throw "Il Bodyguard deve scegliere un altro giocatore.";
+        if(p.roleId===12&&t&&G.reqs.some(r=>r.pid===p.id&&r.kind==="power"&&r.status!=="refused"&&r.when==="N"&&r.day<G.day&&G.day-r.day<=2&&r.target===t.id))throw "Non puoi proteggere lo stesso giocatore in due notti consecutive.";
         for(const x of [t,t2])if(x){if(pw.dt&&x.alive)throw "Scegli un giocatore morto.";if(!pw.dt&&!x.alive)throw "Scegli un giocatore vivo."}
         let variant=null,eff=null,effs=null;
         if(kind==="power"){const eo=d.ef;effs=eo;
           if(d.potion){variant=b.variant==="vita"?"vita":"morte";if(used(p,variant))throw "Hai già usato la pozione di "+(variant==="vita"?"resurrezione":"morte")+".";eff=variant==="vita"?"revive":"kill"}
           else{eff=eo[0];if(d.once&&used(p)>=d.once)throw "Hai già usato questo potere "+(d.once===1?"(una volta sola)":d.once+" volte")+".";
-            if(d.ev&&G.reqs.some(r=>r.pid===p.id&&r.kind==="power"&&r.status!=="refused"&&G.day-r.day<d.ev))throw "Questo potere si usa una notte ogni "+d.ev+"."}
+            if(d.ev&&G.reqs.some(r=>r.pid===p.id&&r.kind==="power"&&r.status!=="refused"&&G.day-r.day<d.ev*2))throw "Questo potere si usa una notte ogni "+d.ev+"."}
           if(d.potion&&t&&((variant==="vita")===!!t.alive))throw variant==="vita"?"La pozione di vita si usa su un morto.":"La pozione di morte si usa su un vivo."}
         G.reqs=G.reqs.filter(a=>!(a.pid===p.id&&a.day===G.day&&a.status==="pending"&&a.kind===kind&&!(d&&(d.once||d.potion))));
         G.reqs.push({id:uid(),day:G.day,when:night?"N":"D",pid:p.id,name:p.name,role:BY[shownId(p)].name,real:BY[p.roleId].name,target:t?t.id:null,targetName:t?t.name:"—",target2:t2?t2.id:null,target2name:t2?t2.name:"",variant,eff,effs,
@@ -277,7 +280,7 @@ http.createServer(async(req,res)=>{
           case "announce":{const t=String(b.text||"").trim().slice(0,300);if(!t)throw "Messaggio vuoto.";G.ann.unshift({t:now(),text:t});break}
           case "corvi":{if(G.phase==="lobby")throw "Distribuisci prima i ruoli.";G.phase="corvi";G.corvi=(G.corvi||0)+1;G.vote={stage:1,open:true,cast:{}};
             G.ann.unshift({t:now(),text:"I corvi! Silenzio: si vota chi manda in arringa."});log("Corvi: silenzio e votazione");break}
-          case "dawn":{const pl=nightPlan();applyPlan(pl);G.reqs.forEach(r=>{if(r.day===G.day&&r.status==="approved")r.applied=true});
+          case "dawn":{const pl=nightPlan();applyPlan(pl);pl.souls.forEach(id=>{const q=P(id);if(q&&!q.alive&&pl.deaths.some(x=>x.id===id))q.soulDue=true});G.reqs.forEach(r=>{if(r.day===G.day&&r.status==="approved")r.applied=true});
             if(G.phase==="night")G.day++;G.phase="day";G.vote=null;G.sirena=(G.sirena||0)+1;
             G.ann.unshift({t:now(),text:"La sirena! È l'alba. "+(pl.deaths.length?"Stanotte sono morti: "+pl.deaths.map(x=>x.name).join(", ")+".":"Stanotte non è morto nessuno.")+(pl.revives.length?" Sono tornati in vita: "+pl.revives.map(x=>x.name).join(", ")+".":"")});
             log("Alba: "+(pl.deaths.map(x=>x.name+" ("+x.why+")").join("; ")||"nessun morto")+(pl.revives.length?" · rianimati: "+pl.revives.map(x=>x.name).join(", "):""));break}
