@@ -140,7 +140,7 @@ const POWERS={2:{w:"B",n:2,ef:["none","kill"]},3:{w:"N",n:1,ef:["protect"],x:1,d
 const kindOf=p=>{const id=shownId(p);if(id===33&&p.roleId!==14)return"seer";if(p.roleId===23)return"medium";if(p.roleId===7)return"protect";if(BY[p.roleId].wolf)return"wolfkill";if(POWERS[p.roleId])return"power";return"manual"};
 const used=(p,key)=>G.reqs.filter(r=>r.pid===p.id&&r.kind==="power"&&r.status!=="refused"&&(!key||r.variant===key)).length;
 function pwOf(p){const k=kindOf(p);if(k==="seer"||k==="protect"||k==="wolfkill")return{w:"N",n:1};if(k==="medium")return{w:"N",n:1,dt:1};
-  const d=POWERS[p.roleId];if(!d)return null;const o={w:d.w,n:d.n,dt:d.dt||0,x:d.x||0,ded:d.ded||0,potion:d.potion||0,alch:p.roleId===2?1:0};
+  const d=POWERS[p.roleId];if(!d)return null;const o={w:d.w,n:d.n,dt:d.dt||0,x:d.x||0,ded:d.ded||0,potion:d.potion||0,alch:p.roleId===2?1:0,opt2:p.roleId===69?1:0};
   if(p.roleId===2)o.left={domanda:used(p,"domanda")?0:1,elimina:used(p,"elimina")?0:1};else if(d.potion){o.left={morte:used(p,"morte")?0:1,vita:used(p,"vita")?0:1}}else if(d.once)o.left=Math.max(0,d.once-used(p));return o}
 function suggestFor(p,t,kind){if(!t)return"";
   if(kind==="seer"){if(t.roleId===11)return seenAs(t)+" (attenzione: il Criceto Mannaro muore se visto dalla Veggente)";return seenAs(t)}
@@ -158,7 +158,7 @@ function planFor(ap,pl){pl=pl||{souls:[],deaths:[],revives:[],sats:[],marks:[],m
       case"sac":if(t&&!t.alive){pl.revives.push({id:t.id,name:t.name,why:who+" si sacrifica"});D(r.pid,"si è sacrificato")}break;
       case"killself":if(t)hit(r,t,"colpito da "+who);D(r.pid,"muore per il rimorso");break;
       case"judge":if(t&&t.sat)D(t.id,"giudicato da "+who);else pl.notes.push(who+": "+(t?t.name:"?")+" non è Satanista, nessun effetto.");break;
-      case"sat":if(t)pl.sats.push(t.id);break;
+      case"sat":if(t)pl.sats.push(t.id);if(r.target2){const dbl=ap.some(z=>z.kind==="power"&&z.eff==="double"&&z.target===r.pid);if(dbl)pl.sats.push(r.target2);else pl.notes.push(who+": secondo reclutamento ("+r.target2name+") ignorato, il potere non è raddoppiato dal Giocatore d'Azzardo.")}break;
       case"swarm":{const pool=G.players.filter(q=>q.alive&&q.id!==r.pid&&q.roleId!==66);const ids=r.swarm||[];ids.forEach(id=>{const q=P(id);if(q)hit(r,q,"punto dallo sciame")});if(!ids.length)pl.notes.push(who+": lo sciame non colpisce nessuno.");break}
       case"rewind":{G.players.forEach(q=>{if(!q.alive&&(q.diedAt!=null)&&q.diedAt>=(G.sirena||0)-1&&q.id!==r.pid)pl.revives.push({id:q.id,name:q.name,why:"Giratempo"});if(q.alive&&q.revivedAt!=null&&q.revivedAt>=(G.sirena||0)-1&&q.id!==r.pid)D(q.id,"resurrezione annullata dal Giratempo")});pl.notes.push(who+" riporta indietro di 24 ore.");break}
       case"double":if(t)pl.notes.push(who+" raddoppia il potere di "+t.name+(BY[t.roleId].wolf?": il branco fa 2 sbranamenti.":"."));break;
@@ -258,7 +258,7 @@ http.createServer(async(req,res)=>{
         if(!pw)throw "Questa carta non ha un potere da usare.";if(!p.alive&&!pw.x&&kind!=="power")throw "Sei un Fantasma.";if(!p.alive&&!pw.x)throw "Sei un Fantasma: questo potere si usa da vivo.";
         if(pw.ded&&p.alive)throw "Questo potere si usa solo dopo la morte.";const night=G.phase==="night";if(G.phase==="lobby")throw "La partita non è iniziata.";
         if(pw.w==="N"&&!night)throw "Questo potere si usa di notte.";if(pw.w==="D"&&night)throw "Questo potere si usa di giorno.";
-        const t=b.target?P(b.target):null,d=POWERS[p.roleId],alch=p.roleId===2,av=alch?(b.variant==="elimina"?"elimina":"domanda"):null,nn=alch&&av==="elimina"?1:pw.n,t2=nn>=2&&b.target2?P(b.target2):null;
+        const t=b.target?P(b.target):null,d=POWERS[p.roleId],alch=p.roleId===2,av=alch?(b.variant==="elimina"?"elimina":"domanda"):null,nn=alch&&av==="elimina"?1:pw.n,t2=(nn>=2||p.roleId===69)&&b.target2?P(b.target2):null;
         if(alch&&av==="elimina"&&G.phase!=="arringa")throw "L'Alchimista elimina dopo aver ascoltato le arringhe.";
         if(alch&&av==="elimina"){const dq=G.reqs.filter(r=>r.pid===p.id&&r.variant==="domanda"&&r.status==="approved").slice(-1)[0];if(!dq)throw "Prima devi fare la domanda ai due giocatori e il GM deve approvarla.";if(!t||(t.id!==dq.target&&t.id!==dq.target2))throw "Devi eliminare uno dei due giocatori che hai interrogato: "+dq.targetName+" o "+dq.target2name+"."}
         if(alch&&av==="domanda"&&G.phase==="arringa")throw "La domanda si fa prima o dopo le arringhe, non durante.";
