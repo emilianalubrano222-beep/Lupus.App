@@ -8,7 +8,7 @@
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const FAC={buono:"Villaggio",cattivo:"Lupi",solitario:"Solitario",variabile:"Variabile",satanista:"Satanisti"};
-let token=null,V=null,es=null,msg="",chan="pub",sheet=null,popup=null,target=null,seenDeal=null,drafts={};
+let scr="room",seen={},token=null,V=null,es=null,msg="",chan="pub",sheet=null,popup=null,target=null,seenDeal=null,drafts={};
 try{token=localStorage.getItem("lupus-token")}catch(e){}
 const post=(u,b)=>fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}).then(r=>r.json());
 function connect(){if(es)es.close();es=new EventSource("/api/stream?token="+encodeURIComponent(token));
@@ -79,6 +79,7 @@ function render(){
     pfBind(async()=>{if(!saveProf())return render();if(V&&token){const r=await post("/api/profile",{token,name:prof.name,color:prof.color,photo:prof.photo});if(r.error){msg=r.error;return render()}}msg="";pf=null;render()});
     const c=$("#pfc");if(c)c.onclick=()=>{pf=null;msg="";render()};return}
   if(!token||!V){
+    if(token&&!V){a.innerHTML=`<div class="login"><h1>Lupus in Tabula</h1><p class="dim">Mi collego…</p></div>`;return}
     if(!prof){pf={name:"",color:COLS[0],photo:null};return render()}
     a.innerHTML=`<div class="login"><h1>Lupus in Tabula</h1><div class="pfp"><span class="av big" style="background:${avBg(prof)}">${avTx(prof)}</span></div><p>Ciao <b>${esc(prof.name)}</b>!</p><label class="chk"><input type="checkbox" id="sp"> Voglio solo guardare (spettatore)</label><button class="pri" id="go">Entra</button><button id="pfe" class="lnk">Cambia profilo</button><div class="err">${esc(msg)}</div></div>`;
     $("#go").onclick=join;$("#pfe").onclick=()=>{pf={...prof};render()};return}
@@ -90,15 +91,23 @@ function render(){
   h+=`<header><div class="ttl"><b>Lupus in Tabula</b><small>${ph()}</small></div><button class="eye" id="eye" aria-label="Spettatori">👁 ${V.specs.length}</button><button class="ib" id="menu" aria-label="Menu">⋯</button></header>`;
   if(V.vote&&V.vote.open&&V.vote.stage===2&&V.vote.turnName)h+=`<div class="silence">🗳 Votazione finale, uno alla volta: ora tocca a ${V.vote.can?"te":esc(V.vote.turnName)}${V.vote.turnDead?" (Fantasma)":""}. ${V.vote.done}/${V.vote.total}</div>`;
   if(V.phase==="corvi")h+=`<div class="silence">🐦 I corvi. Silenzio: nessuno parla, si vota.</div>`;
-  h+=`<div class="gmseat"><span class="gmav">♛</span><small>GM</small></div>`;
-  h+=`<div class="grid">${alive.map((p,i)=>seat(p,i,me)).join("")}</div>`;
-  if(V.ann.length)h+=`<div class="annbar">📣 ${esc(V.ann[0].text)}</div>`;
-  const ch=V.chans.find(c=>c.id===chan)||V.chans[0];if(ch&&ch.id!==chan)chan=ch.id;
-  h+=`<div class="chips">${V.chans.map(c=>`<button class="chip ${c.id===chan?"on":""} ${c.id==="gm"?"gold":""}" data-c="${c.id}">${esc(c.label)}</button>`).join("")}</div>`;
-  h+=`<div class="msgs" id="msgs">${ch?(ch.msgs.length?ch.msgs.map(m=>`<div class="msg ${m.gm?"gmm":""}"><b>${esc(m.from)}:</b> ${esc(m.text)}</div>`).join(""):`<div class="empty">${esc(ch.tag)}. Nessun messaggio.</div>`):""}</div>`;
-  h+=`<div class="ghosts"><div class="gl"><b>Fantasmi</b><br>${dead.length} eliminat${dead.length===1?"o":"i"}</div><div class="gr">${dead.map(ghost).join("")}</div></div>`;
-  h+=`<footer>${(!spec&&V.phase!=="lobby")?`<span class="mic ${(me.alive&&(V.phase==="day"||V.phase==="arringa"||V.phase==="vote"))?"on":""}" title="Microfono">${(me.alive&&(V.phase==="day"||V.phase==="arringa"||V.phase==="vote"))?"🎙":"🔇"}</span>`:""}${ch&&ch.w?`<input id="tx" placeholder="Scrivi in ${esc(ch.label)}…" maxlength="400" autocomplete="off"><button class="send" id="snd">➤</button>`:`<div class="closed">${ch?esc(ch.label)+": "+(spec&&ch.id==="pub"?"sola lettura":"chat chiusa adesso"):""}</div>`}${!spec&&me.roleId&&me.alive&&V.phase==="night"?`<button class="bolt" id="pw" aria-label="I miei poteri">⚡</button>`:""}</footer>`;
+  const MAIN=["pub","ghost","spec"],main=spec?"spec":(!me.alive?"ghost":"pub"),resv=V.chans.filter(c=>!MAIN.includes(c.id)),unr=c=>Math.max(0,c.msgs.length-(seen[c.id]||0));
+  if(scr!=="room"&&!resv.length)scr="room";
+  if(scr==="room"||!V.chans.find(c=>c.id===chan))chan=(scr==="room"||scr==="list")?main:chan;
+  if(!V.chans.find(c=>c.id===chan))chan=V.chans[0]?V.chans[0].id:"pub";
+  const ch=V.chans.find(c=>c.id===chan)||V.chans[0];
+  const mlist=m=>`<div class="msg ${m.gm?"gmm":""}"><b>${esc(m.from)}:</b> ${esc(m.text)}</div>`;
+  if(scr==="list"){h+=`<div class="clist"><h2>Chat</h2><p class="dim">Qui trovi solo le chat riservate a te. Pubblica e Fantasmi stanno nella Stanza.</p>${resv.map(c=>{const l=c.msgs[c.msgs.length-1],u=unr(c),ic=c.id==="gm"?"♛":c.id==="wolves"?"🐺":c.id==="sat"?"🔥":"💬";return `<button class="crow" data-t="${c.id}"><span class="cic ${c.id}">${ic}</span><span class="cmid"><b>${esc(c.label)}</b>${c.tag?`<em>${esc(c.tag)}</em>`:""}<small>${l?esc(l.from+": "+l.text):"Nessun messaggio"}</small></span><span class="cr"><i>${l&&l.t?esc(l.t):""}</i>${u?`<u>${u}</u>`:""}</span></button>`}).join("")}</div>`}
+  else if(scr==="thread"){seen[chan]=ch.msgs.length;h+=`<div class="thbar"><button id="back" aria-label="Indietro">‹</button><b>${esc(ch.label)}</b><small>${esc(ch.tag||"")}</small></div><div class="msgs" id="msgs">${ch.msgs.length?ch.msgs.map(mlist).join(""):`<div class="empty">Nessun messaggio.</div>`}</div>`}
+  else{seen[chan]=ch.msgs.length;
+    h+=`<div class="gmseat"><span class="gmav">♛</span><small>GM</small></div>`;
+    h+=`<div class="grid">${alive.map((p,i)=>seat(p,i,me)).join("")}</div>`;
+    h+=`<div class="ghosts"><div class="gl"><b>Fantasmi</b><br>${dead.length} eliminat${dead.length===1?"o":"i"}</div><div class="gr">${dead.map(ghost).join("")}</div></div>`;
+    if(V.ann.length)h+=`<div class="annbar">📣 ${esc(V.ann[0].text)}</div>`;
+    h+=`<div class="clab">${esc(ch.label.toUpperCase())} · ${esc(ch.tag||"")}</div><div class="msgs" id="msgs">${ch.msgs.length?ch.msgs.map(mlist).join(""):`<div class="empty">${esc(ch.tag)}. Nessun messaggio.</div>`}</div>`}
+  if(scr!=="list")h+=`<footer>${(!spec&&V.phase!=="lobby")?`<span class="mic ${(me.alive&&(V.phase==="day"||V.phase==="arringa"||V.phase==="vote"))?"on":""}" title="Microfono">${(me.alive&&(V.phase==="day"||V.phase==="arringa"||V.phase==="vote"))?"🎙":"🔇"}</span>`:""}${ch&&ch.w?`<input id="tx" placeholder="Scrivi in ${esc(ch.label)}…" maxlength="400" autocomplete="off"><button class="send" id="snd">➤</button>`:`<div class="closed">${ch?esc(ch.label)+": "+(spec&&ch.id==="pub"?"sola lettura":"chat chiusa adesso"):""}</div>`}${!spec&&me.roleId&&me.alive&&V.phase==="night"?`<button class="bolt" id="pw" aria-label="I miei poteri">⚡</button>`:""}</footer>`;
   if(!spec&&V.vote&&V.vote.open&&V.vote.can)h+=`<button class="votebtn" id="vb">🗳 Vota ${V.vote.stage===2?"(finale)":""}</button>`;
+  {const tu=resv.reduce((n,c)=>n+unr(c),0);if(resv.length)h+=`<nav class="bnav"><button class="nb ${scr==="room"?"on":""}" id="nrm">🏠<span>Stanza</span></button><button class="nb ${scr!=="room"?"on":""}" id="nch">💬${tu?`<u>${tu}</u>`:""}<span>Chat</span></button></nav>`}
   h+=`</div>`;
   h+=overlay(me);
   a.innerHTML=h;
@@ -125,7 +134,8 @@ function overlay(me){
   return "";
 }
 function bind(me){
-  document.querySelectorAll(".chip").forEach(b=>b.onclick=()=>{chan=b.dataset.c;render()});
+  document.querySelectorAll(".crow").forEach(b=>b.onclick=()=>{chan=b.dataset.t;scr="thread";render()});
+  {const g=(i,f)=>{const e=$(i);if(e)e.onclick=f};g("#back",()=>{scr="list";render()});g("#nrm",()=>{scr="room";render()});g("#nch",()=>{scr="list";render()})}
   document.querySelectorAll(".seat").forEach(b=>b.onclick=()=>{const id=b.dataset.p;if(me&&id===me.id&&me.roleId&&!me.spec)sheet="mycard";else sheet={p:id};render()});
   const E=(s,f)=>{const x=$(s);if(x)x.onclick=f};
   E("#eye",()=>{popup="eye";render()});E("#menu",()=>{popup="menu";render()});E("#snd",send);
