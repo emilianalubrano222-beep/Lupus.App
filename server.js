@@ -79,7 +79,7 @@ function viewFor(c){
   if(c.gm){
     return Object.assign(base,{gm:true,pin:PIN,rows:G.players.map(p=>({id:p.id,name:p.name,alive:p.alive,photo:p.photo||null,online:isOn(p.token),roleId:p.roleId||null,sat:!!p.sat,extra:p.extra||""})),
       gmThreads:Object.fromEntries(Object.entries(G.chat.gm).map(([k,v])=>[k,v.slice(-60)])),
-      reqs:G.reqs.slice(-60),plan:nightPlan(),log:G.log.slice(0,60),vote:G.vote?Object.assign(voteView(c,null),{tally:tally()}):null});
+      reqs:G.reqs.slice(-60),plan:nightPlan(),win:winHint(),log:G.log.slice(0,60),vote:G.vote?Object.assign(voteView(c,null),{tally:tally()}):null});
   }
   const sp=G.specs.find(s=>s.token===c.token);
   if(sp)return Object.assign(base,{me:{id:sp.id,name:sp.name,spec:true},vote:voteView(c,null)});
@@ -157,8 +157,10 @@ function planFor(ap,pl){pl=pl||{souls:[],deaths:[],revives:[],sats:[],marks:[],m
       case"revive":if(t&&!t.alive)pl.revives.push({id:t.id,name:t.name,why:who});break;
       case"sac":if(t&&!t.alive){pl.revives.push({id:t.id,name:t.name,why:who+" si sacrifica"});D(r.pid,"si è sacrificato")}break;
       case"killself":if(t)hit(r,t,"colpito da "+who);D(r.pid,"muore per il rimorso");break;
-      case"judge":if(t&&t.sat)D(t.id,"giudicato da "+who);else pl.notes.push(who+": "+(t?t.name:"?")+" non è Satanista, nessun effetto.");break;
-      case"sat":if(t)pl.sats.push(t.id);if(r.target2){const dbl=ap.some(z=>z.kind==="power"&&z.eff==="double"&&z.target===r.pid);if(dbl)pl.sats.push(r.target2);else pl.notes.push(who+": secondo reclutamento ("+r.target2name+") ignorato, il potere non è raddoppiato dal Giocatore d'Azzardo.")}break;
+      case"judge":if(t&&isSat(t))D(t.id,"giudicato da "+who);else pl.notes.push(who+": "+(t?t.name:"?")+" non è Satanista, nessun effetto.");break;
+      case"sat":{const dbl=ap.some(z=>z.kind==="power"&&z.eff==="double"&&z.target===r.pid);const list=[t];if(r.target2){if(dbl)list.push(P(r.target2));else pl.notes.push(who+": secondo reclutamento ("+r.target2name+") ignorato, il potere non è raddoppiato dal Giocatore d'Azzardo.")}
+        for(const q of list){if(!q)continue;const R=BY[q.roleId],no=isSat(q)?"è già Satanista":q.roleId===24?"è Mika'el":R.wolf?"è un Lupo":R.knows?"conosce i Lupi":R.fac==="solitario"?"è un Solitario":"";
+          if(no)pl.notes.push(who+": "+q.name+" non è reclutabile ("+no+").");else{pl.sats.push(q.id);pl.notes.push(q.name+" viene reclutato dai Satanisti e mantiene il suo potere ("+R.name+"): avvisalo tu.")}}break}
       case"swarm":{const pool=G.players.filter(q=>q.alive&&q.id!==r.pid&&q.roleId!==66);const ids=r.swarm||[];ids.forEach(id=>{const q=P(id);if(q)hit(r,q,"punto dallo sciame")});if(!ids.length)pl.notes.push(who+": lo sciame non colpisce nessuno.");break}
       case"rewind":{G.players.forEach(q=>{if(!q.alive&&(q.diedAt!=null)&&q.diedAt>=(G.sirena||0)-1&&q.id!==r.pid)pl.revives.push({id:q.id,name:q.name,why:"Giratempo"});if(q.alive&&q.revivedAt!=null&&q.revivedAt>=(G.sirena||0)-1&&q.id!==r.pid)D(q.id,"resurrezione annullata dal Giratempo")});pl.notes.push(who+" riporta indietro di 24 ore.");break}
       case"double":if(t)pl.notes.push(who+" raddoppia il potere di "+t.name+(BY[t.roleId].wolf?": il branco fa 2 sbranamenti.":"."));break;
@@ -169,9 +171,14 @@ function planFor(ap,pl){pl=pl||{souls:[],deaths:[],revives:[],sats:[],marks:[],m
       case"ann":if(r.answer)pl.anns.push(r.answer);break;
       default:pl.notes.push(who+" → "+r.targetName+(r.target2name?" e "+r.target2name:"")+(r.note?" — "+r.note:"")+(r.answer?" (risposta: "+r.answer+")":""))}}
   return pl}
-function applyPlan(pl){pl.revives.forEach(x=>{const q=P(x.id);if(q)q.soulDue=false});pl.deaths.forEach(x=>{const q=P(x.id);if(q)setAlive(q,false)});pl.revives.forEach(x=>{const q=P(x.id);if(q)setAlive(q,true)});pl.sats.forEach(id=>{const q=P(id);if(q)q.sat=true});
+function applyPlan(pl){pl.revives.forEach(x=>{const q=P(x.id);if(q)q.soulDue=false});pl.deaths.forEach(x=>{const q=P(x.id);if(q)setAlive(q,false)});pl.revives.forEach(x=>{const q=P(x.id);if(q)setAlive(q,true)});pl.sats.forEach(id=>{const q=P(id);if(q&&!q.sat){q.sat=true;pushMsg(G.chat.gm[q.id]=G.chat.gm[q.id]||[],{t:now(),from:"GM",text:"Sei stato reclutato dai Satanisti: ora fai parte del loro gruppo e tieni il tuo potere. Vinci con loro.",gm:true})}});
   pl.marks.forEach(m=>{const q=P(m.id);if(q)q.extra=((q.extra?q.extra+"; ":"")+m.text).slice(0,200)});
   pl.msgs.forEach(m=>pushMsg(G.chat.gm[m.id]=G.chat.gm[m.id]||[],{t:now(),from:"Un corvo",text:m.text,gm:true}));pl.anns.forEach(t=>G.ann.unshift({t:now(),text:t}))}
+function winHint(){const a=G.players.filter(p=>p.alive&&p.roleId);if(!a.length)return null;
+  if(a.every(isSat))return"I SATANISTI vincono: tutti i giocatori rimasti sono Satanisti.";
+  const w=a.filter(p=>BY[p.roleId].wolf).length,o=a.length-w;
+  if(w===0&&!a.some(isSat))return"Nessun Lupo vivo: i Buoni potrebbero aver vinto (controlla Solitari e Satanisti).";
+  if(w>0&&w>=o)return"I Lupi sono pari o più dei Buoni: i LUPI potrebbero aver vinto (controlla le eccezioni delle carte).";return null}
 function nightPlan(){const d=G.day,ap=G.reqs.filter(r=>(r.day===d||r.pend)&&r.status==="approved"&&!r.applied),deaths=[],notes=[];
   if(ap.some(r=>r.kind==="power"&&r.eff==="sleep")){const z=planFor(ap.filter(r=>r.kind==="power"&&r.eff==="sleep"));z.notes.push("Morfeo ha addormentato il villaggio: tutti gli altri poteri di questa notte sono annullati.");return z}
   const pl=planFor(ap.filter(r=>r.kind==="power"&&r.when==="N"));const prot=[...pl.prot,...ap.filter(r=>r.kind==="protect"&&r.target).map(r=>r.target)];
