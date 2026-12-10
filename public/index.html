@@ -53,8 +53,8 @@ function pwBox(me,sr){const pw=V.me.pw,ph=V.phase,night=ph==="night";
   if(pw.left===0)return `<p class="dim">Hai già usato questo potere.</p>`;
   const opts=V.players.filter(p=>pw.dt?!p.alive:p.alive).map(p=>`<option value="${p.id}" ${target===p.id?"selected":""}>${esc(p.name)}${p.id===me.id?" (tu)":""}</option>`).join("");
   const sel=(id)=>`<select id="${id}"><option value="">— scegli —</option>${opts}</select>`;
-  return `${pw.potion?`<label>Quale pozione?</label><select id="pv"><option value="morte" ${pw.left.morte?"":"disabled"}>Pozione di morte${pw.left.morte?"":" (usata)"}</option><option value="vita" ${pw.left.vita?"":"disabled"}>Pozione di resurrezione${pw.left.vita?"":" (usata)"}</option></select>`:""}
-    ${pw.n>=1?`<label>${pw.dt?"Bersaglio (tra i morti)":"Bersaglio"}</label>${sel("at")}`:""}${pw.n>=2?`<label>Secondo bersaglio</label>${sel("at2")}`:""}
+  return `${pw.alch?`<label>Cosa fai?</label><select id="pv"><option value="domanda" ${pw.left.domanda?"":"disabled"}>Domanda Sì/No a due giocatori (una volta per partita)${pw.left.domanda?"":" (usata)"}</option><option value="elimina" ${ph==="arringa"?"":"disabled"}>Elimina un giocatore (solo dopo le arringhe)</option></select>`:""}${pw.potion?`<label>Quale pozione?</label><select id="pv"><option value="morte" ${pw.left.morte?"":"disabled"}>Pozione di morte${pw.left.morte?"":" (usata)"}</option><option value="vita" ${pw.left.vita?"":"disabled"}>Pozione di resurrezione${pw.left.vita?"":" (usata)"}</option></select>`:""}
+    ${pw.n>=1?`<label>${pw.dt?"Bersaglio (tra i morti)":"Bersaglio"}</label>${sel("at")}`:""}${pw.n>=2?`<label>${pw.alch?"Secondo giocatore (solo per la domanda)":"Secondo bersaglio"}</label>${sel("at2")}`:""}
     <label>${pw.n===0?"Nota per il GM (facoltativa)":"Nota / messaggio per il GM (facoltativa)"}</label><input id="an" maxlength="200">
     ${typeof pw.left==="number"?`<p class="dim">Usi rimasti: ${pw.left}</p>`:""}<button class="pri" id="as">Chiedi al GM di approvare</button>`}
 function seat(p,i,me){const mine=me&&p.id===me.id,cls="av"+(mine?" me":"")+(target===p.id?" tgt":"")+(p.online?"":" off");

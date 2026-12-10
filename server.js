@@ -139,8 +139,8 @@ const POWERS={2:{w:"B",n:2,ef:["none","kill"]},3:{w:"N",n:1,ef:["protect"],x:1,d
 const kindOf=p=>{const id=shownId(p);if(id===33&&p.roleId!==14)return"seer";if(p.roleId===23)return"medium";if(p.roleId===7)return"protect";if(BY[p.roleId].wolf)return"wolfkill";if(POWERS[p.roleId])return"power";return"manual"};
 const used=(p,key)=>G.reqs.filter(r=>r.pid===p.id&&r.kind==="power"&&r.status!=="refused"&&(!key||r.variant===key)).length;
 function pwOf(p){const k=kindOf(p);if(k==="seer"||k==="protect"||k==="wolfkill")return{w:"N",n:1};if(k==="medium")return{w:"N",n:1,dt:1};
-  const d=POWERS[p.roleId];if(!d)return null;const o={w:d.w,n:d.n,dt:d.dt||0,x:d.x||0,ded:d.ded||0,potion:d.potion||0};
-  if(d.potion){o.left={morte:used(p,"morte")?0:1,vita:used(p,"vita")?0:1}}else if(d.once)o.left=Math.max(0,d.once-used(p));return o}
+  const d=POWERS[p.roleId];if(!d)return null;const o={w:d.w,n:d.n,dt:d.dt||0,x:d.x||0,ded:d.ded||0,potion:d.potion||0,alch:p.roleId===2?1:0};
+  if(p.roleId===2)o.left={domanda:used(p,"domanda")?0:1,elimina:1};else if(d.potion){o.left={morte:used(p,"morte")?0:1,vita:used(p,"vita")?0:1}}else if(d.once)o.left=Math.max(0,d.once-used(p));return o}
 function suggestFor(p,t,kind){if(!t)return"";
   if(kind==="seer"){if(t.roleId===11)return seenAs(t)+" (attenzione: il Criceto Mannaro muore se visto dalla Veggente)";return seenAs(t)}
   if(kind==="medium")return t.alive?"":seenAs(t);
@@ -248,18 +248,21 @@ http.createServer(async(req,res)=>{
         if(!pw)throw "Questa carta non ha un potere da usare.";if(!p.alive&&!pw.x&&kind!=="power")throw "Sei un Fantasma.";if(!p.alive&&!pw.x)throw "Sei un Fantasma: questo potere si usa da vivo.";
         if(pw.ded&&p.alive)throw "Questo potere si usa solo dopo la morte.";const night=G.phase==="night";if(G.phase==="lobby")throw "La partita non è iniziata.";
         if(pw.w==="N"&&!night)throw "Questo potere si usa di notte.";if(pw.w==="D"&&night)throw "Questo potere si usa di giorno.";
-        const t=b.target?P(b.target):null,t2=b.target2?P(b.target2):null,d=POWERS[p.roleId];
-        if(pw.n>=1&&!t)throw "Scegli un bersaglio.";if(pw.n>=2&&!t2)throw "Scegli due bersagli.";
+        const t=b.target?P(b.target):null,d=POWERS[p.roleId],alch=p.roleId===2,av=alch?(b.variant==="elimina"?"elimina":"domanda"):null,nn=alch&&av==="elimina"?1:pw.n,t2=nn>=2&&b.target2?P(b.target2):null;
+        if(alch&&av==="elimina"&&G.phase!=="arringa")throw "L'Alchimista elimina dopo aver ascoltato le arringhe.";
+        if(alch&&av==="domanda"&&G.phase==="arringa")throw "La domanda si fa prima o dopo le arringhe, non durante.";
+        if(nn>=1&&!t)throw "Scegli un bersaglio.";if(nn>=2&&!t2)throw "Scegli due bersagli.";
         if(kind==="protect"&&t&&t.id===p.id)throw "Il Bodyguard deve scegliere un altro giocatore.";
         if(p.roleId===12&&t&&G.reqs.some(r=>r.pid===p.id&&r.kind==="power"&&r.status!=="refused"&&r.when==="N"&&r.day<G.day&&G.day-r.day<=2&&r.target===t.id))throw "Non puoi proteggere lo stesso giocatore in due notti consecutive.";
         for(const x of [t,t2])if(x){if(pw.dt&&x.alive)throw "Scegli un giocatore morto.";if(!pw.dt&&!x.alive)throw "Scegli un giocatore vivo."}
         let variant=null,eff=null,effs=null;
         if(kind==="power"){const eo=d.ef;effs=eo;
-          if(d.potion){variant=b.variant==="vita"?"vita":"morte";if(used(p,variant))throw "Hai già usato la pozione di "+(variant==="vita"?"resurrezione":"morte")+".";eff=variant==="vita"?"revive":"kill"}
+          if(alch){variant=av;if(av==="domanda"&&used(p,"domanda"))throw "Hai già usato la domanda Sì/No (una volta per partita).";eff=av==="elimina"?"kill":"none"}
+          else if(d.potion){variant=b.variant==="vita"?"vita":"morte";if(used(p,variant))throw "Hai già usato la pozione di "+(variant==="vita"?"resurrezione":"morte")+".";eff=variant==="vita"?"revive":"kill"}
           else{eff=eo[0];if(d.once&&used(p)>=d.once)throw "Hai già usato questo potere "+(d.once===1?"(una volta sola)":d.once+" volte")+".";
             if(d.ev&&G.reqs.some(r=>r.pid===p.id&&r.kind==="power"&&r.status!=="refused"&&G.day-r.day<d.ev*2))throw "Questo potere si usa una notte ogni "+d.ev+"."}
           if(d.potion&&t&&((variant==="vita")===!!t.alive))throw variant==="vita"?"La pozione di vita si usa su un morto.":"La pozione di morte si usa su un vivo."}
-        G.reqs=G.reqs.filter(a=>!(a.pid===p.id&&a.day===G.day&&a.status==="pending"&&a.kind===kind&&!(d&&(d.once||d.potion))));
+        G.reqs=G.reqs.filter(a=>!(a.pid===p.id&&a.day===G.day&&a.status==="pending"&&a.kind===kind&&a.variant===variant&&!(d&&d.once)));
         G.reqs.push({id:uid(),day:G.day,when:night?"N":"D",pid:p.id,name:p.name,role:BY[shownId(p)].name,real:BY[p.roleId].name,target:t?t.id:null,targetName:t?t.name:"—",target2:t2?t2.id:null,target2name:t2?t2.name:"",variant,eff,effs,
           note:String(b.note||"").slice(0,200),status:"pending",answer:"",t:now(),kind,suggest:suggestFor(p,t,kind)});
         changed();return json(res,200,{ok:1})}
