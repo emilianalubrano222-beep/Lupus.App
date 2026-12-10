@@ -168,7 +168,7 @@ function planFor(ap,pl){pl=pl||{souls:[],deaths:[],revives:[],sats:[],marks:[],m
 function applyPlan(pl){pl.revives.forEach(x=>{const q=P(x.id);if(q)q.soulDue=false});pl.deaths.forEach(x=>{const q=P(x.id);if(q)q.alive=false});pl.revives.forEach(x=>{const q=P(x.id);if(q)q.alive=true});pl.sats.forEach(id=>{const q=P(id);if(q)q.sat=true});
   pl.marks.forEach(m=>{const q=P(m.id);if(q)q.extra=((q.extra?q.extra+"; ":"")+m.text).slice(0,200)});
   pl.msgs.forEach(m=>pushMsg(G.chat.gm[m.id]=G.chat.gm[m.id]||[],{t:now(),from:"Un corvo",text:m.text,gm:true}));pl.anns.forEach(t=>G.ann.unshift({t:now(),text:t}))}
-function nightPlan(){const d=G.day,ap=G.reqs.filter(r=>r.day===d&&r.status==="approved"&&!r.applied),deaths=[],notes=[];
+function nightPlan(){const d=G.day,ap=G.reqs.filter(r=>(r.day===d||r.pend)&&r.status==="approved"&&!r.applied),deaths=[],notes=[];
   const pl=planFor(ap.filter(r=>r.kind==="power"&&r.when==="N"));const prot=[...pl.prot,...ap.filter(r=>r.kind==="protect"&&r.target).map(r=>r.target)];
   const wks=ap.filter(r=>r.kind==="wolfkill"&&r.target);const wk=wks.slice(-1)[0];
   if(wk){const t=P(wk.target);if(t&&t.alive){
@@ -264,7 +264,7 @@ http.createServer(async(req,res)=>{
             if(d.ev&&G.reqs.some(r=>r.pid===p.id&&r.kind==="power"&&r.status!=="refused"&&G.day-r.day<d.ev*2))throw "Questo potere si usa una notte ogni "+d.ev+"."}
           if(d.potion&&t&&((variant==="vita")===!!t.alive))throw variant==="vita"?"La pozione di vita si usa su un morto.":"La pozione di morte si usa su un vivo."}
         G.reqs=G.reqs.filter(a=>!(a.pid===p.id&&a.day===G.day&&a.status==="pending"&&a.kind===kind&&a.variant===variant&&!(d&&d.once)));
-        G.reqs.push({id:uid(),day:G.day,when:night?"N":"D",pid:p.id,name:p.name,role:BY[shownId(p)].name,real:BY[p.roleId].name,target:t?t.id:null,targetName:t?t.name:"—",target2:t2?t2.id:null,target2name:t2?t2.name:"",variant,eff,effs,
+        G.reqs.push({id:uid(),day:G.day,when:night||p.roleId===22?"N":"D",pend:!night&&p.roleId===22,pid:p.id,name:p.name,role:BY[shownId(p)].name,real:BY[p.roleId].name,target:t?t.id:null,targetName:t?t.name:"—",target2:t2?t2.id:null,target2name:t2?t2.name:"",variant,eff,effs,
           note:String(b.note||"").slice(0,200),status:"pending",answer:"",t:now(),kind,suggest:suggestFor(p,t,kind)});
         changed();return json(res,200,{ok:1})}
       if(u.pathname==="/api/gm"){
@@ -284,7 +284,7 @@ http.createServer(async(req,res)=>{
           case "announce":{const t=String(b.text||"").trim().slice(0,300);if(!t)throw "Messaggio vuoto.";G.ann.unshift({t:now(),text:t});break}
           case "corvi":{if(G.phase==="lobby")throw "Distribuisci prima i ruoli.";G.phase="corvi";G.corvi=(G.corvi||0)+1;G.vote={stage:1,open:true,cast:{}};
             G.ann.unshift({t:now(),text:"I corvi! Silenzio: si vota chi manda in arringa."});log("Corvi: silenzio e votazione");break}
-          case "dawn":{const pl=nightPlan();applyPlan(pl);pl.souls.forEach(id=>{const q=P(id);if(q&&!q.alive&&pl.deaths.some(x=>x.id===id))q.soulDue=true});G.reqs.forEach(r=>{if(r.day===G.day&&r.status==="approved")r.applied=true});
+          case "dawn":{const pl=nightPlan();applyPlan(pl);pl.souls.forEach(id=>{const q=P(id);if(q&&!q.alive&&pl.deaths.some(x=>x.id===id))q.soulDue=true});G.reqs.forEach(r=>{if((r.day===G.day||r.pend)&&r.status==="approved")r.applied=true});
             if(G.phase==="night")G.day++;G.phase="day";G.vote=null;G.sirena=(G.sirena||0)+1;
             G.ann.unshift({t:now(),text:"La sirena! È l'alba. "+(pl.deaths.length?"Stanotte sono morti: "+pl.deaths.map(x=>x.name).join(", ")+".":"Stanotte non è morto nessuno.")+(pl.revives.length?" Sono tornati in vita: "+pl.revives.map(x=>x.name).join(", ")+".":"")});
             log("Alba: "+(pl.deaths.map(x=>x.name+" ("+x.why+")").join("; ")||"nessun morto")+(pl.revives.length?" · rianimati: "+pl.revives.map(x=>x.name).join(", "):""));break}
