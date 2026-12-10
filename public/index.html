@@ -43,6 +43,19 @@ let pf=null; // modulo profilo in modifica
 const avBg=(p,i)=>p.photo?`url(${p.photo}) center/cover`:(p.color||tint(p.id,i||0));
 const avTx=p=>p.photo?"":esc(ini(p.name));
 const ghostSvg='<svg width="14" height="14" viewBox="0 0 24 24" fill="#fff" stroke="#120a2a" stroke-width="1.5"><path d="M5 21V11a7 7 0 0 1 14 0v10l-3-2-2 2-2-2-2 2-2-2-3 2z"/></svg>';
+function pwBox(me,sr){const pw=V.me.pw,ph=V.phase,night=ph==="night";
+  if(!pw)return `<p class="dim">Questa carta non ha un potere da attivare: il GM la gestisce da solo.</p>`;
+  if(!me.alive&&!pw.x)return `<p class="dim">Sei un Fantasma.</p>`;
+  if(ph==="lobby")return `<p class="dim">La partita non è ancora iniziata.</p>`;
+  if(pw.w==="N"&&!night)return `<p class="dim">Questo potere si usa di notte. Quando il GM dice «notte», torna qui.</p>`;
+  if(pw.w==="D"&&night)return `<p class="dim">Questo potere si usa di giorno.</p>`;
+  if(pw.left===0)return `<p class="dim">Hai già usato questo potere.</p>`;
+  const opts=V.players.filter(p=>pw.dt?!p.alive:p.alive).map(p=>`<option value="${p.id}" ${target===p.id?"selected":""}>${esc(p.name)}${p.id===me.id?" (tu)":""}</option>`).join("");
+  const sel=(id)=>`<select id="${id}"><option value="">— scegli —</option>${opts}</select>`;
+  return `${pw.potion?`<label>Quale pozione?</label><select id="pv"><option value="morte" ${pw.left.morte?"":"disabled"}>Pozione di morte${pw.left.morte?"":" (usata)"}</option><option value="vita" ${pw.left.vita?"":"disabled"}>Pozione di resurrezione${pw.left.vita?"":" (usata)"}</option></select>`:""}
+    ${pw.n>=1?`<label>${pw.dt?"Bersaglio (tra i morti)":"Bersaglio"}</label>${sel("at")}`:""}${pw.n>=2?`<label>Secondo bersaglio</label>${sel("at2")}`:""}
+    <label>${pw.n===0?"Nota per il GM (facoltativa)":"Nota / messaggio per il GM (facoltativa)"}</label><input id="an" maxlength="200">
+    ${typeof pw.left==="number"?`<p class="dim">Usi rimasti: ${pw.left}</p>`:""}<button class="pri" id="as">Chiedi al GM di approvare</button>`}
 function seat(p,i,me){const mine=me&&p.id===me.id,cls="av"+(mine?" me":"")+(target===p.id?" tgt":"")+(p.online?"":" off");
   return `<button class="seat" data-p="${p.id}"><span class="${cls}" style="background:${avBg(p,i)}">${avTx(p)}${mine&&me.roleId?'<i class="cb"></i>':""}</span><span class="nm">${esc(p.name)}</span></button>`}
 function ghost(p){return `<button class="seat" data-p="${p.id}"><span class="av gh" style="${p.photo?`background:url(${p.photo}) center/cover`:""}">${avTx(p)}<b class="xx">✕</b></span><span class="nm dim">${esc(p.name)}</span></button>`}
@@ -103,11 +116,8 @@ function overlay(me){
   if(sheet&&sheet.p){const p=V.players.find(x=>x.id===sheet.p);if(p)return `<div class="modal" id="bg"><div class="pop"><div class="row big"><span class="av" style="background:#7a4fd0">${esc(ini(p.name))}</span><div><b>${esc(p.name)}</b><br><small>${p.alive?"Vivo":"Fantasma"} · ${p.online?"online":"offline"}</small></div></div>${V.phase==="night"&&p.alive&&me.alive&&me.roleId&&p.id!==me.id?`<button class="pri" id="tg">${target===p.id?"Bersaglio scelto ✓":"Scegli come bersaglio"}</button>`:""}</div></div>`}
   if(sheet==="power"&&me.roleId){const R=BY[me.roleId],sr=BY[V.me.roleId];const mine=(V.reqs||[]).filter(r=>r.day===V.day).slice(-1)[0];
     return `<div class="modal" id="bg"><div class="pop"><h3>${esc(sr.name)} <small>${FAC[sr.fac]||""}</small></h3><p class="pw">${esc(sr.desc)}</p>
-    ${V.phase!=="night"?`<p class="dim">I poteri si usano di notte. Di giorno puoi solo scrivere al GM se hai dubbi.</p>`:!me.alive?`<p class="dim">Sei un Fantasma.</p>`:`
-    <label>Bersaglio</label><select id="at"><option value="">— nessuno —</option>${V.players.filter(p=>sr.id===23?!p.alive:p.alive).map(p=>`<option value="${p.id}" ${target===p.id?"selected":""}>${esc(p.name)}${p.id===me.id?" (tu)":""}</option>`).join("")}</select>
-    <label>Nota per il GM (facoltativa)</label><input id="an" maxlength="200">
-    <button class="pri" id="as">Invia al GM</button>`}
-    ${mine?`<div class="req ${mine.status}">La tua richiesta: ${esc(mine.targetName)} — <b>${mine.status==="pending"?"in attesa del GM":mine.status==="approved"?"approvata":"rifiutata"}</b>${mine.answer?`<br>GM: ${esc(mine.answer)}`:""}</div>`:""}
+    ${pwBox(me,sr)}
+    ${mine?`<div class="req ${mine.status}">La tua richiesta: ${esc(mine.targetName)}${mine.target2name?" e "+esc(mine.target2name):""} — <b>${mine.status==="pending"?"in attesa del GM":mine.status==="approved"?"approvata":"rifiutata"}</b>${mine.answer?`<br>GM: ${esc(mine.answer)}`:""}</div>`:""}
     <div class="err" id="er">${esc(msg)}</div></div></div>`}
   if(sheet==="vote"&&V.vote){const v=V.vote,list=(v.suspects?V.players.filter(p=>v.suspects.includes(p.id)):V.players.filter(p=>p.alive));
     return `<div class="modal"><div class="pop"><h3>Chi viene eliminato?</h3><p class="dim">${v.stage===2?"Votazione finale tra chi è in arringa. Votano prima i Fantasmi, uno alla volta. Il voto non si cambia. Parità: nessuno viene eliminato.":"Votazione. Puoi cambiare voto finché è aperta."}</p>${list.map(p=>`<button class="cand ${v.mine===p.id?"sel":""}" data-v="${p.id}"><span class="av sm" style="background:#7a4fd0">${esc(ini(p.name))}</span>${esc(p.name)}<i>${v.mine===p.id?"✓":""}</i></button>`).join("")}<p class="dim">Hanno votato ${v.voted} su ${v.total}.</p><button id="vc">Chiudi</button></div></div>`}
@@ -127,7 +137,7 @@ function bind(me){
   E("#flip",()=>{$("#flip").classList.toggle("on");const c=$("#cmp");if(c)c.hidden=!$("#flip").classList.contains("on")});
   E("#rvh",()=>{$("#flip").classList.remove("on")});E("#sgx",()=>{siglaClosed=true;render()});E("#rvo",()=>{sheet=null;render()});
   E("#tg",()=>{target=target===sheet.p?null:sheet.p;sheet=null;render()});
-  E("#as",async()=>{const r=await post("/api/action",{token,target:$("#at").value,note:$("#an").value});target=$("#at").value||null;msg=r.error||"Inviato al GM ✓";render()});
+  E("#as",async()=>{const g=x=>{const e=$(x);return e?e.value:""};const r=await post("/api/action",{token,target:g("#at"),target2:g("#at2"),variant:g("#pv"),note:g("#an")});target=g("#at")||null;msg=r.error||"Inviato al GM ✓ Attendi la sua conferma.";render()});
 }
 async function send(){const tx=$("#tx");if(!tx||!tx.value.trim())return;const text=tx.value;tx.value="";drafts[chan]="";const r=await post("/api/chat",{token,chan,text});if(r.error){msg=r.error;tx.value=text;drafts[chan]=text;alert(r.error)}}
 async function join(){const r=await post("/api/join",{name:prof.name,color:prof.color,photo:prof.photo,spec:$("#sp").checked,token});if(r.error){msg=r.error;return render()}token=r.token;try{localStorage.setItem("lupus-token",token)}catch(e){}msg="";connect()}
