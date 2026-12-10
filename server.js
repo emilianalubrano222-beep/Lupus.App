@@ -148,7 +148,7 @@ function suggestFor(p,t,kind){if(!t)return"";
 function planFor(ap,pl){pl=pl||{deaths:[],revives:[],sats:[],marks:[],msgs:[],anns:[],notes:[],prot:[]};
   const D=(id,why)=>{const t=P(id);if(t&&t.alive&&!pl.deaths.some(x=>x.id===id))pl.deaths.push({id,name:t.name,why})};
   for(const r of ap)if(r.kind==="power"&&r.eff==="protect"&&r.target)pl.prot.push(r.target);
-  const hit=(r,t,why)=>{if(pl.prot.includes(t.id)&&P(r.pid).roleId!==62){pl.notes.push(r.name+" ("+r.role+") colpisce "+t.name+" ma la protezione lo salva: va a vuoto.");return false}D(t.id,why);return true};
+  const hit=(r,t,why)=>{if(pl.prot.includes(t.id)){pl.notes.push(r.name+" ("+r.role+") colpisce "+t.name+" ma la protezione lo salva: va a vuoto.");return false}D(t.id,why);return true};
   for(const r of ap){if(r.kind!=="power")continue;const t=r.target?P(r.target):null,me=P(r.pid),who=r.name+" ("+r.role+")";
     switch(r.eff){
       case"protect":pl.notes.push(who+" protegge "+(t?t.name:"?")+".");break;
