@@ -36,3 +36,13 @@ table{width:100%;border-collapse:collapse}td,th{padding:6px 8px;border-bottom:1p
 .good{color:var(--ok)}.warn{color:var(--accent)}.bad{color:var(--bad)}
 
 #vbar{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:99;display:none;align-items:center;gap:10px;background:#2a1760;color:#fff;border:1px solid #7a4fd0;border-radius:14px;padding:8px 12px;font:14px Inter,sans-serif;box-shadow:0 4px 16px #0008}#vbar button{padding:6px 12px}#vbar span:nth-child(2){flex:1}.vd{width:10px;height:10px;border-radius:50%;background:#777}.vd.live{background:#4cd964}
+
+/* pannello GM v2 */
+.tabbar{display:flex;gap:6px;position:sticky;top:0;z-index:20;background:var(--bg,#150b30);padding:6px 0}
+.tb{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;font-size:12px;border-radius:10px}.tb.on{background:#7a4fd0;color:#fff}
+.stepper{display:flex;gap:6px;flex-wrap:wrap}.stp{padding:8px 16px;border-radius:999px;font-size:14px}.stp.on{background:#7a4fd0;color:#fff;font-weight:600}
+.rrw{display:flex;align-items:center;gap:10px;background:#1d1043;border:1px solid #35236b;border-radius:12px;padding:10px 12px;margin:8px 0}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}.pt2{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px;border-radius:10px;background:#150b30;border:0;min-width:0}.pt2.dead{opacity:.5}.pt2 .pn{font-size:12px;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pt2 .pr{font-size:10px;color:#a99bd6;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pav{position:relative;display:inline-flex;width:40px;height:40px;border-radius:50%;background:#4a4560;align-items:center;justify-content:center;color:#fff;font-weight:700;overflow:hidden}.dead .pav,.px{filter:none}.dead .pav{filter:grayscale(1)}.px{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:26px;color:#ff4d5e;text-shadow:0 0 3px #000}
+button.big{height:52px;font-size:17px}
+@media(max-width:700px){.tabbar{position:fixed;top:auto;bottom:0;left:0;right:0;border-top:1px solid #35236b;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:#1d1043}#app{padding-bottom:84px}.wrap.wide{padding:10px}}
