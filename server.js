@@ -134,7 +134,7 @@ const POWERS={2:{w:"B",n:2,ef:["none","kill"]},3:{w:"N",n:1,ef:["protect"],x:1},
  12:{w:"N",n:1,ef:["mark","revive"]},14:{w:"N",n:1,ef:["none"]},18:{w:"N",n:1,ef:["mark"]},19:{w:"B",n:0,ef:["none"],once:1},22:{w:"B",n:1,ef:["sac"],once:1,dt:1},24:{w:"N",n:1,ef:["judge"],ev:2},25:{w:"N",n:0,ef:["none"],once:1},
  26:{w:"N",n:1,ef:["none"],once:1,dt:1},27:{w:"N",n:1,ef:["mark","kill"]},29:{w:"D",n:1,ef:["none"],once:1},30:{w:"N",n:1,ef:["killself"],once:1},31:{w:"N",n:1,ef:["none"],once:1},
  32:{w:"N",n:1,ef:["kill","revive"],potion:1},34:{w:"N",n:0,ef:["none","kill"],once:1},35:{w:"N",n:1,ef:["mark"]},37:{w:"N",n:1,ef:["revive"],once:1,dt:1},39:{w:"N",n:1,ef:["mark"]},41:{w:"N",n:1,ef:["mark"]},
- 42:{w:"N",n:1,ef:["mark","kill"],ev:2},48:{w:"N",n:1,ef:["mark"]},49:{w:"N",n:1,ef:["kill"],once:1,x:1},52:{w:"N",n:1,ef:["none"]},53:{w:"N",n:1,ef:["mark"],once:1},54:{w:"N",n:1,ef:["none","mark"],once:1},
+ 42:{w:"N",n:1,ef:["mark","kill"],ev:2},48:{w:"N",n:1,ef:["protect"]},49:{w:"N",n:1,ef:["kill"],once:1,x:1},52:{w:"N",n:1,ef:["none"]},53:{w:"N",n:1,ef:["mark"],once:1},54:{w:"N",n:1,ef:["none","mark"],once:1},
  56:{w:"N",n:1,ef:["mark"],once:1},57:{w:"N",n:1,ef:["mark"]},61:{w:"N",n:1,ef:["mark","kill"]},62:{w:"N",n:1,ef:["kill"]},63:{w:"N",n:1,ef:["mark"]},64:{w:"N",n:0,ef:["none","kill"]},65:{w:"N",n:1,ef:["none"]},66:{w:"N",n:1,ef:["mark"]},69:{w:"N",n:1,ef:["sat"]}};
 const kindOf=p=>{const id=shownId(p);if(id===33&&p.roleId!==14)return"seer";if(p.roleId===23)return"medium";if(p.roleId===7)return"protect";if(BY[p.roleId].wolf)return"wolfkill";if(POWERS[p.roleId])return"power";return"manual"};
 const used=(p,key)=>G.reqs.filter(r=>r.pid===p.id&&r.kind==="power"&&r.status!=="refused"&&(!key||r.variant===key)).length;
@@ -147,13 +147,15 @@ function suggestFor(p,t,kind){if(!t)return"";
   if([52,65].includes(p.roleId))return seenAs(t);if(p.roleId===31)return BY[t.roleId].name;if(p.roleId===26&&!t.alive)return BY[t.roleId].name;return""}
 function planFor(ap,pl){pl=pl||{deaths:[],revives:[],sats:[],marks:[],msgs:[],anns:[],notes:[],prot:[]};
   const D=(id,why)=>{const t=P(id);if(t&&t.alive&&!pl.deaths.some(x=>x.id===id))pl.deaths.push({id,name:t.name,why})};
+  for(const r of ap)if(r.kind==="power"&&r.eff==="protect"&&r.target)pl.prot.push(r.target);
+  const hit=(r,t,why)=>{if(pl.prot.includes(t.id)&&P(r.pid).roleId!==62){pl.notes.push(r.name+" ("+r.role+") colpisce "+t.name+" ma la protezione lo salva: va a vuoto.");return false}D(t.id,why);return true};
   for(const r of ap){if(r.kind!=="power")continue;const t=r.target?P(r.target):null,me=P(r.pid),who=r.name+" ("+r.role+")";
     switch(r.eff){
-      case"protect":if(t)pl.prot.push(t.id);break;
-      case"kill":if(t)D(t.id,"colpito da "+who);break;
+      case"protect":pl.notes.push(who+" protegge "+(t?t.name:"?")+".");break;
+      case"kill":if(t)hit(r,t,"colpito da "+who);break;
       case"revive":if(t&&!t.alive)pl.revives.push({id:t.id,name:t.name,why:who});break;
       case"sac":if(t&&!t.alive){pl.revives.push({id:t.id,name:t.name,why:who+" si sacrifica"});D(r.pid,"si è sacrificato")}break;
-      case"killself":if(t)D(t.id,"colpito da "+who);D(r.pid,"muore per il rimorso");break;
+      case"killself":if(t)hit(r,t,"colpito da "+who);D(r.pid,"muore per il rimorso");break;
       case"judge":if(t&&t.sat)D(t.id,"giudicato da "+who);else pl.notes.push(who+": "+(t?t.name:"?")+" non è Satanista, nessun effetto.");break;
       case"sat":if(t)pl.sats.push(t.id);break;
       case"mark":if(t)pl.marks.push({id:t.id,text:BY[me.roleId].name+": "+(r.note||"segnato")});break;
@@ -254,7 +256,7 @@ http.createServer(async(req,res)=>{
           else{eff=eo[0];if(d.once&&used(p)>=d.once)throw "Hai già usato questo potere "+(d.once===1?"(una volta sola)":d.once+" volte")+".";
             if(d.ev&&G.reqs.some(r=>r.pid===p.id&&r.kind==="power"&&r.status!=="refused"&&G.day-r.day<d.ev))throw "Questo potere si usa una notte ogni "+d.ev+"."}
           if(d.potion&&t&&((variant==="vita")===!!t.alive))throw variant==="vita"?"La pozione di vita si usa su un morto.":"La pozione di morte si usa su un vivo."}
-        G.reqs=G.reqs.filter(a=>!(a.pid===p.id&&a.day===G.day&&a.status==="pending"&&a.kind===kind&&!(d&&d.once)));
+        G.reqs=G.reqs.filter(a=>!(a.pid===p.id&&a.day===G.day&&a.status==="pending"&&a.kind===kind&&!(d&&(d.once||d.potion))));
         G.reqs.push({id:uid(),day:G.day,when:night?"N":"D",pid:p.id,name:p.name,role:BY[shownId(p)].name,real:BY[p.roleId].name,target:t?t.id:null,targetName:t?t.name:"—",target2:t2?t2.id:null,target2name:t2?t2.name:"",variant,eff,effs,
           note:String(b.note||"").slice(0,200),status:"pending",answer:"",t:now(),kind,suggest:suggestFor(p,t,kind)});
         changed();return json(res,200,{ok:1})}
