@@ -146,9 +146,9 @@ function suggestFor(p,t,kind){if(!t)return"";
   if(kind==="medium")return t.alive?"":seenAs(t);
   if([52,65].includes(p.roleId))return seenAs(t);if(p.roleId===31)return BY[t.roleId].name;if(p.roleId===26&&!t.alive)return BY[t.roleId].name;return""}
 function planFor(ap,pl){pl=pl||{deaths:[],revives:[],sats:[],marks:[],msgs:[],anns:[],notes:[],prot:[]};
-  const D=(id,why)=>{const t=P(id);if(t&&t.alive&&!pl.deaths.some(x=>x.id===id))pl.deaths.push({id,name:t.name,why})};
+  const D=(id,why)=>{const t=P(id);if(t&&t.roleId===66&&t.id!==undefined&&why.indexOf("sacrific")<0&&why.indexOf("rimorso")<0){pl.notes.push(t.name+" (Lilith) è invincibile: può morire solo se votata in arringa.");return}if(t&&t.alive&&!pl.deaths.some(x=>x.id===id))pl.deaths.push({id,name:t.name,why})};
   for(const r of ap)if(r.kind==="power"&&r.eff==="protect"&&r.target)pl.prot.push(r.target);
-  const hit=(r,t,why)=>{if(pl.prot.includes(t.id)){pl.notes.push(r.name+" ("+r.role+") colpisce "+t.name+" ma la protezione lo salva: va a vuoto.");return false}D(t.id,why);return true};
+  const hit=(r,t,why)=>{if(t.roleId===66){D(t.id,why);return false}if(pl.prot.includes(t.id)){pl.notes.push(r.name+" ("+r.role+") colpisce "+t.name+" ma la protezione lo salva: va a vuoto.");return false}D(t.id,why);return true};
   for(const r of ap){if(r.kind!=="power")continue;const t=r.target?P(r.target):null,me=P(r.pid),who=r.name+" ("+r.role+")";
     switch(r.eff){
       case"protect":pl.notes.push(who+" protegge "+(t?t.name:"?")+".");break;
