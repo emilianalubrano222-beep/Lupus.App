@@ -45,6 +45,7 @@ const avTx=p=>p.photo?"":esc(ini(p.name));
 const ghostSvg='<svg width="14" height="14" viewBox="0 0 24 24" fill="#fff" stroke="#120a2a" stroke-width="1.5"><path d="M5 21V11a7 7 0 0 1 14 0v10l-3-2-2 2-2-2-2 2-2-2-3 2z"/></svg>';
 function pwBox(me,sr){const pw=V.me.pw,ph=V.phase,night=ph==="night";
   if(!pw)return `<p class="dim">Questa carta non ha un potere da attivare: il GM la gestisce da solo.</p>`;
+  if(pw.ded&&me.alive)return `<p class="dim">Questo potere si attiva solo dopo la tua morte.</p>`;
   if(!me.alive&&!pw.x)return `<p class="dim">Sei un Fantasma.</p>`;
   if(ph==="lobby")return `<p class="dim">La partita non è ancora iniziata.</p>`;
   if(pw.w==="N"&&!night)return `<p class="dim">Questo potere si usa di notte. Quando il GM dice «notte», torna qui.</p>`;

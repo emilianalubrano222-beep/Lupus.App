@@ -130,16 +130,16 @@ function seenAs(p){const R=BY[p.roleId];if(!R)return"";if(SEEN_GOOD.includes(p.r
 const EFL={none:"Solo risposta",kill:"Elimina il bersaglio",revive:"Rianima il bersaglio",sac:"Chi usa il potere muore e rianima il bersaglio",killself:"Elimina il bersaglio e muore anche chi usa il potere",
   sat:"Recluta il bersaglio come Satanista",judge:"Elimina il bersaglio solo se è Satanista",mark:"Segna il bersaglio (nota visibile al GM)",msg:"Recapita il messaggio anonimo al bersaglio",ann:"Annuncia la risposta a tutti",protect:"Protegge il bersaglio",soul:"Protegge l'anima: se muore stanotte, torna in vita la notte dopo"};
 // w: N notte, D giorno, B entrambi · n: bersagli · once: usi totali · ev: ogni N notti · x: usabile anche da morto · dt: bersaglio morto
-const POWERS={2:{w:"B",n:2,ef:["none","kill"]},3:{w:"N",n:1,ef:["protect"],x:1},5:{w:"B",n:1,ef:["kill"],once:2},6:{w:"D",n:1,ef:["ann","none"],once:1},8:{w:"N",n:2,ef:["none"]},10:{w:"N",n:1,ef:["msg"]},
+const POWERS={2:{w:"B",n:2,ef:["none","kill"]},3:{w:"N",n:1,ef:["protect"],x:1,ded:1},5:{w:"B",n:1,ef:["kill"],once:2},6:{w:"D",n:1,ef:["ann","none"],once:1},8:{w:"N",n:2,ef:["none"]},10:{w:"N",n:1,ef:["msg"]},
  12:{w:"N",n:1,ef:["soul"]},14:{w:"N",n:1,ef:["none"]},18:{w:"N",n:1,ef:["mark"]},19:{w:"B",n:0,ef:["none"],once:1},22:{w:"B",n:1,ef:["sac"],once:1,dt:1},24:{w:"N",n:1,ef:["judge"],ev:2},25:{w:"N",n:0,ef:["none"],once:1},
  26:{w:"N",n:1,ef:["none"],once:1,dt:1},27:{w:"N",n:1,ef:["mark","kill"]},29:{w:"D",n:1,ef:["none"],once:1},30:{w:"N",n:1,ef:["killself"],once:1},31:{w:"N",n:1,ef:["none"],once:1},
  32:{w:"N",n:1,ef:["kill","revive"],potion:1},34:{w:"N",n:0,ef:["none","kill"],once:1},35:{w:"N",n:1,ef:["mark"]},37:{w:"N",n:1,ef:["revive"],once:1,dt:1},39:{w:"N",n:1,ef:["mark"]},41:{w:"N",n:1,ef:["mark"]},
- 42:{w:"N",n:1,ef:["mark","kill"],ev:2},48:{w:"N",n:1,ef:["protect"]},49:{w:"N",n:1,ef:["kill"],once:1,x:1},52:{w:"N",n:1,ef:["none"]},53:{w:"N",n:1,ef:["mark"],once:1},54:{w:"N",n:1,ef:["none","mark"],once:1},
+ 42:{w:"N",n:1,ef:["mark","kill"],ev:2},48:{w:"N",n:1,ef:["protect"]},49:{w:"N",n:1,ef:["kill"],once:1,x:1,ded:1},52:{w:"N",n:1,ef:["none"]},53:{w:"N",n:1,ef:["mark"],once:1},54:{w:"N",n:1,ef:["none","mark"],once:1},
  56:{w:"N",n:1,ef:["mark"],once:1},57:{w:"N",n:1,ef:["mark"]},61:{w:"N",n:1,ef:["mark","kill"]},62:{w:"N",n:1,ef:["kill"]},63:{w:"N",n:1,ef:["mark"]},64:{w:"N",n:0,ef:["none","kill"]},65:{w:"N",n:1,ef:["none"]},66:{w:"N",n:1,ef:["mark"]},69:{w:"N",n:1,ef:["sat"]}};
 const kindOf=p=>{const id=shownId(p);if(id===33&&p.roleId!==14)return"seer";if(p.roleId===23)return"medium";if(p.roleId===7)return"protect";if(BY[p.roleId].wolf)return"wolfkill";if(POWERS[p.roleId])return"power";return"manual"};
 const used=(p,key)=>G.reqs.filter(r=>r.pid===p.id&&r.kind==="power"&&r.status!=="refused"&&(!key||r.variant===key)).length;
 function pwOf(p){const k=kindOf(p);if(k==="seer"||k==="protect"||k==="wolfkill")return{w:"N",n:1};if(k==="medium")return{w:"N",n:1,dt:1};
-  const d=POWERS[p.roleId];if(!d)return null;const o={w:d.w,n:d.n,dt:d.dt||0,x:d.x||0,potion:d.potion||0};
+  const d=POWERS[p.roleId];if(!d)return null;const o={w:d.w,n:d.n,dt:d.dt||0,x:d.x||0,ded:d.ded||0,potion:d.potion||0};
   if(d.potion){o.left={morte:used(p,"morte")?0:1,vita:used(p,"vita")?0:1}}else if(d.once)o.left=Math.max(0,d.once-used(p));return o}
 function suggestFor(p,t,kind){if(!t)return"";
   if(kind==="seer"){if(t.roleId===11)return seenAs(t)+" (attenzione: il Criceto Mannaro muore se visto dalla Veggente)";return seenAs(t)}
@@ -246,7 +246,7 @@ http.createServer(async(req,res)=>{
         changed();return json(res,200,{ok:1})}
       if(u.pathname==="/api/action"){const p=who(b.token);if(!p)throw "Non puoi agire.";const kind=kindOf(p),pw=pwOf(p);
         if(!pw)throw "Questa carta non ha un potere da usare.";if(!p.alive&&!pw.x&&kind!=="power")throw "Sei un Fantasma.";if(!p.alive&&!pw.x)throw "Sei un Fantasma: questo potere si usa da vivo.";
-        const night=G.phase==="night";if(G.phase==="lobby")throw "La partita non è iniziata.";
+        if(pw.ded&&p.alive)throw "Questo potere si usa solo dopo la morte.";const night=G.phase==="night";if(G.phase==="lobby")throw "La partita non è iniziata.";
         if(pw.w==="N"&&!night)throw "Questo potere si usa di notte.";if(pw.w==="D"&&night)throw "Questo potere si usa di giorno.";
         const t=b.target?P(b.target):null,t2=b.target2?P(b.target2):null,d=POWERS[p.roleId];
         if(pw.n>=1&&!t)throw "Scegli un bersaglio.";if(pw.n>=2&&!t2)throw "Scegli due bersagli.";
