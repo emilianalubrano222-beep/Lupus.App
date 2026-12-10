@@ -140,7 +140,7 @@ const kindOf=p=>{const id=shownId(p);if(id===33&&p.roleId!==14)return"seer";if(p
 const used=(p,key)=>G.reqs.filter(r=>r.pid===p.id&&r.kind==="power"&&r.status!=="refused"&&(!key||r.variant===key)).length;
 function pwOf(p){const k=kindOf(p);if(k==="seer"||k==="protect"||k==="wolfkill")return{w:"N",n:1};if(k==="medium")return{w:"N",n:1,dt:1};
   const d=POWERS[p.roleId];if(!d)return null;const o={w:d.w,n:d.n,dt:d.dt||0,x:d.x||0,ded:d.ded||0,potion:d.potion||0,alch:p.roleId===2?1:0};
-  if(p.roleId===2)o.left={domanda:used(p,"domanda")?0:1,elimina:1};else if(d.potion){o.left={morte:used(p,"morte")?0:1,vita:used(p,"vita")?0:1}}else if(d.once)o.left=Math.max(0,d.once-used(p));return o}
+  if(p.roleId===2)o.left={domanda:used(p,"domanda")?0:1,elimina:used(p,"elimina")?0:1};else if(d.potion){o.left={morte:used(p,"morte")?0:1,vita:used(p,"vita")?0:1}}else if(d.once)o.left=Math.max(0,d.once-used(p));return o}
 function suggestFor(p,t,kind){if(!t)return"";
   if(kind==="seer"){if(t.roleId===11)return seenAs(t)+" (attenzione: il Criceto Mannaro muore se visto dalla Veggente)";return seenAs(t)}
   if(kind==="medium")return t.alive?"":seenAs(t);
@@ -257,7 +257,7 @@ http.createServer(async(req,res)=>{
         for(const x of [t,t2])if(x){if(pw.dt&&x.alive)throw "Scegli un giocatore morto.";if(!pw.dt&&!x.alive)throw "Scegli un giocatore vivo."}
         let variant=null,eff=null,effs=null;
         if(kind==="power"){const eo=d.ef;effs=eo;
-          if(alch){variant=av;if(av==="domanda"&&used(p,"domanda"))throw "Hai già usato la domanda Sì/No (una volta per partita).";eff=av==="elimina"?"kill":"none"}
+          if(alch){variant=av;if(av==="elimina"&&used(p,"elimina"))throw "Hai già usato l'eliminazione (una volta per partita).";if(av==="domanda"&&used(p,"domanda"))throw "Hai già usato la domanda Sì/No (una volta per partita).";eff=av==="elimina"?"kill":"none"}
           else if(d.potion){variant=b.variant==="vita"?"vita":"morte";if(used(p,variant))throw "Hai già usato la pozione di "+(variant==="vita"?"resurrezione":"morte")+".";eff=variant==="vita"?"revive":"kill"}
           else{eff=eo[0];if(d.once&&used(p)>=d.once)throw "Hai già usato questo potere "+(d.once===1?"(una volta sola)":d.once+" volte")+".";
             if(d.ev&&G.reqs.some(r=>r.pid===p.id&&r.kind==="power"&&r.status!=="refused"&&G.day-r.day<d.ev*2))throw "Questo potere si usa una notte ogni "+d.ev+"."}
