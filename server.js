@@ -114,13 +114,15 @@ function deal(counts,fill){
   log("Ruoli distribuiti a "+ps.length+" giocatori");
 }
 
+function satanaFall(q){if(!q||q.roleId!==68)return;const v=G.players.filter(x=>x.alive&&isSat(x));v.forEach(x=>setAlive(x,false));
+  if(v.length)G.ann.unshift({t:now(),text:"Satana è stato eliminato di giorno: muoiono tutti i Satanisti ("+v.map(x=>x.name).join(", ")+")."});log("Caduta di Satana: "+v.map(x=>x.name).join(", "))}
 function closeVote(){const v=G.vote;if(!v||!v.open)throw "Nessuna votazione aperta.";v.open=false;const t=tally();
   if(v.stage===1){const top=t.map(x=>x.voters.length);const N=G.nSus||2,lim=top[N-1]!==undefined?top[N-1]:0;
     v.next=t.filter(x=>x.voters.length>=lim&&x.voters.length>0).map(x=>x.target);v.result={suspects:v.next.map(i=>(P(i)||{}).name)};
     G.phase="arringa";G.ann.unshift({t:now(),text:"Vanno in arringa: "+v.result.suspects.join(", ")+". Ora le arringhe."})}
   else{const win=t[0],tie=!win||(t[1]&&t[1].voters.length===win.voters.length);
     v.result={winner:tie?null:win.target,name:tie?null:win.name,tie:!!tie};
-    if(!tie){const q=P(win.target);if(q)setAlive(q,false)}G.phase="day";
+    if(!tie){const q=P(win.target);if(q){setAlive(q,false);satanaFall(q)}}G.phase="day";
     G.ann.unshift({t:now(),text:tie?"Parità: nessuno viene eliminato.":win.name+" è il più votato ed è eliminato. Passa tra i morti."})}
   log("Votazione chiusa")}
 
@@ -319,7 +321,7 @@ http.createServer(async(req,res)=>{
             r.answer=String(b.answer||"").slice(0,200);
             if(r.kind==="power"&&b.eff&&(r.effs||[]).includes(b.eff))r.eff=b.eff;
             if(r.kind==="power"&&r.eff==="swarm"&&b.decision==="approve"&&!r.swarm){const pool=G.players.filter(q=>q.alive&&q.id!==r.pid&&q.roleId!==66).map(q=>q.id);const k=Math.floor(Math.random()*3),ids=[];while(ids.length<k&&pool.length){ids.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0])}r.swarm=ids}
-            if(r.kind==="power"&&b.decision==="approve"&&r.when==="D"){const pl=planFor([r]);applyPlan(pl);r.applied=true;
+            if(r.kind==="power"&&b.decision==="approve"&&r.when==="D"){const pl=planFor([r]);applyPlan(pl);pl.deaths.forEach(x=>satanaFall(P(x.id)));r.applied=true;
               pl.deaths.forEach(x=>G.ann.unshift({t:now(),text:x.name+" è stato eliminato."}));pl.revives.forEach(x=>G.ann.unshift({t:now(),text:x.name+" è tornato in vita."}));pl.notes.forEach(n=>log(n))}
             if(r.answer)pushMsg(G.chat.gm[r.pid]=G.chat.gm[r.pid]||[],{t:now(),from:"GM",text:r.answer,gm:true});
             if(b.kill&&r.target){const tp=P(r.target);if(tp){setAlive(tp,false);log(tp.name+" eliminato dal potere di "+r.name);G.ann.unshift({t:now(),text:tp.name+" è stato eliminato."})}}
