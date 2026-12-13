@@ -8,7 +8,7 @@ const uid=()=>crypto.randomBytes(8).toString("hex");
 const now=()=>{const d=new Date();return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")};
 
 const fresh=()=>({phase:"lobby",day:0,corvi:0,sirena:0,siglaOn:false,siglaId:"lxBEsEJpiL0",nSus:2,dealId:0,players:[],specs:[],log:[],ann:[],vote:null,reqs:[],board:null,
-  chat:{pub:[],wolves:[],sat:[],ghost:[],spec:[],gm:{}}});
+  chat:{pub:[],off:[],wolves:[],sat:[],ghost:[],spec:[],gm:{}}});
 let G=fresh();
 try{G=Object.assign(G,JSON.parse(fs.readFileSync(SAVE,"utf8")))}catch(e){}
 const save=()=>{try{fs.writeFileSync(SAVE,JSON.stringify(G))}catch(e){}};
@@ -45,9 +45,11 @@ function companions(p){
 // Regole: pubblica solo di giorno (vivi); GM con ogni giocatore sempre; Lupi tra Lupi; Satanisti tra Satanisti;
 // Fantasmi tra Fantasmi; spettatori tra spettatori. Nessuna chat privata tra giocatori.
 function chansFor(c){
-  const out=[];
+  const out=[];G.chat.off=G.chat.off||[];
+  const lobby=G.phase==="lobby";
   const dayOpen=G.phase==="day"||G.phase==="arringa"||G.phase==="vote"; // durante i corvi (silenzio) la pubblica è chiusa
   if(c.gm){
+    if(lobby)out.push({id:"off",label:"Servizio (off game)",tag:"Prima della partita",w:true,msgs:G.chat.off});
     out.push({id:"pub",label:"Pubblica",tag:"GM scrive sempre",w:true,msgs:G.chat.pub});
     out.push({id:"wolves",label:"Lupi",tag:"Solo lettura",w:false,msgs:G.chat.wolves});
     out.push({id:"sat",label:"Satanisti",tag:"Solo lettura",w:false,msgs:G.chat.sat});
@@ -57,11 +59,13 @@ function chansFor(c){
   }
   const sp=G.specs.find(s=>s.token===c.token);
   if(sp){
+    if(lobby)out.push({id:"off",label:"Servizio (off game)",tag:"Prima della partita",w:true,msgs:G.chat.off});
     out.push({id:"pub",label:"Pubblica",tag:"Sola lettura",w:false,msgs:G.chat.pub});
     out.push({id:"spec",label:"Spettatori",tag:"Solo spettatori",w:true,msgs:G.chat.spec});
     return out;
   }
   const me=G.players.find(p=>p.token===c.token);if(!me)return out;
+  if(lobby)out.push({id:"off",label:"Servizio (off game)",tag:"Prima della partita",w:true,msgs:G.chat.off});
   out.push({id:"pub",label:"Pubblica",tag:dayOpen?"Aperta":"Solo di giorno",w:me.alive&&dayOpen,msgs:G.chat.pub});
   out.push({id:"gm",label:"Scrivi al GM",tag:"Sempre aperta",w:true,msgs:G.chat.gm[me.id]||[]});
   if(isWolf(me))out.push({id:"wolves",label:"Lupi",tag:"Solo Lupi",w:me.alive,msgs:G.chat.wolves});
@@ -120,7 +124,7 @@ function deal(counts,fill){
     if(p.roleId===55)p.extra="Moneta iniziale: "+(rnd(2)?"Testa → vince con i Buoni":"Croce → vince con i Cattivi")});
   const cnt={};deck.forEach(id=>cnt[id]=(cnt[id]||0)+1);
   G.dealId++;G.phase="night";G.day=0;G.vote=null;G.reqs=[];G.ann=[];
-  G.chat={pub:[],wolves:[],sat:[],ghost:[],spec:G.chat.spec,gm:{}};
+  G.chat={pub:[],off:[],wolves:[],sat:[],ghost:[],spec:G.chat.spec,gm:{}};
   G.boardDraft=Object.entries(cnt).map(([id,n])=>({id:+id,n})).sort((a,b)=>a.id-b.id);
   log("Ruoli distribuiti a "+ps.length+" giocatori");
 }
@@ -260,6 +264,7 @@ http.createServer(async(req,res)=>{
         if(gm){
           const m={t:now(),from:"GM",text,gm:true};
           if(b.chan==="pub")pushMsg(G.chat.pub,m);
+          else if(b.chan==="off"&&G.phase==="lobby")pushMsg(G.chat.off,m);
           else if(b.chan==="gm"&&P(b.pid)){pushMsg(G.chat.gm[b.pid]=G.chat.gm[b.pid]||[],m)}
           else throw "Il GM può scrivere nella pubblica o a un giocatore.";
           changed();return json(res,200,{ok:1});
