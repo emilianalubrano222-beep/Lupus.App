@@ -97,7 +97,7 @@ function render(){
   if(!V.chans.find(c=>c.id===chan))chan=V.chans[0]?V.chans[0].id:"pub";
   const ch=V.chans.find(c=>c.id===chan)||V.chans[0];
   const mlist=m=>`<div class="msg ${m.gm?"gmm":""}"><b>${esc(m.from)}:</b> ${esc(m.text)}</div>`;
-  if(scr==="list"){h+=`<div class="clist"><h2>Chat</h2><p class="dim">Qui trovi solo le chat riservate a te. Pubblica e Fantasmi stanno nella Stanza.</p>${resv.map(c=>{const l=c.msgs[c.msgs.length-1],u=unr(c),ic=c.id==="gm"?"♛":c.id==="wolves"?"🐺":c.id==="sat"?"🔥":"💬";return `<button class="crow" data-t="${c.id}"><span class="cic ${c.id}">${ic}</span><span class="cmid"><b>${esc(c.label)}</b>${c.tag?`<em>${esc(c.tag)}</em>`:""}<small>${l?esc(l.from+": "+l.text):"Nessun messaggio"}</small></span><span class="cr"><i>${l&&l.t?esc(l.t):""}</i>${u?`<u>${u}</u>`:""}</span></button>`}).join("")}</div>`}
+  if(scr==="list"){h+=`<div class="clist"><h2>Chat</h2>${resv.map(c=>{const l=c.msgs[c.msgs.length-1],u=unr(c),ic=c.id==="gm"?"♛":c.id==="wolves"?"🐺":c.id==="sat"?"🔥":"💬";return `<button class="crow" data-t="${c.id}"><span class="cic ${c.id}">${ic}</span><span class="cmid"><b>${esc(c.label)}</b>${c.tag?`<em>${esc(c.tag)}</em>`:""}<small>${l?esc(l.from+": "+l.text):"Nessun messaggio"}</small></span><span class="cr"><i>${l&&l.t?esc(l.t):""}</i>${u?`<u>${u}</u>`:""}</span></button>`}).join("")}</div>`}
   else if(scr==="thread"){seen[chan]=ch.msgs.length;h+=`<div class="thbar"><button id="back" aria-label="Indietro">‹</button><b>${esc(ch.label)}</b><small>${esc(ch.tag||"")}</small></div><div class="msgs" id="msgs">${ch.msgs.length?ch.msgs.map(mlist).join(""):`<div class="empty">Nessun messaggio.</div>`}</div>`}
   else{seen[chan]=ch.msgs.length;
     h+=`<div class="gmseat"><span class="gmav">♛</span><small>GM</small></div>`;
@@ -107,7 +107,7 @@ function render(){
     h+=`<div class="clab">${esc(ch.label.toUpperCase())} · ${esc(ch.tag||"")}</div><div class="msgs" id="msgs">${ch.msgs.length?ch.msgs.map(mlist).join(""):`<div class="empty">${esc(ch.tag)}. Nessun messaggio.</div>`}</div>`}
   if(scr!=="list")h+=`<footer>${(!spec&&V.phase!=="lobby")?`<span class="mic ${(me.alive&&(V.phase==="day"||V.phase==="arringa"||V.phase==="vote"))?"on":""}" title="Microfono">${(me.alive&&(V.phase==="day"||V.phase==="arringa"||V.phase==="vote"))?"🎙":"🔇"}</span>`:""}${ch&&ch.w?`<input id="tx" placeholder="Scrivi in ${esc(ch.label)}…" maxlength="400" autocomplete="off"><button class="send" id="snd">➤</button>`:`<div class="closed">${ch?esc(ch.label)+": "+(spec&&ch.id==="pub"?"sola lettura":"chat chiusa adesso"):""}</div>`}${!spec&&me.roleId&&me.alive&&V.phase==="night"?`<button class="bolt" id="pw" aria-label="I miei poteri">⚡</button>`:""}</footer>`;
   if(!spec&&V.vote&&V.vote.open&&V.vote.can)h+=`<button class="votebtn" id="vb">🗳 Vota ${V.vote.stage===2?"(finale)":""}</button>`;
-  {const tu=resv.reduce((n,c)=>n+unr(c),0);if(resv.length)h+=`<nav class="bnav"><button class="nb ${scr==="room"?"on":""}" id="nrm">🏠<span>Stanza</span></button><button class="nb ${scr!=="room"?"on":""}" id="nch">💬${tu?`<u>${tu}</u>`:""}<span>Chat</span></button></nav>`}
+  {const tu=resv.reduce((n,c)=>n+unr(c),0);if(resv.length)h+=`<nav class="bnav"><button class="nb ${scr==="room"?"on":""}" id="nrm">🏘️<span>Villaggio</span></button><button class="nb ${scr!=="room"?"on":""}" id="nch">💬${tu?`<u>${tu}</u>`:""}<span>Chat</span></button></nav>`}
   h+=`</div>`;
   h+=overlay(me);
   a.innerHTML=h;
