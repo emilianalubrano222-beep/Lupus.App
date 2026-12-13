@@ -89,6 +89,7 @@ function render(){
   let h=`<div class="room ${night?"night":""}">`;
   if(night)h+=`<div class="stars">${Array.from({length:40},(_,i)=>`<i style="left:${(i*37)%97+1}%;top:${(i*53)%55+1}%;width:${1+(i%3)*.5}px;height:${1+(i%3)*.5}px;opacity:${.25+(i%3)*.12}"></i>`).join("")}</div>`;
   h+=`<header><div class="ttl"><b>Lupus in Tabula</b><small>${ph()}</small></div><button class="eye" id="eye" aria-label="Spettatori">👁 ${V.specs.length}</button><button class="ib" id="menu" aria-label="Menu">⋯</button></header>`;
+  if(!Voice.on&&!V.me.spec)h+=`<button class="pri vjoin" id="mv2">🎤 Entra in voce</button>`;
   if(V.vote&&V.vote.open&&V.vote.stage===2&&V.vote.turnName)h+=`<div class="silence">🗳 Votazione finale, uno alla volta: ora tocca a ${V.vote.can?"te":esc(V.vote.turnName)}${V.vote.turnDead?" (Fantasma)":""}. ${V.vote.done}/${V.vote.total}</div>`;
   if(V.phase==="corvi")h+=`<div class="silence">🐦 I corvi. Silenzio: nessuno parla, si vota.</div>`;
   const MAIN=["pub","ghost","spec"],main=spec?"spec":(!me.alive?"ghost":"pub"),resv=V.chans.filter(c=>!MAIN.includes(c.id)),unr=c=>Math.max(0,c.msgs.length-(seen[c.id]||0));
@@ -140,7 +141,7 @@ function bind(me){
   const E=(s,f)=>{const x=$(s);if(x)x.onclick=f};
   E("#eye",()=>{popup="eye";render()});E("#menu",()=>{popup="menu";render()});E("#snd",send);
   E("#bg",e=>{if(e.target.id==="bg"){popup=null;if(sheet&&sheet!=="reveal")sheet=null;render()}});
-  E("#mb",()=>{popup="board";render()});E("#mv",voiceJoin);E("#mpf",()=>{pf={name:me.name,color:(prof&&prof.color)||COLS[0],photo:(prof&&prof.photo)||null};popup=null;render()});E("#mx",()=>{try{localStorage.removeItem("lupus-token")}catch(e){}token=null;V=null;if(es)es.close();popup=null;render()});
+  E("#mb",()=>{popup="board";render()});E("#mv",voiceJoin);E("#mv2",voiceJoin);E("#mpf",()=>{pf={name:me.name,color:(prof&&prof.color)||COLS[0],photo:(prof&&prof.photo)||null};popup=null;render()});E("#mx",()=>{try{localStorage.removeItem("lupus-token")}catch(e){}token=null;V=null;if(es)es.close();popup=null;render()});
   document.querySelectorAll("[data-z]").forEach(b=>b.onclick=e=>{e.stopPropagation();popup={zoom:b.dataset.z};render()});
   E("#pw",()=>{sheet="power";msg="";render()});
   E("#vb",()=>{sheet="vote";render()});E("#vc",()=>{sheet=null;render()});

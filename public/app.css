@@ -9,7 +9,7 @@ button{font-family:inherit;color:#fff;cursor:pointer}input,select{font-family:in
 .room.night{background:linear-gradient(180deg,#0d0a33 0%,#1c1366 55%,#0d0a33 100%)}
 .stars{position:absolute;inset:0;pointer-events:none}.stars i{position:absolute;border-radius:50%;background:#dfe6ff}
 .room>*{position:relative}.room>.stars{position:absolute}
-header{display:flex;align-items:center;gap:8px;padding:12px 12px 4px}
+header{display:flex;align-items:center;gap:8px;padding:calc(12px + env(safe-area-inset-top)) 12px 4px}.vjoin{display:block;margin:6px auto 2px;padding:12px 22px;font-size:17px;border-radius:14px}
 .ttl{background:rgba(10,4,30,.45);border-radius:999px;padding:5px 14px;display:flex;flex-direction:column}.ttl b{font-family:Cardo,serif;font-size:15px}.ttl small{font-size:11px;color:#d8c9ff}
 .eye{margin-left:auto;height:36px;padding:0 12px;border-radius:18px;border:1px solid rgba(255,255,255,.35);background:rgba(10,4,30,.45);font-weight:600;font-size:13px}
 .ib{width:40px;height:40px;border:0;background:transparent;font-size:22px}
