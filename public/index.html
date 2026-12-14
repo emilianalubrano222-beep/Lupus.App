@@ -63,6 +63,15 @@ function ghost(p){return `<button class="seat" data-p="${p.id}"><span class="av 
 function ph(){return V.phase==="night"?`Notte ${V.day+1}`:V.phase==="day"?`Giorno ${V.day+1}`:V.phase==="corvi"?`Giorno ${V.day+1} · I corvi`:V.phase==="arringa"?`Giorno ${V.day+1} · Arringhe`:V.phase==="vote"?`Giorno ${V.day+1} · Voto`:"Sala d'attesa"}
 function card(id,cls){return `<img class="cardimg ${cls||""}" src="carte/${id}.jpg" alt="${esc(BY[id].name)}">`}
 const canSpeak=()=>!!(V&&V.me&&!V.me.spec&&V.me.alive&&["lobby","day","arringa"].includes(V.phase));
+const SVG={spk:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg>',spkx:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l4 6M21 9l-4 6"/></svg>',mic:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>',micx:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M4 4l16 16"/></svg>'};
+function vctl(me,spec){
+  const on=Voice.on,live=on&&Voice.allowed&&Voice.micOn,muted=on&&Voice.allowed&&!Voice.micOn,closed=on&&!Voice.allowed;
+  const mc=!on?"":live?"live":muted?"muted":"closed";
+  return `<button class="vb2 ${Voice.deaf?"off":""}" id="vspk" aria-label="Audio degli altri">${Voice.deaf?SVG.spkx:SVG.spk}</button><button class="vb2 mk ${mc}" id="vmic" aria-label="${!on?"Entra in voce":live?"Spegni il microfono":"Accendi il microfono"}">${live?SVG.mic:SVG.micx}${on?`<small>${Voice.count}</small>`:""}</button>`}
+let lastTalk=new Set();
+function applyTalk(){document.querySelectorAll("[data-p]").forEach(e=>e.classList.toggle("talk",lastTalk.has(e.dataset.p)))}
+Voice.onTalk=t=>{lastTalk=t;applyTalk()};
+Voice.onUi=()=>{if(V&&V.me)render()};
 async function voiceJoin(){Voice.init(V.me.id,{token});const ok=await Voice.join();if(!ok){alert(Voice.err);return}Voice.update(V.voice,canSpeak());await Voice.connectExisting();popup=null;render()}
 function pfForm(title,btn,extra){return `<h1>${title}</h1><div class="pfp"><span class="av big" id="pfav" style="background:${pf.photo?`url(${pf.photo}) center/cover`:pf.color}">${pf.photo?"":esc(ini(pf.name||"?"))}</span><label class="ph">Scegli foto<input type="file" id="pff" accept="image/*" hidden></label>${pf.photo?`<button id="pfx" class="lnk">Togli foto</button>`:""}</div><input id="nm" placeholder="Il tuo nome" maxlength="24" autocomplete="off" value="${esc(pf.name)}"><div class="cols">${COLS.map(c=>`<button class="col ${pf.color===c?"on":""}" data-col="${c}" style="background:${c}"></button>`).join("")}</div>${extra||""}<button class="pri" id="go">${btn}</button>`}
 function pfBind(onok){
@@ -89,7 +98,6 @@ function render(){
   let h=`<div class="room ${night?"night":""}">`;
   if(night)h+=`<div class="stars">${Array.from({length:40},(_,i)=>`<i style="left:${(i*37)%97+1}%;top:${(i*53)%55+1}%;width:${1+(i%3)*.5}px;height:${1+(i%3)*.5}px;opacity:${.25+(i%3)*.12}"></i>`).join("")}</div>`;
   h+=`<header><div class="ttl"><b>Lupus in Tabula</b><small>${ph()}</small></div><button class="eye" id="eye" aria-label="Spettatori">👁 ${V.specs.length}</button><button class="ib" id="menu" aria-label="Menu">⋯</button></header>`;
-  if(!Voice.on&&!V.me.spec)h+=`<button class="pri vjoin" id="mv2">🎤 Entra in voce</button>`;
   if(V.vote&&V.vote.open&&V.vote.stage===2&&V.vote.turnName)h+=`<div class="silence">🗳 Votazione finale, uno alla volta: ora tocca a ${V.vote.can?"te":esc(V.vote.turnName)}${V.vote.turnDead?" (Fantasma)":""}. ${V.vote.done}/${V.vote.total}</div>`;
   if(V.phase==="corvi")h+=`<div class="silence">🐦 I corvi. Silenzio: nessuno parla, si vota.</div>`;
   const MAIN=["pub","ghost","spec"],main=spec?"spec":(!me.alive?"ghost":"pub"),resv=V.chans.filter(c=>!MAIN.includes(c.id)),unr=c=>Math.max(0,c.msgs.length-(seen[c.id]||0));
@@ -101,18 +109,18 @@ function render(){
   if(scr==="list"){h+=`<div class="clist"><h2>Chat</h2>${resv.map(c=>{const l=c.msgs[c.msgs.length-1],u=unr(c),ic=c.id==="gm"?"♛":c.id==="wolves"?"🐺":c.id==="sat"?"🔥":"💬";return `<button class="crow" data-t="${c.id}"><span class="cic ${c.id}">${ic}</span><span class="cmid"><b>${esc(c.label)}</b>${c.tag?`<em>${esc(c.tag)}</em>`:""}<small>${l?esc(l.from+": "+l.text):"Nessun messaggio"}</small></span><span class="cr"><i>${l&&l.t?esc(l.t):""}</i>${u?`<u>${u}</u>`:""}</span></button>`}).join("")}</div>`}
   else if(scr==="thread"){seen[chan]=ch.msgs.length;h+=`<div class="thbar"><button id="back" aria-label="Indietro">‹</button><b>${esc(ch.label)}</b><small>${esc(ch.tag||"")}</small></div><div class="msgs" id="msgs">${ch.msgs.length?ch.msgs.map(mlist).join(""):`<div class="empty">Nessun messaggio.</div>`}</div>`}
   else{seen[chan]=ch.msgs.length;
-    h+=`<div class="gmseat"><span class="gmav">♛</span><small>GM</small></div>`;
+    h+=`<div class="gmseat" data-p="gm"><span class="gmav">♛</span><small>GM</small></div>`;
     h+=`<div class="grid">${alive.map((p,i)=>seat(p,i,me)).join("")}</div>`;
     h+=`<div class="ghosts"><div class="gl"><b>Fantasmi</b><br>${dead.length} eliminat${dead.length===1?"o":"i"}</div><div class="gr">${dead.map(ghost).join("")}</div></div>`;
     if(V.ann.length)h+=`<div class="annbar">📣 ${esc(V.ann[0].text)}</div>`;
     h+=`<div class="clab">${esc(ch.label.toUpperCase())} · ${esc(ch.tag||"")}</div><div class="msgs" id="msgs">${ch.msgs.length?ch.msgs.map(mlist).join(""):`<div class="empty">${esc(ch.tag)}. Nessun messaggio.</div>`}</div>`}
-  if(scr!=="list")h+=`<footer>${(!spec&&V.phase!=="lobby")?`<span class="mic ${(me.alive&&(V.phase==="day"||V.phase==="arringa"||V.phase==="vote"))?"on":""}" title="Microfono">${(me.alive&&(V.phase==="day"||V.phase==="arringa"||V.phase==="vote"))?"🎙":"🔇"}</span>`:""}${ch&&ch.w?`<input id="tx" placeholder="Scrivi in ${esc(ch.label)}…" maxlength="400" autocomplete="off"><button class="send" id="snd">➤</button>`:`<div class="closed">${ch?esc(ch.label)+": "+(spec&&ch.id==="pub"?"sola lettura":"chat chiusa adesso"):""}</div>`}${!spec&&me.roleId&&me.alive&&V.phase==="night"?`<button class="bolt" id="pw" aria-label="I miei poteri">⚡</button>`:""}</footer>`;
+  if(scr!=="list")h+=`<footer>${vctl(me,spec)}${ch&&ch.w?`<input id="tx" placeholder="Scrivi in ${esc(ch.label)}…" maxlength="400" autocomplete="off"><button class="send" id="snd">➤</button>`:`<div class="closed">${ch?esc(ch.label)+": "+(spec&&ch.id==="pub"?"sola lettura":"chat chiusa adesso"):""}</div>`}${!spec&&me.roleId&&me.alive&&V.phase==="night"?`<button class="bolt" id="pw" aria-label="I miei poteri">⚡</button>`:""}</footer>`;
   if(!spec&&V.vote&&V.vote.open&&V.vote.can)h+=`<button class="votebtn" id="vb">🗳 Vota ${V.vote.stage===2?"(finale)":""}</button>`;
   {const tu=resv.reduce((n,c)=>n+unr(c),0);if(resv.length)h+=`<nav class="bnav"><button class="nb ${scr==="room"?"on":""}" id="nrm">🏘️<span>Villaggio</span></button><button class="nb ${scr!=="room"?"on":""}" id="nch">💬${tu?`<u>${tu}</u>`:""}<span>Chat</span></button></nav>`}
   h+=`</div>`;
   h+=overlay(me);
   a.innerHTML=h;
-  const m=$("#msgs");if(m)m.scrollTop=m.scrollHeight;
+  const m=$("#msgs");if(m)m.scrollTop=m.scrollHeight;applyTalk();
   const tx=$("#tx");if(tx){tx.value=keepInput;tx.oninput=()=>drafts[chan]=tx.value;tx.onkeydown=e=>{if(e.key==="Enter")send()};if(wasFocus&&!sheet&&!popup){tx.focus();tx.setSelectionRange(tx.value.length,tx.value.length)}}
   bind(me);
 }
@@ -141,7 +149,7 @@ function bind(me){
   const E=(s,f)=>{const x=$(s);if(x)x.onclick=f};
   E("#eye",()=>{popup="eye";render()});E("#menu",()=>{popup="menu";render()});E("#snd",send);
   E("#bg",e=>{if(e.target.id==="bg"){popup=null;if(sheet&&sheet!=="reveal")sheet=null;render()}});
-  E("#mb",()=>{popup="board";render()});E("#mv",voiceJoin);E("#mv2",voiceJoin);E("#mpf",()=>{pf={name:me.name,color:(prof&&prof.color)||COLS[0],photo:(prof&&prof.photo)||null};popup=null;render()});E("#mx",()=>{try{localStorage.removeItem("lupus-token")}catch(e){}token=null;V=null;if(es)es.close();popup=null;render()});
+  E("#mb",()=>{popup="board";render()});E("#mv",voiceJoin);E("#vmic",()=>{if(!Voice.on)voiceJoin();else if(Voice.allowed)Voice.toggleMic()});E("#vspk",()=>Voice.toggleDeaf());E("#mpf",()=>{pf={name:me.name,color:(prof&&prof.color)||COLS[0],photo:(prof&&prof.photo)||null};popup=null;render()});E("#mx",()=>{try{localStorage.removeItem("lupus-token")}catch(e){}token=null;V=null;if(es)es.close();popup=null;render()});
   document.querySelectorAll("[data-z]").forEach(b=>b.onclick=e=>{e.stopPropagation();popup={zoom:b.dataset.z};render()});
   E("#pw",()=>{sheet="power";msg="";render()});
   E("#vb",()=>{sheet="vote";render()});E("#vc",()=>{sheet=null;render()});

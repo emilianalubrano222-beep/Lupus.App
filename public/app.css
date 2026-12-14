@@ -73,3 +73,12 @@ footer input{flex:1;min-width:0;height:40px;border-radius:20px;border:0;backgrou
 .cr{display:flex;flex-direction:column;align-items:flex-end;gap:6px}.cr i{font-style:normal;font-size:12px;color:#8a7cb8}.cr u,.nb u{text-decoration:none;min-width:18px;height:18px;border-radius:9px;background:#e5484d;color:#fff;font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center;padding:0 5px}
 .thbar{display:flex;align-items:center;gap:10px;padding:8px 14px;border-bottom:1px solid #35236b}.thbar button{font-size:26px;background:none;border:0;color:#fff;padding:0 8px}.thbar small{color:#a99bd6;font-size:12px}
 .bnav{display:flex;background:#1d1043;border-top:1px solid #35236b;padding-bottom:env(safe-area-inset-bottom)}.nb{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0;font-size:20px;background:none;border:0;color:#a99bd6}.nb span{font-size:12px}.nb.on{color:#f5c24b}.nb u{position:absolute;top:2px;left:calc(50% + 6px)}
+
+.vb2{flex:none;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;display:flex;align-items:center;justify-content:center;position:relative;padding:0}
+.vb2.off{color:#ff8a96}.vb2.mk.live{background:#2fc06a;color:#fff}.vb2.mk.muted{background:rgba(255,255,255,.12);color:#ff8a96}.vb2.mk.closed{opacity:.5}
+.vb2 small{position:absolute;top:-4px;right:-4px;min-width:16px;height:16px;border-radius:8px;background:#f5c24b;color:#1b1038;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 3px}
+.seat .av,.gmseat .gmav{position:relative;overflow:visible}
+.seat.talk .av::before,.seat.talk .av::after,.gmseat.talk .gmav::before,.gmseat.talk .gmav::after{content:"";position:absolute;inset:-3px;border-radius:50%;border:2px solid #6fe39a;opacity:0;animation:ripple 1.2s ease-out infinite;pointer-events:none}
+.seat.talk .av::after,.gmseat.talk .gmav::after{animation-delay:.6s}
+.seat.talk .av,.gmseat.talk .gmav{box-shadow:0 0 0 3px rgba(111,227,154,.9),0 0 16px 4px rgba(111,227,154,.65)}
+@keyframes ripple{0%{transform:scale(1);opacity:.9}100%{transform:scale(1.7);opacity:0}}
