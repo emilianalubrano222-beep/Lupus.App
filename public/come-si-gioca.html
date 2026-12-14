@@ -1,17 +1,29 @@
 <!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#2a1760"><title>Come si gioca · Lupus in Tabula</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Cardo:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#1b1038;--card:#241650;--fg:#f3efe6;--dim:#c7bde6;--gold:#f5c24b;--line:#3a2a73}
-*{box-sizing:border-box}body{margin:0;background:linear-gradient(#1b1038,#2c1a63);color:var(--fg);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;padding:max(16px,env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom));min-height:100vh}
-main{max-width:640px;margin:0 auto}a.back{color:var(--gold);text-decoration:none;font-weight:600}
-h1{font-family:Georgia,"Times New Roman",serif;font-size:32px;margin:14px 0 4px}h1+p{margin:0 0 18px;color:var(--dim)}
-section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:0 0 14px}
-h2{margin:0 0 8px;font-size:18px;color:var(--gold);font-family:Georgia,serif}h3{margin:12px 0 4px;font-size:15px}
-p{margin:0 0 8px}ul,ol{margin:4px 0 8px;padding-left:22px}li{margin:3px 0}.dim{color:var(--dim)}
-.ph{display:flex;gap:12px;align-items:flex-start;margin:8px 0}.ph b{flex:none;width:34px;height:34px;border-radius:50%;background:var(--gold);color:#1b1038;display:flex;align-items:center;justify-content:center}.ph div{min-width:0}
-.tag{display:inline-block;padding:1px 9px;border-radius:10px;font-size:13px;font-weight:600;margin-right:4px}.b{background:#2f8f5b}.c{background:#a5334a}.s{background:#6a5acd}
+:root{--ink:#2a1c10;--parch:#e9dcbd;--parch2:#dccba3;--gold:#c9a24a;--fire:#b3261e;--water:#1f5fa8}
+*{box-sizing:border-box}
+body{margin:0;background:#0e0a0c;color:var(--ink);font:17px/1.55 Cardo,Georgia,serif;padding:max(14px,env(safe-area-inset-top)) 0 calc(40px + env(safe-area-inset-bottom));min-height:100vh}
+main{max-width:560px;margin:0 auto;padding:0 18px 20px;position:relative;
+ border-left:10px solid var(--fire);border-right:10px solid var(--water);border-image:linear-gradient(#e0451f,#7a1010 40%,#1f5fa8 60%,#4aa0ff) 1;border-image-slice:1;border-left:0;border-right:0;border-top:0;border-bottom:0;
+ background:#0e0a0c;box-shadow:inset 8px 0 0 #b3261e,inset -8px 0 0 #1f5fa8,inset 12px 0 18px -8px #ff6a2b,inset -12px 0 18px -8px #55b0ff}
+main>*{margin-left:12px;margin-right:12px}
+a.back{display:inline-block;margin-top:10px;color:var(--gold);text-decoration:none;font-family:Cinzel,Georgia,serif;font-weight:600;font-size:14px;letter-spacing:.06em}
+.logo{font-family:Cinzel,Georgia,serif;font-weight:600;color:#e9dcbd;text-align:center;letter-spacing:.12em;font-size:15px;margin-top:14px;text-transform:uppercase}
+h1{font-family:Cinzel,Georgia,serif;font-weight:800;color:#f1e6c8;text-align:center;font-size:34px;line-height:1.1;margin:6px 12px 2px;letter-spacing:.03em}
+.sub{text-align:center;color:#cdbf9b;font-style:italic;margin:0 12px 10px}
+.orn{text-align:center;color:var(--gold);letter-spacing:.5em;margin:6px 0 12px;font-size:13px}
+.cards{display:flex;gap:8px;justify-content:center;margin:6px 12px 16px}.cards img{width:30%;max-width:130px;border-radius:7px;box-shadow:0 4px 14px #000a;display:block}
+section{background:var(--parch);background-image:radial-gradient(circle at 20% 10%,#f3e8cc,transparent 55%),radial-gradient(circle at 90% 95%,#cdb98a66,transparent 50%);border:2px solid #14100d;outline:1px solid var(--gold);outline-offset:-6px;border-radius:12px;padding:18px 18px 12px;margin-top:0;margin-bottom:16px;box-shadow:0 6px 18px #000b}
+h2{font-family:Cinzel,Georgia,serif;font-weight:800;text-transform:uppercase;letter-spacing:.05em;text-align:center;font-size:19px;margin:0 0 4px;color:#1d130a}
+h2::after{content:"◆";display:block;color:var(--gold);font-size:11px;margin:4px 0 8px}
+h3{font-family:Cinzel,Georgia,serif;font-size:15px;margin:2px 0 2px;color:#5a1a14;letter-spacing:.04em;text-transform:uppercase}
+p{margin:0 0 8px}ul,ol{margin:4px 0 8px;padding-left:20px}li{margin:4px 0}.dim{color:#6b5a40;font-style:italic}b{color:#1d130a}
+.ph{display:flex;gap:12px;align-items:flex-start;margin:10px 0}.ph>b{flex:none;width:36px;height:36px;border-radius:50%;background:#14100d;color:var(--gold);border:2px solid var(--gold);display:flex;align-items:center;justify-content:center;font-family:Cinzel,Georgia,serif;font-size:16px}.ph div{min-width:0}
+.tag{display:inline-block;padding:0 10px;border-radius:4px;font-family:Cinzel,Georgia,serif;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;border:1px solid #14100d;color:#f4ead0}.b{background:#2c6b4a}.c{background:#8f1f1a}.s{background:#4b3f8f}
 </style></head><body><main>
 <a class="back" href="./">‹ Torna al gioco</a>
-<h1>Come si gioca</h1><p>Lupus in Tabula, il gioco del lupo mannaro con un Game Master e le voci in app.</p>
+<div class="logo">Lupus in Tabula</div><h1>Come si gioca</h1><p class="sub">Il gioco del lupo mannaro con un Game Master e le voci in app.</p><div class="orn">◆ ◆ ◆</div><div class="cards"><img src="carte/3t.jpg" alt="Angelo Custode"><img src="carte/49t.jpg" alt="Mantide"><img src="carte/69t.jpg" alt="Satanista"></div>
 
 <section><h2>L'idea in breve</h2>
 <p>Il villaggio è infestato dai lupi. Ognuno riceve in segreto un ruolo (una carta), con una fazione e, quasi sempre, un potere. Di notte agiscono i poteri; di giorno si parla, ci si accusa e si vota chi eliminare.</p>
