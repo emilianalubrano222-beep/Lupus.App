@@ -223,11 +223,11 @@ const pushMsg=(arr,m)=>{arr.push(m);if(arr.length>300)arr.splice(0,arr.length-30
 http.createServer(async(req,res)=>{
   const u=new URL(req.url,"http://x");
   if(u.pathname==="/api/ice"){
-    // Server TURN (Metered): serve per far passare la voce tra reti diverse. Chiavi solo su Render (METERED_APP, METERED_KEY).
-    const app=process.env.METERED_APP,key=process.env.METERED_KEY;
+    // Server TURN gratuito di Cloudflare (1000 GB/mese gratis). Chiavi solo su Render: CF_TURN_ID e CF_TURN_TOKEN.
+    const id=process.env.CF_TURN_ID,tok=process.env.CF_TURN_TOKEN;
     const send=l=>{res.writeHead(200,{"Content-Type":"application/json","Cache-Control":"no-store"});res.end(JSON.stringify(l))};
-    if(!app||!key)return send([]);
-    return fetch("https://"+encodeURIComponent(app)+".metered.live/api/v1/turn/credentials?apiKey="+encodeURIComponent(key)).then(r=>r.ok?r.json():[]).then(l=>send(Array.isArray(l)?l:[])).catch(()=>send([]));
+    if(!id||!tok)return send([]);
+    return fetch("https://rtc.live.cloudflare.com/v1/turn/keys/"+encodeURIComponent(id)+"/credentials/generate-ice-servers",{method:"POST",headers:{Authorization:"Bearer "+tok,"Content-Type":"application/json"},body:JSON.stringify({ttl:86400})}).then(r=>r.ok?r.json():null).then(j=>send(j&&Array.isArray(j.iceServers)?j.iceServers:j&&j.iceServers?[j.iceServers]:[])).catch(()=>send([]));
   }
   if(u.pathname==="/api/stream"){
     const c={res,token:u.searchParams.get("token"),gm:u.searchParams.get("pin")===PIN};
