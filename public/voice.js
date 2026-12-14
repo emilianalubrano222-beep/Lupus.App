@@ -1,6 +1,6 @@
 // Voce nella app: WebRTC tra i telefoni, segnalazione tramite il server (nessun servizio esterno, tranne STUN pubblico).
 const Voice=(()=>{
-  const ICE={iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}]};
+  let hasTurn=false,iceP=null;const ICE={iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}]};
   let myId=null,auth=null,stream=null,on=false,micOn=true,allowed=true,peers={},lastList=[],err="",deaf=false,ctx=null,ans={},talk=new Set(),tm=null,sig="";
   const post=(b)=>fetch("/api/rtc",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...auth,...b})}).then(r=>r.json()).catch(()=>({}));
   function ui(){const n=Object.keys(peers).length,g=[on,micOn,allowed,n,deaf].join();if(g!==sig){sig=g;if(Voice.onUi)Voice.onUi()}}
@@ -37,13 +37,14 @@ const Voice=(()=>{
     get on(){return on},get err(){return err},get micOn(){return micOn},get allowed(){return allowed},get deaf(){return deaf},get count(){return Object.keys(peers).length+1},onUi:null,onTalk:null,
     toggleMic(){micOn=!micOn;apply();ui()},
     toggleDeaf(){deaf=!deaf;for(const id of Object.keys(peers))if(peers[id].audio)peers[id].audio.muted=deaf;ui()},
-    init(id,a){myId=id;auth=a},
+    init(id,a){myId=id;auth=a;iceP=fetch("/api/ice").then(r=>r.json()).then(l=>{if(Array.isArray(l)&&l.length){ICE.iceServers=ICE.iceServers.concat(l);hasTurn=true}}).catch(()=>{})},get turn(){return hasTurn},
     signal:onSignal,
     async join(){
       err="";
       if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){err="Questo browser non permette il microfono (serve https).";return false}
       try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false})}
       catch(e){err="Microfono non consentito: abilitalo nelle impostazioni del browser.";return false}
+      try{if(iceP)await iceP}catch(e){}
       on=true;micOn=true;apply();
       try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();if(ctx.state==="suspended")ctx.resume();watch(myId,stream);clearInterval(tm);tm=setInterval(tick,130)}catch(e){}
       await post({join:1});sig="";ui();return true},

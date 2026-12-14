@@ -222,6 +222,13 @@ const pushMsg=(arr,m)=>{arr.push(m);if(arr.length>300)arr.splice(0,arr.length-30
 
 http.createServer(async(req,res)=>{
   const u=new URL(req.url,"http://x");
+  if(u.pathname==="/api/ice"){
+    // Server TURN (Metered): serve per far passare la voce tra reti diverse. Chiavi solo su Render (METERED_APP, METERED_KEY).
+    const app=process.env.METERED_APP,key=process.env.METERED_KEY;
+    const send=l=>{res.writeHead(200,{"Content-Type":"application/json","Cache-Control":"no-store"});res.end(JSON.stringify(l))};
+    if(!app||!key)return send([]);
+    return fetch("https://"+encodeURIComponent(app)+".metered.live/api/v1/turn/credentials?apiKey="+encodeURIComponent(key)).then(r=>r.ok?r.json():[]).then(l=>send(Array.isArray(l)?l:[])).catch(()=>send([]));
+  }
   if(u.pathname==="/api/stream"){
     const c={res,token:u.searchParams.get("token"),gm:u.searchParams.get("pin")===PIN};
     if(!c.gm&&!who(c.token)&&!spec(c.token)){res.writeHead(401);return res.end()}
