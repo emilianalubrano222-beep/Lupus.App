@@ -1,0 +1,40 @@
+/* Pannello GM: stile gotico come le carte (pergamena scura, bordo rosso a sinistra, blu a destra, oro) */
+:root{--gold:#c9a24a;--gold2:#f3c26a;--ink:#e8d9b4}
+html,body{background:#0c0709;color:var(--ink);font-family:"Cardo","Crimson Text",Georgia,serif}
+body{background:radial-gradient(ellipse at 50% 0,#2a1620,#120a14 60%,#0a0710) fixed;position:relative}
+body::before,body::after{content:"";position:fixed;top:0;bottom:0;width:6px;z-index:60;pointer-events:none}
+body::before{left:0;background:linear-gradient(#e0451f,#9a1a1a 50%,#e0451f);box-shadow:0 0 16px #e0451f88}
+body::after{right:0;background:linear-gradient(#4aa0ff,#2a6cc0 50%,#4aa0ff);box-shadow:0 0 16px #4aa0ff77}
+h1,h2{font-family:"Cinzel","Cardo",serif;letter-spacing:1.5px;color:#f6ecd0}
+h1{font-size:1.5rem}
+h2{font-size:.85rem;text-transform:uppercase;letter-spacing:2.5px;color:var(--gold2)}
+.sub{color:#b9a982}
+.box{background:linear-gradient(#ffffff12,#ffffff06),#140d0a;border:1px solid var(--gold);border-radius:14px;box-shadow:0 2px 10px #0008}
+button{background:#1c1210;color:var(--ink);border:1px solid #8a6a2a;border-radius:12px;font-family:inherit}
+button.pri,.stp.on{background:linear-gradient(#f3d27a,#c9a24a);color:#1a0d05;border:2px solid #8a5a10;font-weight:700}
+button.dng{background:#2a0f0f;color:#ff9a90;border-color:#7a2a2a}
+input,select,textarea{background:#0009;color:var(--ink);border:1px solid #8a6a2a;border-radius:10px;font-family:inherit}
+.pill{background:#140d0acc;border:1px solid #8a6a2a;color:#f6ecd0}.pill.night{background:#0d1640cc;border-color:#3b5fb0}.pill.day{background:#4a3a14cc;border-color:#a17f26}
+/* barra in basso */
+.tabbar{position:fixed!important;top:auto!important;bottom:0;left:0;right:0;z-index:50;background:linear-gradient(#150c0f,#0a0608)!important;border-top:2px solid var(--gold);padding:6px 10px calc(6px + env(safe-area-inset-bottom))!important;overflow-x:auto}
+.tb{background:transparent;border:1px solid transparent;color:#a99a72;font-family:"Cinzel",serif;font-size:10px;letter-spacing:1px;text-transform:uppercase;min-width:58px}
+.tb.on{background:#2a1c10;border:1px solid var(--gold);color:var(--gold2)}
+#app{padding-bottom:92px}
+/* Fase / scorciatoie */
+.stepper{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stp{border-radius:12px;padding:11px;font-size:15px}
+.shg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.shg button{padding:11px}
+.lnk{background:none;border:0;color:#b9a982;text-decoration:underline;margin-top:6px;padding:4px}
+.goreq{width:100%;text-align:left;font-size:15px;color:var(--gold2)}
+.pt2{background:#140d0a;border-color:#8a6a2a}.pav{border:2px solid var(--gold)}
+/* Giocatori */
+.gfl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.gfl button{padding:8px 14px}
+.prow{border:1px solid var(--gold);border-radius:14px;background:linear-gradient(#ffffff10,#ffffff05),#140d0a;padding:10px;box-shadow:0 2px 8px #0008}
+.prow.dead{opacity:.7;border-color:#4a7ac0}.prow.dead .pav{filter:grayscale(1)}
+.prl{display:flex;align-items:center;gap:10px}.pni{flex:1;min-width:0}.pni b{display:block;font-size:16px;color:#f6ecd0}.pni small{color:#b9a982}
+.pbt{display:flex;gap:6px;flex:none}.pbt button{padding:7px 10px;font-size:13px}.pbt .x{padding:7px 9px;color:#b9a982}
+.prow .pav{position:relative;width:44px;height:44px;border-radius:50%;background:#7a4fd0;display:flex;align-items:center;justify-content:center;font-size:18px;flex:none}
+.odot{position:absolute;right:-2px;bottom:-2px;width:11px;height:11px;border-radius:50%;background:#555;border:2px solid #140d0a}.odot.on{background:#3fd16f}
+.prn{display:flex;gap:8px;margin-top:8px}.prn input{flex:1;padding:6px 10px;font-size:13px;min-width:0}.prn button{font-size:12px;padding:6px 10px}
+/* Richieste: azioni compatte */
+.rrw{border:1px solid #8a6a2a;border-radius:12px;padding:8px;background:#0006}
+.ans{min-width:0}
