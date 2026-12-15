@@ -124,19 +124,20 @@ function render(){
   if(pf){const inRoom=!!(V&&token),lg=!inRoom&&pf.login;
     const extra=(inRoom?"":`<input id="pin" placeholder="${lg?"Il tuo PIN":"PIN (4 cifre)"}" inputmode="numeric" maxlength="4" autocomplete="off" type="password">`)+`<div class="err">${esc(msg)}</div>`;
     const form=lg?`<h1>Bentornato</h1><input id="nm" placeholder="Il tuo nome" maxlength="24" autocomplete="off" value="${esc(pf.name)}">${extra}<button class="pri" id="go">Accedi</button>`:pfForm(inRoom?"Il tuo profilo":"Crea il tuo profilo",inRoom?"Salva":"Continua",extra);
-    a.innerHTML=`<div class="login pf">${inRoom?"":`<div class="pfh"><small>Il gioco dell'inganno e della fiducia</small><b>Lupus in Tabula</b><p>Quattro fazioni. Un solo villaggio.<br>Nessuna fiducia.</p></div>`}${form}${inRoom?"":`<button id="pfl" class="lnk">${lg?"Prima volta? Crea il tuo profilo":"Hai già un account? Accedi"}</button>`}${inRoom||prof?`<button id="pfc" class="lnk">Annulla</button>`:""}</div>`;
+    const inner=`<div class="login pf">${form}${inRoom?"":`<button id="pfl" class="lnk">${lg?"Prima volta? Crea il tuo profilo":"Hai già un account? Accedi"}</button>`}<button id="pfc" class="lnk">Annulla</button></div>`;
+    a.innerHTML=inRoom?inner:startHTML(prof||{name:"",color:COLS[0]},"").replace(/id="(go|gs|pfe|sp)"/g,'data-x="$1"')+`<div class="pfsheet">${inner}</div>`;
     const ok=async()=>{if(inRoom){if(!saveProf())return render();const r=await post("/api/profile",{token,name:prof.name,color:prof.color,photo:prof.photo});if(r.error){msg=r.error;return render()}if(atok)post("/api/acc/me",{atok,color:prof.color,photo:prof.photo||null}).then(x=>{if(x.acc)ACC=x.acc});msg="";pf=null;return render()}
       const name=($("#nm").value||"").trim(),pin=($("#pin").value||"").trim();pf.name=name;if(!name){msg="Scrivi un nome.";return render()}if(!/^\d{4}$/.test(pin)){msg="Il PIN deve avere 4 cifre.";return render()}
       const r=lg?await post("/api/acc/login",{name,pin}):await post("/api/acc/register",{name,pin,color:pf.color,photo:pf.photo||null});if(r.error){msg=r.error;return render()}
-      atok=r.atok;ACC=r.acc;prof={name:ACC.name,color:ACC.color||pf.color,photo:ACC.photo||pf.photo||null};try{localStorage.setItem("lupus-atok",atok);localStorage.setItem("lupus-profile",JSON.stringify(prof))}catch(e){}msg="";pf=null;render()};
+      atok=r.atok;ACC=r.acc;prof={name:ACC.name,color:ACC.color||pf.color,photo:ACC.photo||pf.photo||null};try{localStorage.setItem("lupus-atok",atok);localStorage.setItem("lupus-profile",JSON.stringify(prof))}catch(e){}msg="";const wantSpec=pf.spec;pf=null;render();const sp=$("#sp");if(sp)sp.checked=!!wantSpec;join()};
     if(lg){$("#go").onclick=ok;$("#nm").oninput=()=>{pf.name=$("#nm").value};$("#pin").onkeydown=e=>{if(e.key==="Enter")ok()}}else{pfBind(ok);const pi=$("#pin");if(pi)pi.onkeydown=e=>{if(e.key==="Enter")ok()}}
     const l=$("#pfl");if(l)l.onclick=()=>{pf.login=!pf.login;msg="";render()};
     const c=$("#pfc");if(c)c.onclick=()=>{pf=null;msg="";render()};return}
   if(!token||!V){
     if(token&&!V){a.innerHTML=`<div class="login"><h1>Lupus in Tabula</h1><p class="dim">Mi collego…</p></div>`;return}
-    if(!prof||!atok){pf={name:(prof&&prof.name)||"",color:(prof&&prof.color)||COLS[0],photo:(prof&&prof.photo)||null};return render()}
-    a.innerHTML=startHTML(prof,msg);lvlBadge();
-    $("#go").onclick=join;$("#gs").onclick=()=>{$("#sp").checked=true;join()};$("#pfe").onclick=()=>{pf={...prof};render()};return}
+    const reg=!!(atok&&prof);a.innerHTML=startHTML(reg?prof:{name:"",color:COLS[0]},msg);if(reg)lvlBadge();else{const pe=$("#pfe");if(pe)pe.parentElement.style.display="none"}
+    const ask=sp=>{pf={name:(prof&&prof.name)||"",color:(prof&&prof.color)||COLS[0],photo:(prof&&prof.photo)||null,spec:sp};msg="";render()};
+    $("#go").onclick=()=>reg?join():ask(false);$("#gs").onclick=()=>{if(!reg)return ask(true);$("#sp").checked=true;join()};$("#pfe").onclick=()=>{pf={...prof};render()};return}
   const me=V.me,spec=!!me.spec,alive=V.players.filter(p=>p.alive),dead=V.players.filter(p=>!p.alive);
   const wasFocus=document.activeElement&&document.activeElement.id==="tx";const keepInput=wasFocus?document.activeElement.value:(drafts[chan]||"");
   const night=V.phase==="night";

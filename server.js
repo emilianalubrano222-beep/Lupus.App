@@ -26,7 +26,7 @@ const newAcc=(name,pin,color,photo)=>{const salt=uid();return{name,salt,pin:pinH
 const pubAcc=a=>a&&{name:a.name,color:a.color,photo:a.photo,lvl:lvlOf(a.xp),xp:a.xp%100,games:a.games,wins:a.wins,losses:a.losses,byRole:a.byRole,byFac:a.byFac,recent:a.recent.slice(0,8),gifts:a.gifts};
 const meAcc=a=>a&&Object.assign(pubAcc(a),{coins:a.coins});
 const issue=a=>{const t=uid()+uid();A.toks[t]=a.name.toLowerCase();return t};
-function gmAcc(){const n=G.gmp&&G.gmp.name;if(!n)return null;const k=n.toLowerCase();if(!A.accs[k]){A.accs[k]=newAcc(n,uid(),null,G.gmp.photo||null);A.accs[k].gm=true;saveA()}return A.accs[k]}
+function gmAcc(){const k=G.gmp&&G.gmp.acc;return k?A.accs[k]||null:null}
 function endGame(winFac,mvpId){const res=[];
   for(const p of G.players){const a=accOf(p);if(!a||!p.roleId)continue;const R=BY[p.roleId];const fac=p.sat?"satanista":R.fac;
     const won=winFac==="nessuno"?false:fac===winFac||(fac==="variabile"&&winFac!=="satanista"&&!!p.won);
@@ -275,7 +275,7 @@ http.createServer(async(req,res)=>{
     try{
       if(u.pathname==="/api/acc/register"){const name=String(b.name||"").trim().slice(0,24),pin=String(b.pin||"");if(!name)throw "Scrivi un nome.";if(!/^\d{4}$/.test(pin))throw "Il PIN deve avere 4 cifre.";
         const k=name.toLowerCase();if(A.accs[k])throw "Questo nome è già preso: scegline un altro.";const a=A.accs[k]=newAcc(name,pin,cleanCol(b.color),cleanPh(b.photo));const t=issue(a);saveA();return json(res,200,{atok:t,acc:meAcc(a)})}
-      if(u.pathname==="/api/acc/login"){const k=String(b.name||"").trim().toLowerCase(),a=A.accs[k];if(!a||a.pinReset&&!b.newPin&&false)throw "Nome o PIN sbagliato.";
+      if(u.pathname==="/api/acc/login"){const k=String(b.name||"").trim().toLowerCase(),a=A.accs[k];if(!a)return json(res,400,{error:"Nome o PIN sbagliato.",unknown:true});
         if(a.pinReset){if(!/^\d{4}$/.test(String(b.pin||"")))throw "Il PIN deve avere 4 cifre.";a.salt=uid();a.pin=pinHash(b.pin,a.salt);a.pinReset=false}
         else if(pinHash(b.pin||"",a.salt)!==a.pin)throw "Nome o PIN sbagliato.";const t=issue(a);saveA();return json(res,200,{atok:t,acc:meAcc(a)})}
       if(u.pathname==="/api/acc/me"){const a=accByTok(b.atok);if(!a)throw "Accesso scaduto.";if(b.color)a.color=cleanCol(b.color);if(b.photo!==undefined)a.photo=cleanPh(b.photo);if(b.color||b.photo!==undefined)saveA();return json(res,200,{acc:meAcc(a)})}
@@ -371,8 +371,8 @@ http.createServer(async(req,res)=>{
             G.ann.unshift({t:now(),text:p.alive?p.name+" è tornato in vita.":p.name+" è stato eliminato."});break;
           case "clearann":G.ann=[];break;
           case "sat":if(!p)throw "?";p.sat=!!b.sat;break;
-          case "gmprofile":{G.gmp={name:String(b.name||"").trim().slice(0,24),photo:cleanPh(b.photo)};gmAcc();break}
-          case "gift":{const a=gmAcc();if(!a)throw "Scrivi il tuo nome nel pannello GM.";const g=GIFTS[b.gift];if(!g)throw "Regalo sconosciuto.";const q=[1,3,5,10].includes(+b.qty)?+b.qty:1;
+          case "gmprofile":{const ga=accByTok(b.atok);G.gmp={name:ga?ga.name:String(b.name||"").trim().slice(0,24),photo:cleanPh(b.photo)||(ga&&ga.photo)||null,acc:ga?ga.name.toLowerCase():null};break}
+          case "gift":{const a=gmAcc();if(!a)throw "Per fare regali entra nel pannello con il tuo nome e il tuo PIN personale.";const g=GIFTS[b.gift];if(!g)throw "Regalo sconosciuto.";const q=[1,3,5,10].includes(+b.qty)?+b.qty:1;
             const to=A.accs[String(b.to||"").toLowerCase()];if(!to)throw "Questo giocatore non ha un profilo.";if(to===a)throw "Non puoi regalare a te stesso.";if(a.coins<g.c*q)throw "Non hai abbastanza monete.";
             a.coins-=g.c*q;to.gifts[b.gift]=(to.gifts[b.gift]||0)+q;to.xp+=g.xp*q;saveA();G.fx=(G.fx||[]).concat({id:uid(),gift:b.gift,from:"GM "+a.name,to:to.name,q}).slice(-5);
             pushMsg(G.chat.pub,{t:now(),from:"",text:"Il GM ha regalato "+(q>1?q+" × ":"")+g.n+" a "+to.name,sys:true});break}

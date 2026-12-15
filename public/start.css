@@ -66,3 +66,6 @@ html:has(.login.pf),body:has(.login.pf){background:#04060b!important}
 .login.pf .col{font-size:17px;line-height:1;display:flex;align-items:center;justify-content:center}
 .pf input#pin{height:50px;border:1px solid #5a4a2a;border-radius:12px;background:linear-gradient(#ffffff0d,#ffffff04);color:#f6ecd0;font-family:Cardo,Georgia,serif;font-size:18px;padding:0 16px;width:100%;box-sizing:border-box;letter-spacing:4px}
 .pf input#pin::placeholder{color:#8f8368;letter-spacing:1px}
+
+.pfsheet{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;background:rgba(4,3,8,.62)}
+.pfsheet .login.pf{width:100%;max-width:480px;max-height:88vh;overflow:auto;box-sizing:border-box;margin:0;border-radius:22px 22px 0 0;border-top:2px solid #c9a24a;background:#120a14;padding:18px 20px calc(20px + env(safe-area-inset-bottom));min-height:0;height:auto}
