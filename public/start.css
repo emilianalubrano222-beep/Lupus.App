@@ -63,3 +63,4 @@ html:has(.login.pf),body:has(.login.pf){background:#04060b!important}
 .login.pf .pfh p{margin:0;font-style:italic;font-size:17px;color:#e3d3a2}
 .login.pf h1{font-size:19px;letter-spacing:1px;margin-top:10px}
 .login.pf .pfs{margin:0;text-align:center;color:#cdbf9b;font-size:15px;line-height:1.35}
+.login.pf .col{font-size:17px;line-height:1;display:flex;align-items:center;justify-content:center}
