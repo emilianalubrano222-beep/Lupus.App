@@ -1,0 +1,43 @@
+
+
+@keyframes st_lt{0%,56%,64%,100%{opacity:0}58%{opacity:1}60%{opacity:.15}62%{opacity:.95}}
+@keyframes st_fs{0%,56%,64%,100%{opacity:0}58%{opacity:.5}60%{opacity:.06}62%{opacity:.4}}
+@keyframes st_fb{0%,100%{transform:scale(1,1) skewX(0)}25%{transform:scale(.9,1.2) skewX(6deg)}50%{transform:scale(1.1,.88) skewX(-5deg)}75%{transform:scale(.95,1.15) skewX(4deg)}}
+.fb{transform-box:fill-box;transform-origin:50% 100%;animation:st_fb .5s ease-in-out infinite}
+@keyframes st_mi{0%{transform:translateY(0);opacity:.0}30%{opacity:.4}100%{transform:translateY(-22px) scale(1.6);opacity:0}}
+.st-mi{transform-box:fill-box;transform-origin:center;animation:st_mi 4s ease-out infinite}
+@keyframes st_bsw{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(9deg)}}
+.st-bl2{transform-box:view-box;transform-origin:95px 72px;animation:st_bsw 3.2s ease-in-out infinite}
+@keyframes st_sm{0%{transform:translate(0,0) scale(.5);opacity:0}20%{opacity:.7}100%{transform:translate(-4px,-26px) scale(2.200);opacity:0}}
+.st-sm{transform-box:fill-box;transform-origin:center;animation:st_sm 4.500s ease-out infinite}
+@keyframes st_lh{0%,100%{transform:translateY(0)}25%{transform:translateY(-1.200px)}50%{transform:translateY(.4px)}75%{transform:translateY(-1px)}}
+.st-lh{animation:st_lh .35s linear infinite}
+@keyframes st_fl{0%,100%{opacity:.95}20%{opacity:.6}45%{opacity:1}70%{opacity:.7}}
+@keyframes st_dr{0%{transform:translateX(-60px)}100%{transform:translateX(60px)}}
+@keyframes st_rs{0%{transform:translateY(0) translateX(0);opacity:0}15%{opacity:.9}100%{transform:translateY(-230px) translateX(18px);opacity:0}}
+@keyframes st_bl{0%,90%,100%{opacity:1}94%{opacity:0}}
+@keyframes st_pl{0%,100%{box-shadow:0 0 30px 6px #e9c46a55}50%{box-shadow:0 0 56px 16px #e9c46a99}}
+@keyframes st_bt{0%,100%{box-shadow:0 0 0 0 #e9c46a88}60%{box-shadow:0 0 0 12px #e9c46a00}}
+@keyframes st_wv{0%,100%{opacity:.35}50%{opacity:.75}}
+.st-w{animation:st_fl 3.1s infinite}.st-w2{animation:st_fl 4.3s infinite .8s}.st-ey{animation:st_bl 6s infinite}.st-ey2{animation:st_bl 7.5s infinite 2s}
+.st-em{position:absolute;width:3px;height:3px;border-radius:50%;background:#ff9a3c;box-shadow:0 0 6px 2px #ff6a2b;animation:st_rs 6s linear infinite}
+.st-fg{position:absolute;height:60px;border-radius:50%;background:radial-gradient(#6a5a8a55,transparent 70%);filter:blur(8px);animation:st_dr 14s ease-in-out infinite alternate}
+.st-btn{animation:st_bt 2.2s infinite}
+@keyframes st_fz{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+.md{position:absolute;top:66px;width:92px;display:flex;flex-direction:column;align-items:center;gap:6px;animation:st_fz 5s ease-in-out infinite}
+.md img{width:92px;height:92px;border-radius:50%;object-fit:cover;display:block;border:3px solid #c9a24a}
+@keyframes st_ru{0%{transform:translateX(-110px)}34%{transform:translateX(490px)}100%{transform:translateX(490px)}}
+@keyframes st_bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes st_l1{0%{transform:rotate(-40deg)}100%{transform:rotate(40deg)}}
+@keyframes st_l2{0%{transform:rotate(40deg)}100%{transform:rotate(-40deg)}}
+@keyframes st_sa{0%,38%{opacity:0;transform:scale(.88)}48%{opacity:.9;transform:scale(1.02)}60%{opacity:.85;transform:scale(1.06)}70%,100%{opacity:0;transform:scale(1.12)}}
+@keyframes st_fh{0%,44%,100%{opacity:0}47%{opacity:.35}52%{opacity:0}}
+@keyframes st_ca{0%,38%{opacity:0;transform:scale(.8) rotate(-7deg);filter:blur(6px)}48%{opacity:.95;transform:scale(1) rotate(-3deg);filter:blur(0)}60%{opacity:.9;transform:scale(1.05) rotate(-2deg)}72%,100%{opacity:0;transform:scale(1.14) rotate(1deg);filter:blur(8px)}}
+@keyframes st_cr{0%{transform:translateX(-50px)}100%{transform:translateX(440px)}}
+@keyframes st_fp{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.35)}}
+.st-lg{transform-box:fill-box;transform-origin:50% 0}.st-lf{animation:st_l1 .26s ease-in-out infinite alternate}.st-lb{animation:st_l2 .26s ease-in-out infinite alternate}
+.st-cw{position:absolute;left:0;animation:st_cr 16s linear infinite}.st-cw svg{display:block;animation:st_fp .5s ease-in-out infinite;transform-origin:50% 60%}
+
+.st{position:fixed;inset:0;z-index:30;background:#04060b;display:flex;justify-content:center;overflow:hidden}
+.st *{box-sizing:border-box}
+.st button{-webkit-tap-highlight-color:transparent}
