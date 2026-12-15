@@ -12,7 +12,7 @@ const fresh=()=>({phase:"lobby",day:0,corvi:0,sirena:0,siglaOn:false,siglaId:"lx
 let G=fresh();
 try{G=Object.assign(G,JSON.parse(fs.readFileSync(SAVE,"utf8")))}catch(e){}
 const save=()=>{try{fs.writeFileSync(SAVE,JSON.stringify(G))}catch(e){}};
-const clients=new Set(),voice=new Set();
+const clients=new Set(),voice=new Set(),micOff=new Set();
 const log=t=>{G.log.unshift(now()+" "+t);G.log=G.log.slice(0,200)};
 const isOn=t=>[...clients].some(c=>c.token===t);
 const PASSIVE={1:"Agnello eliminato. Se è stato sbranato fa risorgere 3 Buoni in 3 turni diversi; se è stato linciato fa risorgere 2 Cattivi in 2 turni.",
@@ -88,8 +88,16 @@ function voteView(c,me){
   if(!v.open&&v.result)o.result=v.result;
   return o;
 }
+function voiceState(){const o={},ph=G.phase,vm=G.vmute||{};
+  for(const p of G.players){if(!voice.has(p.id))continue;
+    if(vm[p.id])o[p.id]={m:2,w:vm[p.id].why||"",t:vm[p.id].t,by:"Game Master"};
+    else if(micOff.has(p.id))o[p.id]={m:1};
+    else if(!p.alive)o[p.id]={m:3,w:"Fantasma: parla solo nel voto"};
+    else if(!["lobby","day","arringa"].includes(ph))o[p.id]={m:3,w:ph==="night"?"È notte":"Silenzio in corso"};
+    else o[p.id]={m:0}}
+  return o}
 function viewFor(c){
-  const base={voice:[...voice],room:ROOM,phase:G.phase,corvi:G.corvi||0,sirena:G.sirena||0,sigla:G.siglaOn?G.siglaId:null,nSus:G.nSus||2,day:G.day,dealId:G.dealId,players:G.players.map(pub),specs:G.specs.map(s=>({id:s.id,name:s.name,online:isOn(s.token),color:s.color||null,photo:s.photo||null})),
+  const base={voice:[...voice],vs:voiceState(),room:ROOM,phase:G.phase,corvi:G.corvi||0,sirena:G.sirena||0,sigla:G.siglaOn?G.siglaId:null,nSus:G.nSus||2,day:G.day,dealId:G.dealId,players:G.players.map(pub),specs:G.specs.map(s=>({id:s.id,name:s.name,online:isOn(s.token),color:s.color||null,photo:s.photo||null})),
     ann:G.ann.slice(0,30),board:G.board,chans:slim(chansFor(c))};
   if(c.gm){
     return Object.assign(base,{gm:true,pin:PIN,rows:G.players.map(p=>({id:p.id,name:p.name,alive:p.alive,photo:p.photo||null,online:isOn(p.token),roleId:p.roleId||null,sat:!!p.sat,extra:p.extra||""})),
@@ -254,7 +262,8 @@ http.createServer(async(req,res)=>{
       if(u.pathname==="/api/rtc"){
         const gm=b.pin===PIN,me=gm?{id:"gm"}:(who(b.token)||spec(b.token));if(!me)throw "Non sei nella stanza.";
         if(b.join){voice.add(me.id);push();return json(res,200,{ok:1})}
-        if(b.leave){voice.delete(me.id);push();return json(res,200,{ok:1})}
+        if(b.mic!==undefined){if(b.mic)micOff.delete(me.id);else micOff.add(me.id);push();return json(res,200,{ok:1})}
+        if(b.leave){voice.delete(me.id);micOff.delete(me.id);push();return json(res,200,{ok:1})}
         if(b.to&&b.data&&voice.has(me.id)){const msg="event:rtc\ndata:"+JSON.stringify({from:me.id,data:b.data})+"\n\n";
           for(const c of clients)if(cid(c)===b.to){try{c.res.write(msg)}catch(e){}}}
         return json(res,200,{ok:1});
@@ -324,6 +333,8 @@ http.createServer(async(req,res)=>{
             G.ann.unshift({t:now(),text:p.alive?p.name+" è tornato in vita.":p.name+" è stato eliminato."});break;
           case "clearann":G.ann=[];break;
           case "sat":if(!p)throw "?";p.sat=!!b.sat;break;
+          case "vmute":{if(!p)throw "?";G.vmute=G.vmute||{};if(b.on)G.vmute[p.id]={why:String(b.why||"").slice(0,120),t:now()};else delete G.vmute[p.id];break}
+          case "vmuteall":{G.vmute=G.vmute||{};if(b.on){for(const q of G.players)if(q.alive)G.vmute[q.id]={why:String(b.why||"Silenzio del GM").slice(0,120),t:now()}}else G.vmute={};break}
           case "extra":if(!p)throw "?";p.extra=String(b.text||"").slice(0,200);break;
           case "announce":{const t=String(b.text||"").trim().slice(0,300);if(!t)throw "Messaggio vuoto.";G.ann.unshift({t:now(),text:t});break}
           case "corvi":{if(G.phase==="lobby")throw "Distribuisci prima i ruoli.";G.phase="corvi";G.corvi=(G.corvi||0)+1;G.vote={stage:1,open:true,cast:{}};
