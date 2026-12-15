@@ -43,3 +43,17 @@
 .st button{-webkit-tap-highlight-color:transparent}
 .st{height:100vh;height:100lvh;bottom:auto}
 html:has(.st),body:has(.st){background:#04060b!important}
+html:has(.login.pf),body:has(.login.pf){background:#04060b!important}
+.login.pf{position:fixed;inset:0;height:100vh;height:100lvh;bottom:auto;z-index:30;overflow-y:auto;padding:calc(54px + env(safe-area-inset-top)) 28px calc(40px + env(safe-area-inset-bottom));align-items:stretch;gap:14px;background:radial-gradient(circle at 50% -8%,#3a2f55 0,#14081f 38%,#07040b 75%);color:#f1e6c8;font-family:Cardo,Georgia,serif;box-shadow:inset 7px 0 0 #c4381a,inset -7px 0 0 #2f78c8}
+.login.pf h1{font-family:Cinzel,Georgia,serif;font-weight:800;font-size:26px;text-align:center;color:#f6ecd0;text-shadow:0 0 22px #e9c46a66,0 2px 0 #000;margin:0 0 4px}
+.login.pf .pfp{margin:6px 0}
+.login.pf .av.big{border:3px solid #c9a24a;box-shadow:0 0 28px #e9c46a33}
+.login.pf .ph{background:transparent;border:1px solid #5a4a2a;color:#e9dcbd;font-family:Cardo,Georgia,serif;font-size:16px;padding:9px 18px}
+.login.pf input#nm{height:50px;border:1px solid #5a4a2a;border-radius:12px;background:linear-gradient(#ffffff0d,#ffffff04);color:#f6ecd0;font-family:Cardo,Georgia,serif;font-size:18px;padding:0 16px}
+.login.pf input#nm::placeholder{color:#8f8368}
+.login.pf .col{border:2px solid #0006}
+.login.pf .col.on{border-color:#f6ecd0;box-shadow:0 0 0 2px #c9a24a}
+.login.pf .pri{height:54px;border-radius:14px;border:2px solid #5a3a10;background:linear-gradient(#f3d27a,#c9a24a);color:#1a0d05;font-family:Cinzel,Georgia,serif;font-weight:800;font-size:17px;letter-spacing:2px;text-transform:uppercase;margin-top:8px}
+.login.pf .lnk{color:#e9c46a;font-family:Cardo,Georgia,serif;font-size:15px}
+.login.pf .err{color:#ff9a8a}
+.login.pf .cols{gap:8px}.login.pf .col{width:32px;height:32px}
