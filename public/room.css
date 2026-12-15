@@ -84,3 +84,6 @@ html,body{background:#0c0709}
 body.nightvid #bgv{display:block}
 #app{position:relative;z-index:1}
 .room.vid{background:transparent}.room.vid .stars{display:none}
+
+body.dayvid #bgv{background:#a9a087}
+.room.vid:not(.night)::before{background:linear-gradient(rgba(6,3,6,.35),rgba(6,3,6,.15) 40%,rgba(6,3,6,.55))}
