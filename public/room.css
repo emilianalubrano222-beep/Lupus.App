@@ -68,7 +68,7 @@ footer input{background:rgba(232,214,170,.14);border:1px solid #8a6a2a;color:#f6
 .gmseat small{font-size:11px}
 /* Chat: sfondo a tinta unita, senza illustrazione */
 .room.solid,.room.solid.night{background:#3a2a5c}
-.room.solid.night{background:#1f2f6a}
+.room.solid.night{background:radial-gradient(circle at 88% 5%,rgba(150,16,16,.35),transparent 38%),linear-gradient(#050c2e,#0b1a52 45%,#08113a 75%,#040818)}
 .room.solid::before{display:none}
 html,body{background:#0c0709}
 #app{height:100lvh}
