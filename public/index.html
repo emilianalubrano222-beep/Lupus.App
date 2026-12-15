@@ -133,12 +133,15 @@ function render(){
   if(scr==="room"&&lastN!==null&&lastN!==night&&!trans)startTrans(night);lastN=night;if(scr!=="room"&&trans)endTrans();warmBg();
   const vid=(night&&scr==="room")||(trans&&scr==="room");let h=`<div class="room ${night?"night":""} ${scr!=="room"?"solid":""} ${vid?"vid":""}">`;
   if(night)h+=`<div class="stars">${Array.from({length:40},(_,i)=>`<i style="left:${(i*37)%97+1}%;top:${(i*53)%55+1}%;width:${1+(i%3)*.5}px;height:${1+(i%3)*.5}px;opacity:${.25+(i%3)*.12}"></i>`).join("")}</div>`;
-  h+=`<header><div class="ttl"><b>Lupus in Tabula</b><small>${ph()}</small></div><button class="eye" id="eye" aria-label="Spettatori">👁 ${V.specs.length}</button><button class="ib" id="menu" aria-label="Menu">⋯</button></header>`;
+  h+=`<header>${scr==="room"?`<button class="ib bk" id="bk" aria-label="Indietro">‹</button>`:""}<div class="ttl"><b>Lupus in Tabula</b><small>${ph()}</small></div><button class="eye" id="eye" aria-label="Spettatori">👁 ${V.specs.length}</button><button class="ib" id="menu" aria-label="Menu">⋯</button></header>`;
   if(V.vote&&V.vote.open&&V.vote.turnName)h+=`<div class="silence">🗳 ${V.vote.stage===2?"Votazione finale":"Votazione"}, uno alla volta: ora tocca a ${V.vote.can?"te":esc(V.vote.turnName)}${V.vote.turnDead?" (Fantasma)":""}. ${V.vote.done}/${V.vote.total}</div>`;
   else if(V.phase==="arringa"&&V.arr&&!V.arr.done){const cp=V.players.find(x=>x.id===V.arr.cur);h+=`<div class="silence">🎤 Arringa ${V.arr.turn+1} di ${V.arr.ids.length}: parla ${V.arr.cur===V.me.id?"te":esc(cp?cp.name:"")}</div>`}
   if(V.phase==="corvi")h+=`<div class="silence">🐦 I corvi. Silenzio: nessuno parla, si vota.</div>`;
   const MAIN=["pub","ghost","spec"],main=spec?(V.phase==="lobby"?"pub":"spec"):(!me.alive&&V.phase!=="lobby"?"ghost":"pub"),resv=V.chans.filter(c=>!MAIN.includes(c.id)),unr=c=>Math.max(0,c.msgs.length-(seen[c.id]||0));
-  if(scr!=="room"&&!resv.length)scr="room";
+  if(scr==="home"){bgVideo(false);let hh=`<div class="home">`+startHTML(prof||{name:me.name,color:COLS[0]},"").replace(/>Entra nel villaggio</,">Torna nella stanza<")+`</div>`;
+    hh+=bubble()+navBar(resv,unr);hh+=overlay(me);a.innerHTML=hh;const gsr=$("#gs");if(gsr&&gsr.parentElement)gsr.parentElement.style.display="none";
+    const pfe=$("#pfe");if(pfe)pfe.style.display="none";$("#go").onclick=()=>{scr="room";render()};bind(me);return}
+  if(scr!=="room"&&scr!=="home"&&!resv.length)scr="room";
   if(scr==="room"||!V.chans.find(c=>c.id===chan))chan=(scr==="room"||scr==="list")?main:chan;
   if(!V.chans.find(c=>c.id===chan))chan=V.chans[0]?V.chans[0].id:"pub";
   const ch=V.chans.find(c=>c.id===chan)||V.chans[0];
@@ -155,7 +158,7 @@ function render(){
     h+=(MAIN.includes(ch.id)&&ch.id==="pub"?`<div class="sysn ${night?"n":"d"}"><i></i>${V.phase==="lobby"?"Sala d'attesa · chat aperta a tutti":night?"È notte · I vivi non possono scrivere":"È giorno · I morti non possono scrivere"}<i></i></div>`:"")+`<div class="clab ${MAIN.includes(ch.id)?"":"res"}">${esc(ch.label.toUpperCase())} · ${esc(ch.tag||"")}</div><div class="msgs" id="msgs">${ch.msgs.length?ch.msgs.map(mlist).join(""):`<div class="empty">${esc(ch.tag)}. Nessun messaggio.</div>`}</div>`}
   if(scr!=="list")h+=`<footer>${vctl(me,spec)}${ch&&ch.w?`<input id="tx" placeholder="Scrivi in ${esc(ch.label)}…" maxlength="400" autocomplete="off"><button class="send" id="snd">➤</button>`:`<div class="closed" aria-label="Chat chiusa">🔒</div>`}${!spec&&me.roleId&&me.alive&&V.phase==="night"?`<button class="bolt" id="pw" aria-label="I miei poteri">⚡</button>`:""}</footer>`;
   if(scr!=="room"&&!spec&&V.vote&&V.vote.open&&V.vote.can)h+=`<button class="votebtn" id="vb">${VICON} Vota ${V.vote.stage===2?"(finale)":""}</button>`;
-  {const tu=resv.reduce((n,c)=>n+unr(c),0);if(resv.length)h+=`<nav class="bnav"><button class="nb ${scr==="room"?"on":""}" id="nrm">🏘️<span>Villaggio</span></button><button class="nb ${scr!=="room"?"on":""}" id="nch">💬${tu?`<u>${tu}</u>`:""}<span>Chat</span></button></nav>`}
+  if(scr!=="room")h+=bubble()+navBar(resv,unr);
   h+=`</div>`;
   h+=overlay(me);
   a.innerHTML=h;bgVideo(vid);
@@ -163,8 +166,11 @@ function render(){
   const tx=$("#tx");if(tx){tx.value=keepInput;tx.oninput=()=>drafts[chan]=tx.value;tx.onkeydown=e=>{if(e.key==="Enter")send()};if(wasFocus&&!sheet&&!popup){tx.focus();tx.setSelectionRange(tx.value.length,tx.value.length)}}
   bind(me);
 }
+function bubble(){if(!V||!V.me)return"";const g=V.gm||{};return `<button class="bub" id="bub" aria-label="Torna nella stanza"><span class="bubav">♛</span><span class="bubt"><b>Villaggio</b><small>${Voice.on?"in voce · tocca per tornare":"tocca per tornare"}</small></span></button>`}
+function navBar(resv,unr){const tu=resv.reduce((n,c)=>n+unr(c),0),pa=prof||{};return `<nav class="bnav"><button class="nb ${scr==="home"?"on":""}" id="nrm">🏘️<span>Villaggio</span></button><button class="nb ${scr==="list"||scr==="thread"?"on":""}" id="nch">💬${tu?`<u>${tu}</u>`:""}<span>Chat</span></button><button class="nb" id="npf"><i class="nbav" style="background:${pa.photo?`url(${pa.photo}) center/cover`:(pa.color||"#7a4fd0")}">${pa.photo?"":esc(((pa.name||"?")[0]).toUpperCase())}</i><span>Profilo</span></button></nav>`}
 function overlay(me){
   if(V.sigla&&!siglaClosed)return `<div class="modal sg"><h2>Si comincia!</h2><div class="yt"><iframe src="https://www.youtube-nocookie.com/embed/${esc(V.sigla)}?autoplay=1&playsinline=1&rel=0" allow="autoplay; encrypted-media" allowfullscreen title="Sigla"></iframe></div><button id="sgx">Chiudi</button></div>`;
+  if(popup==="leave")return `<div class="modal lvm" id="bg"><div class="pop lvp"><h3>Lasciare la stanza?</h3><button class="pri" id="lvmin">Riduci · continui a sentire la partita</button><button class="dng" id="lvx">Esci dalla stanza</button><button class="lnk" id="lvc">Annulla</button></div></div>`;
   if(popup==="eye")return `<div class="modal" id="bg"><div class="pop"><h3>Chi sta guardando (${V.specs.length})</h3>${V.specs.length?V.specs.map(s=>`<div class="row"><span class="av sm" style="background:${avBg(s)}">${avTx(s)}</span>${esc(s.name)}<small>${s.online?"online":"offline"}</small></div>`).join(""):"<p class='dim'>Nessuno spettatore.</p>"}</div></div>`;
   if(popup==="menu")return `<div class="modal" id="bg"><div class="pop"><h3>Menu</h3>${V.board?`<button class="pri" id="mb">Bacheca dei ruoli</button>`:`<p class="dim">La bacheca dei ruoli apparirà quando il GM la pubblica.</p>`}<a href="https://meet.jit.si/${V.room}" target="_blank" rel="noopener" class="cl"><button class="pri">📞 Chiamata vocale</button></a>${Voice.on?`<p class="dim">Sei in voce. Usa la barra in basso.</p>`:`<button class="pri" id="mv">🎤 Entra in voce</button><p class="dim">${V.me.spec?"Da spettatore ascolti soltanto.":"Parli di giorno; di notte e durante il voto il microfono è chiuso."}</p>`}<button id="mpf">Il mio profilo</button><button id="mx">Esci dalla stanza</button></div></div>`;
   if(popup==="board"&&V.board)return `<div class="modal" id="bg"><div class="pop wide"><h3>Ruoli della partita</h3><p class="dim">${V.board.total} giocatori. Si vedono i ruoli, non chi li ha. Tocca una carta per ingrandirla.</p><div class="bgrid">${V.board.roles.map(r=>`<button class="bc" data-z="${r.id}"><img src="carte/${r.id}t.jpg" alt="${esc(BY[r.id].name)}"><span>×${r.n}</span></button>`).join("")}</div></div></div>`;
@@ -184,7 +190,7 @@ function overlay(me){
 }
 function bind(me){
   document.querySelectorAll(".crow").forEach(b=>b.onclick=()=>{chan=b.dataset.t;scr="thread";render()});
-  {const g=(i,f)=>{const e=$(i);if(e)e.onclick=f};g("#back",()=>{scr="list";render()});g("#nrm",()=>{scr="room";render()});g("#nch",()=>{scr="list";render()})}
+  {const g=(i,f)=>{const e=$(i);if(e)e.onclick=f};g("#back",()=>{scr="list";render()});g("#nrm",()=>{scr="home";render()});g("#nch",()=>{scr="list";render()});g("#bub",()=>{scr="room";render()});g("#bk",()=>{popup="leave";render()});g("#lvmin",()=>{popup=null;scr="home";render()});g("#lvc",()=>{popup=null;render()});g("#npf",()=>{const mp=$("#mpf");pf={name:me.name,color:(prof&&prof.color)||COLS[0],photo:(prof&&prof.photo)||null};render()});g("#lvx",()=>{try{localStorage.removeItem("lupus-token")}catch(e){}if(Voice.on)Voice.leave&&Voice.leave();token=null;V=null;if(es)es.close();popup=null;scr="room";render()})}
   document.querySelectorAll(".seat").forEach(b=>b.onclick=()=>{const id=b.dataset.p;const vt=V.vote;if(vt&&vt.open&&vt.can&&!me.spec){const pp=V.players.find(x=>x.id===id);if(pp&&(vt.suspects?vt.suspects.includes(id):pp.alive)){sheet={conf:id};render();return}}if(me&&id===me.id&&me.roleId&&!me.spec)sheet="mycard";else sheet={p:id};render()});
   const E=(s,f)=>{const x=$(s);if(x)x.onclick=f};
   E("#eye",()=>{popup="eye";render()});E("#menu",()=>{popup="menu";render()});E("#snd",send);

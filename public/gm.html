@@ -60,7 +60,8 @@ function render(){
   h+=`<div class="tabbar">${[["gioco","Partita","M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10z"],["stanza","Stanza","M3 11l9-7 9 7v9H3zM9 20v-6h6v6"],["rich","Richieste"+(np?" · "+np:""),"M4 6h16M4 12h16M4 18h10"],["gioc","Giocatori","M3 20a6 6 0 0 1 12 0M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"],["chat","Chat","M4 5h16v11H9l-5 4z"],["altro","Altro","M5 12h.01M12 12h.01M19 12h.01M5 12h2M11 12h2M17 12h2"]].map(([k,t,d])=>`<button class="tb ${(tab===k||(k==="altro"&&(tab==="ruoli"||tab==="log")))?"on":""}" data-tab="${k}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="${d}"/></svg><span>${t}</span></button>`).join("")}</div>`;
   if(err)h+=`<div class="err">${esc(err)}</div>`;
   if(tab==="ruoli")h+=viewRuoli();else if(tab==="log")h+=viewLog();else if(tab==="stanza")h+=(innerWidth>=1000?`<div class="dsk2"><div>${viewStanza()}</div><aside><div class="dskh">Richieste</div>${viewRich()}</aside></div>`:viewStanza());else if(tab==="rich")h+=viewRich();else if(tab==="chat")h+=viewChat();else if(tab==="gioc")h+=viewGiocatori();else if(tab==="altro")h+=viewAltro();else h+=viewGioco();
-  a.innerHTML=h;wire();
+  if(tab!=="stanza"&&V.phase!=="lobby")h+=`<button class="gbub" id="gbub" aria-label="Torna alla stanza"><span class="bubav">♛</span><span class="bubt"><b>Stanza · ${V.phase==="night"?"Notte":"Giorno"} ${V.day+1}</b><small>${Voice.on?"sei in voce · tocca per tornare":"tocca per tornare"}</small></span></button>`;
+  a.innerHTML=h;wire();{const gb=document.getElementById("gbub");if(gb)gb.onclick=()=>{tab="stanza";render()}}
   if(keep&&$("#"+keep)){const el=$("#"+keep);el.focus();if(kv!==null&&"value"in el)el.value=kv}
 }
 function nightRows(){const nr=V.reqs.filter(r=>r.day===V.day).slice().reverse(),pend=nr.filter(r=>r.status==="pending");
