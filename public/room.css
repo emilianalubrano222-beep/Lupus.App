@@ -78,3 +78,9 @@ html,body{background:#0c0709}
 .crow:active{background:rgba(201,162,74,.22)}
 .crow .cic{border:2px solid #c9a24a}
 .cmid b{color:#f6ecd0}.cr:after{content:"›";font-size:22px;color:#c9a24a;line-height:1}
+
+/* Notte: sfondo animato (video in loop) dietro la stanza */
+#bgv{position:fixed;left:0;top:0;width:100%;height:100lvh;object-fit:cover;object-position:center bottom;z-index:0;display:none;background:#050c2e}
+body.nightvid #bgv{display:block}
+#app{position:relative;z-index:1}
+.room.vid{background:transparent}.room.vid .stars{display:none}

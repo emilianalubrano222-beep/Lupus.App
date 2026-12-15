@@ -65,6 +65,10 @@ function ghost(p){return `<button class="seat" data-p="${p.id}"><span class="av 
 function micInfo(p){const v=V.vs&&V.vs[p.id];if(!v)return `<div class="mic-i"><b>Microfono:</b> non è in voce</div>`;
   const t=["Microfono acceso","Si è mutato da solo","Muto dal Game Master","Muto automatico"][v.m];
   return `<div class="mic-i ${v.m===2?"gmm2":""}"><b>🎙 ${t}</b>${v.m===2?`<div><b>Quando:</b> alle ${esc(v.t||"")}</div><div><b>Perché:</b> ${esc(v.w||"nessun motivo indicato")}</div><div><b>Da chi:</b> ${esc(v.by||"Game Master")}</div>`:v.m===3?`<div><b>Perché:</b> ${esc(v.w||"")}</div>`:""}</div>`}
+function bgVideo(on){let v=document.getElementById("bgv");
+  if(!v){v=document.createElement("video");v.id="bgv";v.muted=true;v.loop=true;v.playsInline=true;v.setAttribute("playsinline","");v.setAttribute("muted","");v.preload="auto";v.poster="img/notte.jpg";v.src="img/notte.mp4";document.body.prepend(v)}
+  document.body.classList.toggle("nightvid",!!on);
+  if(on){const p=v.play();if(p&&p.catch)p.catch(()=>{})}else v.pause()}
 function ph(){return V.phase==="night"?`Notte ${V.day+1}`:V.phase==="day"?`Giorno ${V.day+1}`:V.phase==="corvi"?`Giorno ${V.day+1} · I corvi`:V.phase==="arringa"?`Giorno ${V.day+1} · Arringhe`:V.phase==="vote"?`Giorno ${V.day+1} · Voto`:"Sala d'attesa"}
 function card(id,cls){return `<img class="cardimg ${cls||""}" src="carte/${id}.jpg" alt="${esc(BY[id].name)}">`}
 const canSpeak=()=>{if(!(V&&V.me&&!V.me.spec))return false;if(V.vs&&V.vs[V.me.id]&&V.vs[V.me.id].m===2)return false;const vt=V.vote;if(vt&&vt.open&&vt.stage===2)return !!vt.can;return !!(V.me.alive&&["lobby","day","arringa"].includes(V.phase))};
@@ -101,7 +105,7 @@ function render(){
   const me=V.me,spec=!!me.spec,alive=V.players.filter(p=>p.alive),dead=V.players.filter(p=>!p.alive);
   const wasFocus=document.activeElement&&document.activeElement.id==="tx";const keepInput=wasFocus?document.activeElement.value:(drafts[chan]||"");
   const night=V.phase==="night";
-  let h=`<div class="room ${night?"night":""} ${scr!=="room"?"solid":""}">`;
+  const vid=night&&scr==="room";let h=`<div class="room ${night?"night":""} ${scr!=="room"?"solid":""} ${vid?"vid":""}">`;
   if(night)h+=`<div class="stars">${Array.from({length:40},(_,i)=>`<i style="left:${(i*37)%97+1}%;top:${(i*53)%55+1}%;width:${1+(i%3)*.5}px;height:${1+(i%3)*.5}px;opacity:${.25+(i%3)*.12}"></i>`).join("")}</div>`;
   h+=`<header><div class="ttl"><b>Lupus in Tabula</b><small>${ph()}</small></div><button class="eye" id="eye" aria-label="Spettatori">👁 ${V.specs.length}</button><button class="ib" id="menu" aria-label="Menu">⋯</button></header>`;
   if(V.vote&&V.vote.open&&V.vote.stage===2&&V.vote.turnName)h+=`<div class="silence">🗳 Votazione finale, uno alla volta: ora tocca a ${V.vote.can?"te":esc(V.vote.turnName)}${V.vote.turnDead?" (Fantasma)":""}. ${V.vote.done}/${V.vote.total}</div>`;
@@ -125,7 +129,7 @@ function render(){
   {const tu=resv.reduce((n,c)=>n+unr(c),0);if(resv.length)h+=`<nav class="bnav"><button class="nb ${scr==="room"?"on":""}" id="nrm">🏘️<span>Villaggio</span></button><button class="nb ${scr!=="room"?"on":""}" id="nch">💬${tu?`<u>${tu}</u>`:""}<span>Chat</span></button></nav>`}
   h+=`</div>`;
   h+=overlay(me);
-  a.innerHTML=h;
+  a.innerHTML=h;bgVideo(vid);
   const m=$("#msgs");if(m)m.scrollTop=m.scrollHeight;applyTalk();
   const tx=$("#tx");if(tx){tx.value=keepInput;tx.oninput=()=>drafts[chan]=tx.value;tx.onkeydown=e=>{if(e.key==="Enter")send()};if(wasFocus&&!sheet&&!popup){tx.focus();tx.setSelectionRange(tx.value.length,tx.value.length)}}
   bind(me);
