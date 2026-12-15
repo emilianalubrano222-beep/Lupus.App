@@ -1,0 +1,35 @@
+/* Scheda Stanza del pannello GM: stessa grafica della stanza dei giocatori */
+.gmr2{position:relative;border-radius:16px;overflow:hidden;border:1px solid #8a6a2a;background:#14090c url(img/giorno.jpg) center bottom/cover no-repeat;color:#e8d9b4;font-family:Cardo,Georgia,serif;min-height:calc(100vh - 190px)}
+.gmr2.night{background:#050c2e url(img/notte.jpg) center bottom/cover no-repeat}
+.gmr2in{position:relative;min-height:inherit;display:flex;flex-direction:column;background:linear-gradient(rgba(6,3,6,.55),rgba(6,3,6,.25) 40%,rgba(6,3,6,.65))}
+.gmr2.night .gmr2in{background:linear-gradient(rgba(2,5,22,.45),rgba(2,5,22,.15) 40%,rgba(2,5,22,.6))}
+.gmr2 .gmf{position:relative;width:104px;height:104px;margin:8px auto 0}
+.gmr2 .gmav{position:absolute;left:13.5px;top:13.5px;width:77px;height:77px;border-radius:50%;background:radial-gradient(#3a2a10,#0c0709);color:#f3c26a;font-size:36px;display:flex;align-items:center;justify-content:center}
+.gmr2 .gmf img{position:absolute;inset:0;width:104px;height:104px;pointer-events:none}
+.gmlab{text-align:center;letter-spacing:2px;text-transform:uppercase;font-size:11px;color:#f3c26a;margin-top:-6px}
+.g5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px 2px;padding:8px 12px 0}
+.gs{background:none;border:0;padding:0;display:flex;flex-direction:column;align-items:center;gap:2px;color:inherit}
+.gav{position:relative;width:52px;height:52px;border-radius:50%;border:3px solid #8a6a2a;box-shadow:0 0 0 1px #000,0 2px 8px #000a;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:20px;color:#fff;text-shadow:0 1px 3px #000;background-size:cover}
+.gn{font-size:12px;color:#d9c490;text-shadow:0 1px 3px #000;max-width:62px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gmr2 .mb2{position:absolute;right:-4px;bottom:-4px;width:22px;height:22px;border-radius:50%;border:2px solid #1a110d;display:flex;align-items:center;justify-content:center;background:#2f8f4a}
+.gmr2 .mb2.off{background:#666}.gmr2 .mb2.gm{background:#b02020}
+.gsel{margin:8px 12px 0;border:1px solid #8a6a2a;background:rgba(20,12,10,.85);border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.5}
+.gghosts{margin:8px 12px 0;background:rgba(20,12,10,.8);border:1px solid #8a6a2a;border-radius:8px;padding:5px 10px;display:flex;gap:10px;align-items:center}
+.gghosts .gl{display:flex;align-items:center;gap:4px;font-size:12px;color:#c9a24a}.gghosts .gl img{height:26px;filter:grayscale(1);opacity:.65}
+.gghosts .gr{display:flex;gap:8px;overflow-x:auto;flex:1}
+.gghosts .gav{width:30px;height:30px;font-size:13px;border:2px solid #666;filter:grayscale(1);opacity:.6;overflow:visible}
+.gghosts .gimg{position:absolute;right:-8px;bottom:-6px;height:18px}
+.gghosts .gn{font-size:9px;color:#888;max-width:44px}
+.gghosts.lit{border-color:#6a9fd8}.gghosts.lit .gl img{filter:none;opacity:1}.gghosts.lit .gav{filter:none;opacity:1;border-color:#9fd0ff;box-shadow:0 0 10px #9fd0ff}.gghosts.lit .gn{color:#cfe6ff}
+.gsys{align-self:center;margin:10px auto 0;font-size:12px;letter-spacing:1.5px;text-transform:uppercase;padding:6px 14px;border-radius:14px;text-align:center}
+.gsys.d{background:#3a1410;color:#f3c26a;border:1px solid #a8321f}.gsys.n{background:#12204a;color:#a9c8ff;border:1px solid #2f6cc8}
+.gmsgs{flex:1;overflow:auto;padding:8px 12px;display:flex;flex-direction:column;gap:8px;max-height:36vh;min-height:90px}
+.gmsg{display:flex;gap:8px;align-items:flex-start}
+.gmsg .ma{width:28px;height:28px;border-radius:50%;border:2px solid #8a6a2a;color:#fff;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center;flex:none;background-size:cover}
+.gmsg .mb{display:flex;flex-direction:column;gap:2px;min-width:0}.gmsg .mn{font-size:12px;color:#b99a5a}
+.gmsg .bub{background:#e8d6aa;color:#2a1a0c;border:1px solid #c9a24a;border-radius:3px 12px 12px 12px;padding:6px 11px;font-size:14px;line-height:1.35;word-break:break-word}
+.gmsg.gmm .mn{color:#f3c26a}.gmsg.gmm .bub{background:#f3d98a}
+.gft{display:flex;gap:6px;align-items:center;padding:8px;background:rgba(20,12,10,.94);border-top:2px solid #8a6a2a}
+.gft input{flex:1;min-width:0;height:40px;border-radius:20px;border:1px solid #8a6a2a;background:rgba(232,214,170,.14);color:#f6ecd0;padding:0 14px;font-size:15px}
+.gft .vb{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid #8a6a2a;background:#2a1d14;color:#d9c490;font-size:17px;padding:0}.gft .vb.live{background:#2fc06a;color:#fff}
+.gft .send{flex:none;width:40px;height:40px;border-radius:50%;border:0;background:#c9a24a;color:#1a0d05}
