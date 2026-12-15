@@ -91,10 +91,12 @@ function voteView(c,me){
 function voiceState(){const o={},ph=G.phase,vm=G.vmute||{};
   for(const p of G.players){if(!voice.has(p.id))continue;
     if(vm[p.id])o[p.id]={m:2,w:vm[p.id].why||"",t:vm[p.id].t,by:"Game Master"};
+    else if(G.vote&&G.vote.open&&G.vote.stage===2){const cur=G.vote.order[G.vote.turn];o[p.id]=cur===p.id?{m:micOff.has(p.id)?1:0,w:"È il tuo turno",turn:1}:{m:3,w:"Voto: parla solo chi ha il turno"}}
     else if(micOff.has(p.id))o[p.id]={m:1};
     else if(!p.alive)o[p.id]={m:3,w:"Fantasma: parla solo nel voto"};
     else if(!["lobby","day","arringa"].includes(ph))o[p.id]={m:3,w:ph==="night"?"È notte":"Silenzio in corso"};
     else o[p.id]={m:0}}
+  if(voice.has("gm"))o.gm={m:micOff.has("gm")?1:0};
   return o}
 function viewFor(c){
   const base={voice:[...voice],vs:voiceState(),room:ROOM,phase:G.phase,corvi:G.corvi||0,sirena:G.sirena||0,sigla:G.siglaOn?G.siglaId:null,nSus:G.nSus||2,day:G.day,dealId:G.dealId,players:G.players.map(pub),specs:G.specs.map(s=>({id:s.id,name:s.name,online:isOn(s.token),color:s.color||null,photo:s.photo||null})),
@@ -333,6 +335,7 @@ http.createServer(async(req,res)=>{
             G.ann.unshift({t:now(),text:p.alive?p.name+" è tornato in vita.":p.name+" è stato eliminato."});break;
           case "clearann":G.ann=[];break;
           case "sat":if(!p)throw "?";p.sat=!!b.sat;break;
+          case "vmic":{if(b.on)micOff.delete("gm");else micOff.add("gm");break}
           case "vmute":{if(!p)throw "?";G.vmute=G.vmute||{};if(b.on)G.vmute[p.id]={why:String(b.why||"").slice(0,120),t:now()};else delete G.vmute[p.id];break}
           case "vmuteall":{G.vmute=G.vmute||{};if(b.on){for(const q of G.players)if(q.alive)G.vmute[q.id]={why:String(b.why||"Silenzio del GM").slice(0,120),t:now()}}else G.vmute={};break}
           case "extra":if(!p)throw "?";p.extra=String(b.text||"").slice(0,200);break;

@@ -13,7 +13,7 @@ try{token=localStorage.getItem("lupus-token")}catch(e){}
 const post=(u,b)=>fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}).then(r=>r.json());
 function connect(){if(es)es.close();es=new EventSource("/api/stream?token="+encodeURIComponent(token));
   es.addEventListener("rtc",e=>Voice.signal(JSON.parse(e.data)));
-  es.onmessage=e=>{V=JSON.parse(e.data);if(V.me)Voice.update(V.voice,canSpeak());if(V.me===null){token=null;try{localStorage.removeItem("lupus-token")}catch(x){}es.close();V=null}
+  es.onmessage=e=>{V=JSON.parse(e.data);if(V.me){const tn=!!(V.vote&&V.vote.open&&V.vote.stage===2&&V.vote.can);if(tn&&!wasTurn&&Voice.on&&!Voice.micOn){Voice.setMic(true);post("/api/rtc",{token,mic:1})}wasTurn=tn;Voice.update(V.voice,canSpeak())}if(V.me===null){token=null;try{localStorage.removeItem("lupus-token")}catch(x){}es.close();V=null}
     if(V&&V.me&&!V.me.spec&&V.me.roleId&&V.dealId&&seenDeal!==V.dealId&&sheet!=="reveal"){const k="lupus-deal";let s=null;try{s=localStorage.getItem(k)}catch(x){}
       if(s!==String(V.dealId)){sheet="reveal";try{localStorage.setItem(k,String(V.dealId))}catch(x){}}seenDeal=V.dealId}
     if(V&&V.corvi!=null){if(lastCorvi!==null&&V.corvi>lastCorvi){crow();if(V.me&&!V.me.spec&&V.vote&&V.vote.can)sheet="vote"}lastCorvi=V.corvi}
@@ -67,7 +67,8 @@ function micInfo(p){const v=V.vs&&V.vs[p.id];if(!v)return `<div class="mic-i"><b
   return `<div class="mic-i ${v.m===2?"gmm2":""}"><b>🎙 ${t}</b>${v.m===2?`<div><b>Quando:</b> alle ${esc(v.t||"")}</div><div><b>Perché:</b> ${esc(v.w||"nessun motivo indicato")}</div><div><b>Da chi:</b> ${esc(v.by||"Game Master")}</div>`:v.m===3?`<div><b>Perché:</b> ${esc(v.w||"")}</div>`:""}</div>`}
 function ph(){return V.phase==="night"?`Notte ${V.day+1}`:V.phase==="day"?`Giorno ${V.day+1}`:V.phase==="corvi"?`Giorno ${V.day+1} · I corvi`:V.phase==="arringa"?`Giorno ${V.day+1} · Arringhe`:V.phase==="vote"?`Giorno ${V.day+1} · Voto`:"Sala d'attesa"}
 function card(id,cls){return `<img class="cardimg ${cls||""}" src="carte/${id}.jpg" alt="${esc(BY[id].name)}">`}
-const canSpeak=()=>!!(V&&V.me&&!V.me.spec&&V.me.alive&&["lobby","day","arringa"].includes(V.phase)&&!(V.vs&&V.vs[V.me.id]&&V.vs[V.me.id].m===2));
+const canSpeak=()=>{if(!(V&&V.me&&!V.me.spec))return false;if(V.vs&&V.vs[V.me.id]&&V.vs[V.me.id].m===2)return false;const vt=V.vote;if(vt&&vt.open&&vt.stage===2)return !!vt.can;return !!(V.me.alive&&["lobby","day","arringa"].includes(V.phase))};
+let wasTurn=false;
 const SVG={spk:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg>',spkx:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l4 6M21 9l-4 6"/></svg>',mic:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>',micx:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M4 4l16 16"/></svg>'};
 function vctl(me,spec){
   const on=Voice.on,live=on&&Voice.allowed&&Voice.micOn,muted=on&&Voice.allowed&&!Voice.micOn,closed=on&&!Voice.allowed;
@@ -114,7 +115,7 @@ function render(){
   if(scr==="list"){h+=`<div class="clist"><h2>Chat</h2>${resv.map(c=>{const l=c.msgs[c.msgs.length-1],u=unr(c),ic=c.id==="gm"?"♛":c.id==="wolves"?"🐺":c.id==="sat"?"🔥":"💬";return `<button class="crow" data-t="${c.id}"><span class="cic ${c.id}">${ic}</span><span class="cmid"><b>${esc(c.label)}</b>${c.tag?`<em>${esc(c.tag)}</em>`:""}<small>${l?esc(l.from+": "+l.text):"Nessun messaggio"}</small></span><span class="cr"><i>${l&&l.t?esc(l.t):""}</i>${u?`<u>${u}</u>`:""}</span></button>`}).join("")}</div>`}
   else if(scr==="thread"){seen[chan]=ch.msgs.length;h+=`<div class="thbar"><button id="back" aria-label="Indietro">‹</button><b>${esc(ch.label)}</b><small>${esc(ch.tag||"")}</small></div><div class="msgs" id="msgs">${ch.msgs.length?ch.msgs.map(mlist).join(""):`<div class="empty">Nessun messaggio.</div>`}</div>`}
   else{seen[chan]=ch.msgs.length;
-    h+=`<div class="gmseat" data-p="gm"><span class="gmf"><span class="gmav">♛</span><img src="img/cornice.png" alt=""></span><small>Game Master</small></div>`;
+    h+=`<div class="gmseat" data-p="gm"><span class="gmf"><span class="gmav">♛</span><img src="img/cornice.png" alt=""></span><small>Game Master${(V.voice||[]).includes("gm")?" · in stanza":" · non ancora in stanza"}</small>${(V.voice||[]).includes("gm")?mbadge({id:"gm"}).replace("mb2","mb2 gmb"):""}</div>`;
     h+=`<div class="grid">${alive.map((p,i)=>seat(p,i,me)).join("")}</div>`;
     h+=`<div class="ghosts ${V.vote&&V.vote.open?"lit":""}"><div class="gl"><img src="img/fantasma.png" alt="Fantasmi">${dead.length}</div><div class="gr">${dead.map(ghost).join("")}</div></div>`;
     if(V.ann.length)h+=`<div class="annbar">📣 ${esc(V.ann[0].text)}</div>`;

@@ -89,7 +89,7 @@ function viewGioco(){let h="";const live=V.rows.filter(r=>r.alive),ph=V.phase;
   else{const pr=V.reqs.filter(r=>r.day===V.day&&r.status==="pending");
     h+=votoBox();
     if(pr.length)h+=`<div class="box" style="border-color:#f5c24b"><h2>☀️ Richieste del giorno</h2>${nightRows()}</div>`}
-  h+=`<div class="box"><h2>Scorciatoie</h2><div class="row"><button class="pri" id="gv">${Voice.on?(Voice.micOn?"🎤 In voce · Muta":"🔇 Mic spento · Parla"):"🎤 Entra in voce"}</button>${Voice.on?`<button id="gx">Esci dalla voce</button>`:""}<button data-act="corvi" class="${ph==="corvi"?"pri":""}">🐦 Corvi</button><button data-phase="day" data-siren="1">🚨 Sirena</button><button data-act="siglaoff">⏹ Ferma sigla</button><label class="sub">In arringa <input id="nsus" type="number" min="1" max="5" value="${V.nSus||2}" style="width:56px"></label><button data-act="board" class="${V.board?"":"pri"}">📌 ${V.board?"Ripubblica":"Pubblica"} ruoli in bacheca</button></div></div>`;
+  h+=`<div class="box"><h2>Scorciatoie</h2><div class="row"><button class="pri" id="gv">${Voice.on?(Voice.micOn?"🎤 In voce · Muta":"🔇 Mic spento · Parla"):"🎤 Entra in stanza (voce)"}</button>${Voice.on?`<button id="gx">Esci dalla voce</button>`:""}<button data-act="corvi" class="${ph==="corvi"?"pri":""}">🐦 Corvi</button><button data-phase="day" data-siren="1">🚨 Sirena</button><button data-act="siglaoff">⏹ Ferma sigla</button><label class="sub">In arringa <input id="nsus" type="number" min="1" max="5" value="${V.nSus||2}" style="width:56px"></label><button data-act="board" class="${V.board?"":"pri"}">📌 ${V.board?"Ripubblica":"Pubblica"} ruoli in bacheca</button></div></div>`;
   h+=`<div class="box"><h2>Giocatori · vivi ${live.length}/${V.rows.length}</h2><div class="pgrid">${V.rows.map(r=>{const R=r.roleId&&BY[r.roleId];return `<button class="pt2 ${r.alive?"":"dead"}" data-tab="gioc" title="${esc(r.name)}"><span class="pav" style="${r.photo?"background:url("+r.photo+") center/cover":""}">${r.photo?"":esc((r.name||"?")[0].toUpperCase())}${r.alive?"":'<b class="px">✕</b>'}</span><span class="pn">${esc(r.name)}</span><span class="pr">${R?esc(R.name):"—"}</span></button>`}).join("")}</div></div>`;
   return h}
 function viewGiocatori(){let h="";
@@ -158,7 +158,7 @@ function wire(){
   document.querySelectorAll("[data-reveal]").forEach(b=>b.onclick=()=>api("reveal",{pid:b.dataset.reveal}));
   document.querySelectorAll("[data-kick]").forEach(b=>b.onclick=()=>{if(confirm("Rimuovere il giocatore?"))api("kick",{pid:b.dataset.kick})});
   document.querySelectorAll(".ex").forEach(i=>i.onchange=()=>api("extra",{pid:i.dataset.id,text:i.value}));
-  {const gx=$("#gx");if(gx)gx.onclick=()=>Voice.leave();const gv=$("#gv");if(gv)gv.onclick=async()=>{if(Voice.on){Voice.toggleMic();return}Voice.init("gm",{pin});if(!(await Voice.join())){alert(Voice.err);return}Voice.update(V.voice,true);await Voice.connectExisting();render()}}
+  {const gx=$("#gx");if(gx)gx.onclick=()=>Voice.leave();const gv=$("#gv");if(gv)gv.onclick=async()=>{if(Voice.on){Voice.toggleMic();api("vmic",{on:Voice.micOn});return}Voice.init("gm",{pin});if(!(await Voice.join())){alert(Voice.err);return}Voice.update(V.voice,true);await Voice.connectExisting();render()}}
   document.querySelectorAll("[data-act]").forEach(b=>b.onclick=()=>{const k=b.dataset.act;
     if(k==="announce"){api("announce",{text:$("#an").value}).then(r=>{if(!r.error)$("#an")&&($("#an").value="")});return}
     if((k==="reset"||k==="wipe")&&!confirm(k==="reset"?"Azzerare la partita? I giocatori restano.":"Cancellare partita e giocatori?"))return;

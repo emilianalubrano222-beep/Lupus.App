@@ -63,3 +63,6 @@ footer input{background:rgba(232,214,170,.14);border:1px solid #8a6a2a;color:#f6
 .mb2.off{background:#666}.mb2.gm{background:#b02020}
 .mic-i{margin-top:12px;border:1px solid #8a6a2a;background:rgba(20,12,10,.6);border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.5;color:#e8d9b4}
 .mic-i.gmm2{border-color:#6a2a20;background:#2a0f0c}
+
+.gmseat{position:relative}.gmseat .gmb{right:calc(50% - 46px);bottom:26px}
+.gmseat small{font-size:11px}

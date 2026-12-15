@@ -35,7 +35,7 @@ const Voice=(()=>{
   }
   return{
     get on(){return on},get err(){return err},get micOn(){return micOn},get allowed(){return allowed},get deaf(){return deaf},get count(){return Object.keys(peers).length+1},onUi:null,onTalk:null,
-    toggleMic(){micOn=!micOn;apply();ui()},
+    toggleMic(){micOn=!micOn;apply();ui()},setMic(v){micOn=!!v;apply();ui()},
     toggleDeaf(){deaf=!deaf;for(const id of Object.keys(peers))if(peers[id].audio)peers[id].audio.muted=deaf;ui()},
     init(id,a){myId=id;auth=a;iceP=fetch("/api/ice").then(r=>r.json()).then(l=>{if(Array.isArray(l)&&l.length){ICE.iceServers=ICE.iceServers.concat(l);hasTurn=true}}).catch(()=>{})},get turn(){return hasTurn},
     signal:onSignal,
