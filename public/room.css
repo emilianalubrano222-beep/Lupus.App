@@ -100,13 +100,13 @@ body.nightvid #bgv{display:block}
 /* Bacheca, bollina e uscita dalla stanza */
 header .bk{width:40px;height:40px;border-radius:50%;font-size:26px;line-height:1;padding:0 0 3px;margin-right:6px;color:#f3c26a;flex:none}
 .home{position:relative;height:100%;background:#07040b}.home .st{height:calc(100lvh - 68px - env(safe-area-inset-bottom))}
-.bub{position:fixed;right:14px;top:calc(14px + env(safe-area-inset-top));z-index:60;display:flex;align-items:center;gap:8px;padding:5px 14px 5px 5px;border-radius:30px;border:2px solid #c9a24a;background:#140d0a;color:#f6ecd0;font-family:Cardo,Georgia,serif;box-shadow:0 6px 20px #000c,0 0 0 4px rgba(47,192,106,.25)}
+.rbub{position:fixed;right:14px;top:calc(14px + env(safe-area-inset-top));z-index:60;display:flex;align-items:center;gap:8px;padding:5px 14px 5px 5px;border-radius:30px;border:2px solid #c9a24a;background:#140d0a;color:#f6ecd0;font-family:Cardo,Georgia,serif;box-shadow:0 6px 20px #000c,0 0 0 4px rgba(47,192,106,.25)}
 .bubav{width:42px;height:42px;border-radius:50%;border:2px solid #2fc06a;background:radial-gradient(#3a2a10,#0c0709);display:flex;align-items:center;justify-content:center;color:#f3c26a;font-family:Cinzel,serif;font-size:18px}
 .bubt{display:flex;flex-direction:column;align-items:flex-start;line-height:1.15}.bubt b{font-size:14px}.bubt small{font-size:12px;color:#8ff0b0}
 .nbav{width:24px;height:24px;border-radius:50%;border:2px solid #c9a24a;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:11px;color:#fff;box-sizing:border-box}
 .home~.bnav{position:fixed;left:0;right:0;bottom:0;z-index:40}
 .lvm{align-items:flex-end!important;padding:0!important;background:rgba(5,3,6,.7)!important}.lvp{width:100%;max-width:460px;border-radius:22px 22px 0 0!important;display:flex;flex-direction:column;gap:10px;text-align:center;background:#140d0a!important;border:0!important;border-top:2px solid #c9a24a!important;padding:18px 16px calc(22px + env(safe-area-inset-bottom))!important;font-family:Cardo,Georgia,serif;color:#e8d9b4}.lvp h3{font-family:Cinzel,serif;color:#f6ecd0;margin:0 0 4px;font-size:18px}.lvp button{height:52px;font-size:16px;border-radius:14px;font-family:Cardo,Georgia,serif}.lvp .pri{background:linear-gradient(#f3d27a,#c9a24a);color:#1a0d05;border:2px solid #8a5a10;font-weight:700}.lvp .dng{background:#2a0f0f;color:#ff9a90;border:1px solid #7a2a2a}.lvp .lnk{background:none;border:0;color:#b9a982;text-decoration:none;height:44px}
-@media(min-width:700px){.home~.bnav{left:50%;right:auto;width:480px;transform:translateX(-50%)}.bub{right:calc(50% - 226px)}}
+@media(min-width:700px){.home~.bnav{left:50%;right:auto;width:480px;transform:translateX(-50%)}.rbub{right:calc(50% - 226px)}}
 /* Stanza del giocatore da computer: villaggio largo a sinistra, chat in colonna a destra */
 @media(min-width:1000px){
  #app{max-width:none}
@@ -145,4 +145,24 @@ header .bk{width:40px;height:40px;border-radius:50%;font-size:26px;line-height:1
 .gg.on{border:2px solid #f3c26a;background:#2a1c10}.gg small{font-size:14px}.gg b{font-size:13px;color:#f3c26a}
 .gq{display:flex;align-items:center;justify-content:space-between;color:#f3c26a}.qq{display:flex;gap:2px;padding:3px;border-radius:20px;border:1px solid #8a6a2a;background:#0a0608}.qq button{height:34px!important;min-width:38px;border-radius:17px;border:0;background:transparent;color:#e8d9b4;font-size:15px}.qq button.on{background:#f6ecd0;color:#1a0d05}
 .gfp .pri:disabled{opacity:.5}
-.ppg~.bub{top:auto;bottom:calc(84px + env(safe-area-inset-bottom))}
+.ppg~.rbub{top:auto;bottom:calc(84px + env(safe-area-inset-bottom))}
+
+/* ===== Messaggi privati (stile delle carte: pergamena, oro, Cinzel/Cardo) ===== */
+.dmh{margin:18px 4px 10px!important}
+.dmq{width:100%;box-sizing:border-box;height:42px;margin:0 0 10px;border-radius:21px;border:1px solid #8a6a2a;background:rgba(232,214,170,.1);color:#f6ecd0;padding:0 14px;font-family:Cardo,Georgia,serif;font-size:15px}
+.dmhint{margin:4px 6px 12px;color:#b9a982;font-size:14px;line-height:1.4}
+.dmrow{display:flex;align-items:center;gap:12px;text-align:left}
+.dmav{flex:none;border-radius:50%;border:2px solid #c9a24a;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:16px;text-shadow:0 1px 3px #000}
+.dmlv{font-style:normal;font-size:11px;color:#c9a24a;font-weight:400;margin-left:4px}
+.dmbar{display:flex;align-items:center;gap:10px}
+.dmwho{flex:1;display:flex;flex-direction:column;min-width:0}.dmwho b{color:#f6ecd0;font-size:17px}.dmwho small{font-size:12px;color:#b9a982}.dmwho small.on{color:#8ff0b0}
+.dmbar .lnk{background:none;border:0;color:#f3c26a;text-decoration:underline;font-family:Cardo,serif;font-size:14px}
+.dmmsgs{display:flex;flex-direction:column;gap:10px;padding:14px!important}
+.dmm{align-self:flex-start;max-width:78%;display:flex;flex-direction:column;gap:2px}
+.dmm .bub{background:#e8d6aa;color:#2a1a0c;border:1px solid #c9a24a;border-radius:3px 12px 12px 12px;padding:8px 12px;font-size:15px;line-height:1.4;word-break:break-word}
+.dmm.me{align-self:flex-end;align-items:flex-end}.dmm.me .bub{background:#f3d98a;border-radius:12px 3px 12px 12px}
+.dmm small{font-size:11px;color:#b9a982}
+.dmgift{align-self:center;display:flex;align-items:center;gap:10px;padding:8px 14px;border-radius:14px;border:1px solid #c9a24a;background:#2a1c10;font-size:14px;color:#e8d9b4}.dmgift b{color:#f3c26a}
+.dmft .dmg{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid #8a6a2a;background:#2a1d14;display:flex;align-items:center;justify-content:center;padding:0}
+.ppact{display:flex;gap:8px}.ppact button:not(.pri){padding:10px 18px;border-radius:12px;border:1px solid #c9a24a;background:#2a1d14;color:#f3c26a;font-family:Cinzel,serif;letter-spacing:1px}
+@media(min-width:1000px){.room.solid .clist,.room.solid .thbar,.room.solid #msgs{max-width:760px;margin-left:auto!important;margin-right:auto!important;box-sizing:border-box}.room.solid .dmft{max-width:760px;margin:0 auto}}

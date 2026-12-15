@@ -53,7 +53,8 @@ function gSet(){const v=gBgv();if(gTrans)return;if(gLastN){v.loop=true;v.poster=
 function gEnd(){if(!gTrans)return;gTrans=false;clearTimeout(gTm);const v=gBgv();v.onended=null;v.onerror=null;gSet()}
 function gStart(toN){const v=gBgv();gTrans=true;v.style.display="";v.loop=false;v.onended=gEnd;v.onerror=gEnd;v.poster=toN?"img/giorno.jpg":"img/notte.jpg";v.src=toN?"img/giorno-notte.mp4":"img/notte-giorno.mp4";const p=v.play();if(p&&p.catch)p.catch(gEnd);clearTimeout(gTm);gTm=setTimeout(gEnd,8000)}
 function gPhase(){if(!V)return;const n=V.phase==="night";if(V.phase==="lobby"){gLastN=false;return gSet()}if(gLastN===null){gLastN=n;return gSet()}if(n!==gLastN){gLastN=n;gStart(n)}}
-function render(){const v=gvid;if(v&&v.parentNode)v.remove();render0();const gr=document.querySelector(".gmr2");if(v&&gr){gr.prepend(v);if((gTrans||gLastN)&&v.paused){const p=v.play();if(p&&p.catch)p.catch(()=>{})}}
+function render(){if(document.activeElement&&document.activeElement.id==="gdmt")window._gdmFocus=true;const v=gvid;if(v&&v.parentNode)v.remove();render0();const gr=document.querySelector(".gmr2");if(v&&gr){gr.prepend(v);if((gTrans||gLastN)&&v.paused){const p=v.play();if(p&&p.catch)p.catch(()=>{})}}
+  wireGDM();
   const tb=document.querySelector(".tabbar");document.documentElement.style.setProperty("--tbh",(tb?tb.offsetHeight:64)+"px")}
 function render0(){
   const a=$("#app");
@@ -196,10 +197,40 @@ function viewRich(){
 function viewChat(){
   const th=V.rows.map(r=>({id:"p:"+r.id,label:"GM ↔ "+r.name,msgs:V.gmThreads[r.id]||[]}));
   const chs=[...V.chans.map(c=>({id:c.id,label:c.label,msgs:c.msgs,w:c.id==="pub"||c.id==="off"})),...th.map(x=>({...x,w:true}))];
-  const cur=chs.find(c=>c.id===chatSel)||chs[0];chatSel=cur.id;
-  return `<div class="box"><div class="row" style="flex-wrap:wrap">${chs.map(c=>`<button class="${c.id===cur.id?"pri":""}" data-cs="${c.id}">${esc(c.label)}${c.msgs.length?" · "+c.msgs.length:""}</button>`).join("")}</div>
-   <div style="margin-top:10px;max-height:46vh;overflow:auto">${cur.msgs.map(m=>`<div class="sub" style="margin:4px 0"><b>${esc(m.from)}:</b> ${esc(m.text)}</div>`).join("")||'<p class="sub">Nessun messaggio.</p>'}</div>
-   ${cur.w?`<div class="row" style="margin-top:8px"><input id="gtx" placeholder="Scrivi come GM…" style="flex:1"><button class="pri" id="gsd">Invia</button></div>`:'<p class="sub">Sola lettura.</p>'}</div>`}
+  const isDM=chatSel==="dm"||String(chatSel).startsWith("dm:");
+  const cur=isDM?null:(chs.find(c=>c.id===chatSel)||chs[0]);if(cur)chatSel=cur.id;
+  const un=gdmList.reduce((n,c)=>n+(c.unread||0),0);
+  let h=`<div class="gchips">${chs.map(c=>`<button class="gchip ${cur&&c.id===cur.id?"on":""}" data-cs="${c.id}">${esc(c.label)}${c.msgs.length?` <i>${c.msgs.length}</i>`:""}</button>`).join("")}<button class="gchip dmc ${isDM?"on":""}" data-cs="dm">✉ Messaggi${un?` <u>${un}</u>`:""}</button></div>`;
+  if(chatSel==="dm")return h+gdmListHTML();
+  if(isDM)return h+gdmThreadHTML(chatSel.slice(3));
+  const pl=V.players||V.rows||[];const bg=n=>{const p=pl.find(x=>x.name===n);return p?(p.photo?`url(${p.photo}) center/cover`:(p.color||"#7a4fd0")):"#666"};
+  const mm=m=>m.sys?`<div class="gsysm">${esc(m.text)}</div>`:`<div class="gmsg ${m.gm?"gmm":""}"><span class="ma" style="background:${m.gm?"#251a4a;color:#f3c26a":bg(m.from)}">${m.gm?"♛":esc(((m.from||"?").trim()[0]||"?").toUpperCase())}</span><span class="mb"><span class="mn">${esc(m.from)}${m.t?` · ${esc(m.t)}`:""}</span><span class="bub">${esc(m.text)}</span></span></div>`;
+  return h+`<div class="gchat ${V.phase==="night"?"night":""}"><div class="gchin"><div class="gchl">${esc(cur.label.toUpperCase())}</div><div class="gmsgs gcmsgs" id="gcm">${cur.msgs.map(mm).join("")||'<p class="sub" style="text-align:center">Nessun messaggio.</p>'}</div>
+   ${cur.w?`<div class="gft"><input id="gtx" placeholder="Scrivi in ${esc(cur.label)} come GM…"><button class="send" id="gsd" aria-label="Invia">➤</button></div>`:'<div class="gft gro">Sola lettura: il GM legge, non scrive qui.</div>'}</div></div>`}
+// ===== Messaggi privati del GM (con il suo profilo personale) =====
+let gdmList=[],gdmData=null,gdmQ="",gdmRes=null,gdmBusy=false;
+const gpost=(u,b)=>fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}).then(r=>r.json());
+const gdmAv=(c,z)=>`<span class="dmav" style="width:${z}px;height:${z}px;background:${c.photo?`url(${c.photo}) center/cover`:(c.color||"#7a4fd0")}">${c.photo?"":esc(((c.name||"?")[0]).toUpperCase())}</span>`;
+const gdmTime=t=>{const d=new Date(t),n=new Date();return d.toDateString()===n.toDateString()?String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"):d.getDate()+"/"+(d.getMonth()+1)};
+function gLoadDM(){if(!gatok||gdmBusy)return;gdmBusy=true;const done=()=>{gdmBusy=false};const typing=()=>["gdmt","gdmq","gtx"].includes(document.activeElement&&document.activeElement.id);
+  const w=String(chatSel).startsWith("dm:")&&tab==="chat"?chatSel.slice(3):null;
+  if(w)gpost("/api/dm/thread",{atok:gatok,with:w}).then(r=>{done();if(r.error)return;const ch=!gdmData||JSON.stringify(gdmData.msgs)!==JSON.stringify(r.msgs);gdmData=r;const c=gdmList.find(x=>x.name.toLowerCase()===w.toLowerCase());if(c)c.unread=0;if(ch&&!typing())render()}).catch(done);
+  else gpost("/api/dm/list",{atok:gatok}).then(r=>{done();if(r.error)return;const ch=JSON.stringify(r.list)!==JSON.stringify(gdmList);gdmList=r.list||[];if(ch&&!typing())render()}).catch(done)}
+setInterval(gLoadDM,5000);setTimeout(gLoadDM,1500);
+function gdmListHTML(){if(!gatok)return `<div class="box"><p class="sub">Per scrivere ai giocatori entra nel pannello con il tuo nome e il tuo PIN personale.</p></div>`;
+  const rows=(gdmRes||gdmList).map(c=>`<button class="crow2" data-gdm="${esc(c.name)}">${gdmAv(c,44)}<span class="cm"><b>${esc(c.name)} <i>Liv. ${c.lvl}</i></b><small>${c.last?esc(c.last):"Scrivi un messaggio"}</small></span><span class="cr"><i>${c.at?gdmTime(c.at):""}</i>${c.unread?`<u>${c.unread}</u>`:""}</span></button>`).join("");
+  return `<div class="box"><h2>Messaggi</h2><input id="gdmq" placeholder="Cerca un giocatore…" value="${esc(gdmQ)}" autocomplete="off" style="width:100%;margin-bottom:10px">${rows||`<p class="sub">${gdmRes?"Nessun giocatore trovato.":"Ancora nessun messaggio. Cerca un giocatore per scrivergli."}</p>`}</div>`}
+function gdmThreadHTML(w){const o=(gdmData&&gdmData.other&&gdmData.other.name.toLowerCase()===w.toLowerCase()&&gdmData.other)||{name:w,color:"#7a4fd0",lvl:1};const ms=gdmData&&o===gdmData.other?gdmData.msgs:null;
+  const body=!ms?'<p class="sub" style="text-align:center">Carico…</p>':ms.length?ms.map(m=>m.g&&GIFTS[m.g]?`<div class="gsysm">🎁 ${m.mine?"Hai regalato":esc(o.name)+" ti ha regalato"} ${m.q>1?m.q+" × ":""}${GIFTS[m.g].n}</div>`:`<div class="dmm ${m.mine?"me":""}"><span class="bub">${esc(m.t)}</span><small>${gdmTime(m.at)}</small></div>`).join(""):`<p class="sub" style="text-align:center">Scrivi il primo messaggio a ${esc(o.name)}.</p>`;
+  return `<div class="gchat"><div class="gchin"><div class="gdmbar"><button id="gdmback" aria-label="Torna ai messaggi">‹</button>${gdmAv(o,40)}<span class="dmwho"><b>${esc(o.name)}</b><small class="${gdmData&&gdmData.online?"on":""}">${gdmData&&gdmData.online?"online · ":""}livello ${o.lvl||1}</small></span><button data-gift="${esc(o.name)}">Regala</button></div>
+   <div class="gmsgs gcmsgs dmmsgs" id="gcm">${body}</div><div class="gft"><input id="gdmt" placeholder="Scrivi a ${esc(o.name)}…" maxlength="500" autocomplete="off"><button class="send" id="gdms" aria-label="Invia">➤</button></div></div></div>`}
+function wireGDM(){document.querySelectorAll("[data-gdm]").forEach(b=>b.onclick=()=>{chatSel="dm:"+b.dataset.gdm;gdmData=null;render();gLoadDM()});
+  const bk=$("#gdmback");if(bk)bk.onclick=()=>{chatSel="dm";gdmData=null;render();gLoadDM()};
+  const q=$("#gdmq");if(q)q.oninput=()=>{gdmQ=q.value;clearTimeout(q._t);q._t=setTimeout(()=>{if(!gdmQ.trim()){gdmRes=null;render();const e=$("#gdmq");if(e)e.focus();return}gpost("/api/dm/search",{atok:gatok,q:gdmQ}).then(r=>{gdmRes=r.list||[];render();const e=$("#gdmq");if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}})},300)};
+  const t=$("#gdmt");if(t){const w=chatSel.slice(3);t.value=window._gdmDraft||"";t.oninput=()=>window._gdmDraft=t.value;if(window._gdmFocus){t.focus();window._gdmFocus=false}
+    const go=()=>{const x=t.value.trim();if(!x)return;window._gdmDraft="";t.value="";gpost("/api/dm/send",{atok:gatok,to:w,text:x}).then(r=>{if(r.error)return alert(r.error);gdmData=r;window._gdmFocus=true;render()})};
+    t.onkeydown=e=>{if(e.key==="Enter")go()};const sb=$("#gdms");if(sb)sb.onclick=go}
+  const m=$("#gcm");if(m)m.scrollTop=m.scrollHeight}
 function crowSynth(){try{const AC=window.__AC=window.__AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume();const t0=AC.currentTime+.05,g=AC.createGain();g.gain.value=.5;g.connect(AC.destination);
   [[0,.34,720],[.5,.3,690],[.95,.4,650],[1.6,.3,700],[2.05,.42,620],[2.8,.32,680],[3.25,.45,600]].forEach(([d,len,f])=>{const o=AC.createOscillator(),o2=AC.createOscillator(),bp=AC.createBiquadFilter(),e=AC.createGain();o.type="sawtooth";o2.type="square";bp.type="bandpass";bp.frequency.value=1100;bp.Q.value=2.2;const a=t0+d;[o,o2].forEach((x,i)=>{x.frequency.setValueAtTime(f*(i?.5:1)*1.25,a);x.frequency.exponentialRampToValueAtTime(f*(i?.5:1)*.7,a+len)});e.gain.setValueAtTime(0,a);e.gain.linearRampToValueAtTime(.9,a+.04);e.gain.exponentialRampToValueAtTime(.001,a+len);o.connect(bp);o2.connect(bp);bp.connect(e);e.connect(g);o.start(a);o2.start(a);o.stop(a+len+.05);o2.stop(a+len+.05)})}catch(e){}}
 function sirenSynth(){try{const AC=window.__AC=window.__AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume();const t0=AC.currentTime+.05,o=AC.createOscillator(),g=AC.createGain();o.type="sawtooth";g.gain.value=.25;o.connect(g);g.connect(AC.destination);for(let i=0;i<3;i++){o.frequency.setValueAtTime(500,t0+i*1.2);o.frequency.linearRampToValueAtTime(950,t0+i*1.2+.6);o.frequency.linearRampToValueAtTime(500,t0+i*1.2+1.2)}g.gain.setValueAtTime(.25,t0+3.5);g.gain.linearRampToValueAtTime(0,t0+3.8);o.start(t0);o.stop(t0+3.8)}catch(e){}}

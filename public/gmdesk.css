@@ -27,3 +27,34 @@
 .gmgift{position:fixed;inset:0;z-index:300;background:rgba(5,3,6,.75);display:flex;align-items:center;justify-content:center;padding:12px}
 .ggb{width:100%;max-width:480px;display:flex;flex-direction:column;gap:10px}.ggr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .ggi{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px;border:1px solid transparent;background:transparent}.ggi.on{border:2px solid #f3c26a;background:#2a1c10}.ggi b{color:#f3c26a;font-size:13px}
+
+/* ===== Sfondo che copre tutto lo schermo anche su iPhone (niente nero a metà) ===== */
+html{background:#0a0710}
+body{min-height:100vh;min-height:100dvh;background-attachment:scroll!important}
+
+/* ===== Chat del GM nello stile della stanza ===== */
+.gchips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;-webkit-overflow-scrolling:touch}
+.gchip{flex:none;white-space:nowrap;padding:8px 14px!important;border-radius:20px!important;border:1px solid #8a6a2a!important;background:#2a1d14!important;color:#e8d9b4!important;font-size:14px!important;box-shadow:none!important}
+.gchip.on{background:linear-gradient(#f3d27a,#c9a24a)!important;color:#1a0d05!important;border:2px solid #8a5a10!important;font-weight:700}
+.gchip i{font-style:normal;opacity:.7;font-size:12px}.gchip u{text-decoration:none;display:inline-block;min-width:18px;height:18px;line-height:18px;border-radius:9px;background:#e0451f;color:#fff;font-size:11px;text-align:center;padding:0 4px;margin-left:4px}
+.gchat{border-radius:16px;overflow:hidden;border:1px solid #8a6a2a;background:#14090c url(img/giorno.jpg) center bottom/cover no-repeat;margin-bottom:12px}
+.gchat.night{background:#050c2e url(img/notte.jpg) center bottom/cover no-repeat}
+.gchin{display:flex;flex-direction:column;min-height:calc(100vh - 300px);background:linear-gradient(rgba(6,3,6,.6),rgba(6,3,6,.35) 40%,rgba(6,3,6,.7))}
+.gchl{align-self:center;margin:12px auto 4px;font-size:12px;letter-spacing:1.5px;padding:6px 14px;border-radius:14px;background:#3a1410;color:#f3c26a;border:1px solid #a8321f}
+.gchat.night .gchl{background:#12204a;color:#a9c8ff;border-color:#2f6cc8}
+.gcmsgs{max-height:none!important;flex:1}
+.gsysm{align-self:center;text-align:center;font-size:13px;color:#f3c26a;background:rgba(42,28,16,.9);border:1px solid #c9a24a;border-radius:14px;padding:6px 12px}
+.gft.gro{justify-content:center;color:#b9a982;font-size:13px}
+.crow2{width:100%;display:flex;align-items:center;gap:12px;text-align:left;margin:0 0 10px;padding:12px!important;border:1px solid #c9a24a!important;border-radius:14px!important;background:linear-gradient(rgba(255,255,255,.08),rgba(255,255,255,.03))!important;color:#e8d9b4!important}
+.crow2 .cm{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.crow2 .cm b{color:#f6ecd0;font-size:16px}.crow2 .cm b i{font-style:normal;font-weight:400;font-size:11px;color:#c9a24a}
+.crow2 .cm small{font-size:14px;color:#b9a982;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crow2 .cr{display:flex;flex-direction:column;align-items:flex-end;gap:4px}.crow2 .cr i{font-style:normal;font-size:12px;color:#b9a982}.crow2 .cr u{text-decoration:none;min-width:22px;height:22px;line-height:22px;border-radius:11px;background:#e0451f;color:#fff;font-size:12px;text-align:center;padding:0 6px}
+.dmav{flex:none;border-radius:50%;border:2px solid #c9a24a;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:16px;text-shadow:0 1px 3px #000}
+.gdmbar{display:flex;align-items:center;gap:10px;padding:10px 12px;background:rgba(20,12,10,.92);border-bottom:2px solid #8a6a2a}
+.gdmbar #gdmback{width:36px;height:36px;padding:0!important;border-radius:10px;font-size:20px;color:#f3c26a}
+.dmwho{flex:1;display:flex;flex-direction:column;min-width:0}.dmwho b{color:#f6ecd0;font-size:17px}.dmwho small{font-size:12px;color:#b9a982}.dmwho small.on{color:#8ff0b0}
+.dmmsgs{display:flex;flex-direction:column;gap:10px;padding:14px!important}
+.dmm{align-self:flex-start;max-width:78%;display:flex;flex-direction:column;gap:2px}
+.dmm .bub{background:#e8d6aa;color:#2a1a0c;border:1px solid #c9a24a;border-radius:3px 12px 12px 12px;padding:8px 12px;font-size:15px;line-height:1.4;word-break:break-word}
+.dmm.me{align-self:flex-end;align-items:flex-end}.dmm.me .bub{background:#f3d98a;border-radius:12px 3px 12px 12px}.dmm small{font-size:11px;color:#b9a982}
+@media (min-width:1000px){.gchin{min-height:calc(100vh - 170px)}}
