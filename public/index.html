@@ -13,7 +13,7 @@ try{token=localStorage.getItem("lupus-token")}catch(e){}
 const post=(u,b)=>fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}).then(r=>r.json());
 function connect(){if(es)es.close();es=new EventSource("/api/stream?token="+encodeURIComponent(token));
   es.addEventListener("rtc",e=>Voice.signal(JSON.parse(e.data)));
-  es.onmessage=e=>{V=JSON.parse(e.data);if(V.me){const tn=!!(V.vote&&V.vote.open&&V.vote.stage===2&&V.vote.can);if(tn&&!wasTurn&&Voice.on&&!Voice.micOn){Voice.setMic(true);post("/api/rtc",{token,mic:1})}wasTurn=tn;Voice.update(V.voice,canSpeak())}if(V.me===null){token=null;try{localStorage.removeItem("lupus-token")}catch(x){}es.close();V=null}
+  es.onmessage=e=>{V=JSON.parse(e.data);if(V.me){const tn=!!(V.vote&&V.vote.open&&V.vote.can)||!!(V.phase==="arringa"&&V.arr&&!V.arr.done&&V.arr.cur===V.me.id);if(tn&&!wasTurn&&Voice.on&&!Voice.micOn){Voice.setMic(true);post("/api/rtc",{token,mic:1})}wasTurn=tn;Voice.update(V.voice,canSpeak())}if(V.me===null){token=null;try{localStorage.removeItem("lupus-token")}catch(x){}es.close();V=null}
     if(V&&V.me&&!V.me.spec&&V.me.roleId&&V.dealId&&seenDeal!==V.dealId&&sheet!=="reveal"){const k="lupus-deal";let s=null;try{s=localStorage.getItem(k)}catch(x){}
       if(s!==String(V.dealId)){sheet="reveal";try{localStorage.setItem(k,String(V.dealId))}catch(x){}}seenDeal=V.dealId}
     if(V&&V.corvi!=null){if(lastCorvi!==null&&V.corvi>lastCorvi){crow();if(V.me&&!V.me.spec&&V.vote&&V.vote.can)sheet="vote"}lastCorvi=V.corvi}
@@ -70,6 +70,12 @@ function pwBox(me,sr){const pw=V.me.pw,ph=V.phase,night=ph==="night";
     ${typeof pw.left==="number"?`<p class="dim">Usi rimasti: ${pw.left}</p>`:""}<button class="pri" id="as">Chiedi al GM di approvare</button>`}
 const MICP='<path d="M12 4a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V7a3 3 0 0 0-3-3z" fill="#fff"/>',MICX='<path d="M4 4l16 16" stroke="#fff" stroke-width="2.5"/>';
 function mbadge(p){const v=V.vs&&V.vs[p.id];if(!v)return "";const k=v.m===0?"on":v.m===2?"gm":"off";return `<i class="mb2 ${k}"><svg width="13" height="13" viewBox="0 0 24 24">${MICP}${k==="on"?"":MICX}</svg></i>`}
+const VICON='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px"><path d="M5 12h14l-1.2 8H6.2z"/><path d="M8 12V9.5h8V12"/><path d="M9 2.5h6v5.5H9z" fill="currentColor" fill-opacity=".25"/><path d="M10.6 5.2l1 1 1.9-2"/></svg>';
+function stageBox(){const v=V.vote,ar=V.arr,byId=id=>V.players.find(x=>x.id===id);let ids=[],title="",cur=null;const counts=(v&&v.counts)||{};
+  if(V.phase==="arringa"&&ar){ids=ar.ids;cur=ar.done?null:ar.cur;const cp=byId(cur);title=ar.done?"Sono in arringa":"Arringa · parla "+(cp?cp.name:"")}
+  else if(v&&v.open){ids=v.stage===2&&v.suspects?v.suspects:Object.keys(counts).sort((a,b)=>counts[b]-counts[a]);title=v.stage===2?"In ballottaggio":"Votati finora"}
+  if(!ids.length)return "";
+  return `<div class="stagebox"><div class="stt">${title}</div><div class="strow">${ids.map((id,i)=>{const p=byId(id);if(!p)return "";return `<div class="stc ${cur===id?"on":""}"><span class="av" style="background:${avBg(p,i)}">${avTx(p)}${mbadge(p)}</span><span class="nm">${esc(p.name)}</span><b class="vn">${counts[id]||0}</b></div>`}).join("")}</div></div>`}
 function seat(p,i,me){const mine=me&&p.id===me.id,cls="av"+(mine?" me":"")+(target===p.id?" tgt":"")+(p.online?"":" off");
   return `<button class="seat" data-p="${p.id}"><span class="${cls}" style="background:${avBg(p,i)}">${avTx(p)}${mine&&me.roleId?'<i class="cb"></i>':""}${mbadge(p)}</span><span class="nm">${esc(p.name)}</span></button>`}
 function ghost(p){return `<button class="seat" data-p="${p.id}"><span class="av gh" style="${p.photo?`background:url(${p.photo}) center/cover`:""}">${avTx(p)}<img class="gimg" src="img/fantasma.png" alt=""></span><span class="nm dim">${esc(p.name)}</span></button>`}
@@ -90,7 +96,7 @@ function bgVideo(on){const v=getBgv();
 let warmed=false;function warmBg(){if(warmed)return;warmed=true;try{setTimeout(()=>{fetch("img/notte-giorno.mp4").catch(()=>{});fetch("img/giorno-notte.mp4").catch(()=>{})},4000)}catch(e){}}
 function ph(){return V.phase==="night"?`Notte ${V.day+1}`:V.phase==="day"?`Giorno ${V.day+1}`:V.phase==="corvi"?`Giorno ${V.day+1} · I corvi`:V.phase==="arringa"?`Giorno ${V.day+1} · Arringhe`:V.phase==="vote"?`Giorno ${V.day+1} · Voto`:"Sala d'attesa"}
 function card(id,cls){return `<img class="cardimg ${cls||""}" src="carte/${id}.jpg" alt="${esc(BY[id].name)}">`}
-const canSpeak=()=>{if(!(V&&V.me&&!V.me.spec))return false;if(V.vs&&V.vs[V.me.id]&&V.vs[V.me.id].m===2)return false;const vt=V.vote;if(vt&&vt.open&&vt.stage===2)return !!vt.can;return !!(V.me.alive&&["lobby","day","arringa"].includes(V.phase))};
+const canSpeak=()=>{if(!(V&&V.me&&!V.me.spec))return false;if(V.vs&&V.vs[V.me.id]&&V.vs[V.me.id].m===2)return false;const vt=V.vote;if(vt&&vt.open)return !!vt.can;if(V.phase==="arringa"&&V.arr&&!V.arr.done)return V.arr.cur===V.me.id;return !!(V.me.alive&&["lobby","day","arringa"].includes(V.phase))};
 let wasTurn=false;
 const SVG={spk:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg>',spkx:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l4 6M21 9l-4 6"/></svg>',mic:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>',micx:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M4 4l16 16"/></svg>'};
 function vctl(me,spec){
@@ -128,7 +134,8 @@ function render(){
   const vid=(night&&scr==="room")||(trans&&scr==="room");let h=`<div class="room ${night?"night":""} ${scr!=="room"?"solid":""} ${vid?"vid":""}">`;
   if(night)h+=`<div class="stars">${Array.from({length:40},(_,i)=>`<i style="left:${(i*37)%97+1}%;top:${(i*53)%55+1}%;width:${1+(i%3)*.5}px;height:${1+(i%3)*.5}px;opacity:${.25+(i%3)*.12}"></i>`).join("")}</div>`;
   h+=`<header><div class="ttl"><b>Lupus in Tabula</b><small>${ph()}</small></div><button class="eye" id="eye" aria-label="Spettatori">👁 ${V.specs.length}</button><button class="ib" id="menu" aria-label="Menu">⋯</button></header>`;
-  if(V.vote&&V.vote.open&&V.vote.stage===2&&V.vote.turnName)h+=`<div class="silence">🗳 Votazione finale, uno alla volta: ora tocca a ${V.vote.can?"te":esc(V.vote.turnName)}${V.vote.turnDead?" (Fantasma)":""}. ${V.vote.done}/${V.vote.total}</div>`;
+  if(V.vote&&V.vote.open&&V.vote.turnName)h+=`<div class="silence">🗳 ${V.vote.stage===2?"Votazione finale":"Votazione"}, uno alla volta: ora tocca a ${V.vote.can?"te":esc(V.vote.turnName)}${V.vote.turnDead?" (Fantasma)":""}. ${V.vote.done}/${V.vote.total}</div>`;
+  else if(V.phase==="arringa"&&V.arr&&!V.arr.done){const cp=V.players.find(x=>x.id===V.arr.cur);h+=`<div class="silence">🎤 Arringa ${V.arr.turn+1} di ${V.arr.ids.length}: parla ${V.arr.cur===V.me.id?"te":esc(cp?cp.name:"")}</div>`}
   if(V.phase==="corvi")h+=`<div class="silence">🐦 I corvi. Silenzio: nessuno parla, si vota.</div>`;
   const MAIN=["pub","ghost","spec"],main=spec?(V.phase==="lobby"?"pub":"spec"):(!me.alive&&V.phase!=="lobby"?"ghost":"pub"),resv=V.chans.filter(c=>!MAIN.includes(c.id)),unr=c=>Math.max(0,c.msgs.length-(seen[c.id]||0));
   if(scr!=="room"&&!resv.length)scr="room";
@@ -142,11 +149,12 @@ function render(){
     h+=`<div class="gmseat" data-p="gm"><span class="gmf"><span class="gmav" ${V.gmp&&V.gmp.photo?`style="background:url(${V.gmp.photo}) center/cover"`:""}>${V.gmp&&V.gmp.photo?"":"♛"}</span><img src="img/cornice.png" alt=""></span><small>${V.gmp&&V.gmp.name?esc(V.gmp.name)+" · GM":"Game Master"}${(V.voice||[]).includes("gm")?" · in stanza":" · non ancora in stanza"}</small>${(V.voice||[]).includes("gm")?mbadge({id:"gm"}).replace("mb2","mb2 gmb"):""}</div>`;
     h+=`<div class="grid">${alive.map((p,i)=>seat(p,i,me)).join("")}</div>`;
     h+=`<div class="ghosts ${V.vote&&V.vote.open?"lit":""}"><div class="gl"><img src="img/fantasma.png" alt="Fantasmi">${dead.length}</div><div class="gr">${dead.map(ghost).join("")}</div></div>`;
-    if(!spec&&V.vote&&V.vote.open&&V.vote.can)h+=`<button class="votebtn inline" id="vb">🗳 Vota ${V.vote.stage===2?"(finale)":""}</button>`;
+    h+=stageBox();
+    if(!spec&&V.vote&&V.vote.open&&V.vote.can)h+=`<button class="votebtn inline" id="vb">${VICON} Vota ${V.vote.stage===2?"(finale)":""}</button>`;
     if(V.ann.length)h+=`<div class="annbar">📣 ${esc(V.ann[0].text)}</div>`;
     h+=(MAIN.includes(ch.id)&&ch.id==="pub"?`<div class="sysn ${night?"n":"d"}"><i></i>${V.phase==="lobby"?"Sala d'attesa · chat aperta a tutti":night?"È notte · I vivi non possono scrivere":"È giorno · I morti non possono scrivere"}<i></i></div>`:"")+`<div class="clab ${MAIN.includes(ch.id)?"":"res"}">${esc(ch.label.toUpperCase())} · ${esc(ch.tag||"")}</div><div class="msgs" id="msgs">${ch.msgs.length?ch.msgs.map(mlist).join(""):`<div class="empty">${esc(ch.tag)}. Nessun messaggio.</div>`}</div>`}
   if(scr!=="list")h+=`<footer>${vctl(me,spec)}${ch&&ch.w?`<input id="tx" placeholder="Scrivi in ${esc(ch.label)}…" maxlength="400" autocomplete="off"><button class="send" id="snd">➤</button>`:`<div class="closed" aria-label="Chat chiusa">🔒</div>`}${!spec&&me.roleId&&me.alive&&V.phase==="night"?`<button class="bolt" id="pw" aria-label="I miei poteri">⚡</button>`:""}</footer>`;
-  if(scr!=="room"&&!spec&&V.vote&&V.vote.open&&V.vote.can)h+=`<button class="votebtn" id="vb">🗳 Vota ${V.vote.stage===2?"(finale)":""}</button>`;
+  if(scr!=="room"&&!spec&&V.vote&&V.vote.open&&V.vote.can)h+=`<button class="votebtn" id="vb">${VICON} Vota ${V.vote.stage===2?"(finale)":""}</button>`;
   {const tu=resv.reduce((n,c)=>n+unr(c),0);if(resv.length)h+=`<nav class="bnav"><button class="nb ${scr==="room"?"on":""}" id="nrm">🏘️<span>Villaggio</span></button><button class="nb ${scr!=="room"?"on":""}" id="nch">💬${tu?`<u>${tu}</u>`:""}<span>Chat</span></button></nav>`}
   h+=`</div>`;
   h+=overlay(me);
@@ -169,6 +177,7 @@ function overlay(me){
     ${pwBox(me,sr)}
     ${mine?`<div class="req ${mine.status}">La tua richiesta: ${esc(mine.targetName)}${mine.target2name?" e "+esc(mine.target2name):""} — <b>${mine.status==="pending"?"in attesa del GM":mine.status==="approved"?"approvata":"rifiutata"}</b>${mine.answer?`<br>GM: ${esc(mine.answer)}`:""}</div>`:""}
     <div class="err" id="er">${esc(msg)}</div></div></div>`}
+  if(sheet&&sheet.conf){const pp=V.players.find(x=>x.id===sheet.conf);if(pp)return `<div class="modal"><div class="pop"><h3>Voti ${esc(pp.name)}?</h3><p class="dim">Il voto non si cambia.</p><button class="pri" id="cfok">${VICON} Conferma il voto</button><button id="cfno">Annulla</button></div></div>`}
   if(sheet==="vote"&&V.vote){const v=V.vote,list=(v.suspects?V.players.filter(p=>v.suspects.includes(p.id)):V.players.filter(p=>p.alive));
     return `<div class="modal"><div class="pop"><h3>Chi viene eliminato?</h3><p class="dim">${v.stage===2?"Votazione finale tra chi è in arringa. Votano prima i Fantasmi, uno alla volta. Il voto non si cambia. Parità: nessuno viene eliminato.":"Votazione. Puoi cambiare voto finché è aperta."}</p>${list.map(p=>`<button class="cand ${v.mine===p.id?"sel":""}" data-v="${p.id}"><span class="av sm" style="background:#7a4fd0">${esc(ini(p.name))}</span>${esc(p.name)}<i>${v.mine===p.id?"✓":""}</i></button>`).join("")}<p class="dim">Hanno votato ${v.voted} su ${v.total}.</p><button id="vc">Chiudi</button></div></div>`}
   return "";
@@ -176,14 +185,14 @@ function overlay(me){
 function bind(me){
   document.querySelectorAll(".crow").forEach(b=>b.onclick=()=>{chan=b.dataset.t;scr="thread";render()});
   {const g=(i,f)=>{const e=$(i);if(e)e.onclick=f};g("#back",()=>{scr="list";render()});g("#nrm",()=>{scr="room";render()});g("#nch",()=>{scr="list";render()})}
-  document.querySelectorAll(".seat").forEach(b=>b.onclick=()=>{const id=b.dataset.p;if(me&&id===me.id&&me.roleId&&!me.spec)sheet="mycard";else sheet={p:id};render()});
+  document.querySelectorAll(".seat").forEach(b=>b.onclick=()=>{const id=b.dataset.p;const vt=V.vote;if(vt&&vt.open&&vt.can&&!me.spec){const pp=V.players.find(x=>x.id===id);if(pp&&(vt.suspects?vt.suspects.includes(id):pp.alive)){sheet={conf:id};render();return}}if(me&&id===me.id&&me.roleId&&!me.spec)sheet="mycard";else sheet={p:id};render()});
   const E=(s,f)=>{const x=$(s);if(x)x.onclick=f};
   E("#eye",()=>{popup="eye";render()});E("#menu",()=>{popup="menu";render()});E("#snd",send);
   E("#bg",e=>{if(e.target.id==="bg"){popup=null;if(sheet&&sheet!=="reveal")sheet=null;render()}});
   E("#mb",()=>{popup="board";render()});E("#mv",voiceJoin);E("#vmic",()=>{if(!Voice.on)voiceJoin();else if(Voice.allowed){Voice.toggleMic();post("/api/rtc",{token,mic:Voice.micOn?1:0})}});E("#vspk",()=>Voice.toggleDeaf());E("#mpf",()=>{pf={name:me.name,color:(prof&&prof.color)||COLS[0],photo:(prof&&prof.photo)||null};popup=null;render()});E("#mx",()=>{try{localStorage.removeItem("lupus-token")}catch(e){}token=null;V=null;if(es)es.close();popup=null;render()});
   document.querySelectorAll("[data-z]").forEach(b=>b.onclick=e=>{e.stopPropagation();popup={zoom:b.dataset.z};render()});
   E("#pw",()=>{sheet="power";msg="";render()});
-  E("#vb",()=>{sheet="vote";render()});E("#vc",()=>{sheet=null;render()});
+  E("#vb",()=>{sheet="vote";render()});E("#cfok",()=>{const id=sheet.conf;sheet=null;post("/api/vote",{token,target:id}).then(r=>{if(r.error)alert(r.error);render()})});E("#cfno",()=>{sheet=null;render()});E("#vc",()=>{sheet=null;render()});
   document.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>post("/api/vote",{token,target:b.dataset.v}));
   E("#flip",()=>{$("#flip").classList.toggle("on");const c=$("#cmp");if(c)c.hidden=!$("#flip").classList.contains("on")});
   E("#rvh",()=>{$("#flip").classList.remove("on")});E("#sgx",()=>{siglaClosed=true;render()});E("#rvo",()=>{sheet=null;render()});

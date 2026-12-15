@@ -86,3 +86,13 @@ body.nightvid #bgv{display:block}
 .room.vid{background:transparent}.room.vid .stars{display:none}
 
 .votebtn.inline{position:relative!important;right:auto;bottom:auto!important;display:flex;align-items:center;justify-content:center;margin:8px auto;width:78%;height:46px;flex:none}
+
+/* Votati al centro (votazione e arringa) */
+.stagebox{margin:8px 14px;border:1px solid #c9a24a;border-radius:16px;background:rgba(20,13,10,.93);padding:10px 8px 12px;box-shadow:0 6px 22px #000a;flex:none}
+.stt{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#f3c26a;text-align:center;margin-bottom:8px}
+.strow{display:flex;justify-content:center;gap:18px;flex-wrap:wrap}
+.stc{display:flex;flex-direction:column;align-items:center;gap:2px}
+.stc .av{width:62px;height:62px;font-size:24px}.stc .nm{font-size:12px}
+.stc.on .av{box-shadow:0 0 0 3px #6fe39a,0 0 18px 5px rgba(111,227,154,.8)}
+.vn{min-width:26px;text-align:center;background:#e0451f;border:1.5px solid #f6ecd0;border-radius:11px;color:#fff;font-family:Cinzel,Georgia,serif;font-size:16px;padding:0 8px}
+.modal{z-index:300!important}

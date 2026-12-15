@@ -79,20 +79,18 @@ function stepper(){const ph=V.phase,on=(k)=>({lobby:"lobby",night:"night",day:"d
   const st=(k,t,at)=>`<button class="stp ${on(k)?"on":""}" ${at}>${t}</button>`;
   return `<div class="box"><h2>Fase</h2><div class="stepper">${st("night","🌙 Notte",'data-phase="night"')}${st("x","🚨 Alba",'data-act="dawn" data-siren="1"')}${st("day","☀️ Giorno",'data-phase="day" data-siren="1"')}${st("vote","🗳 Voto",'data-act="voteopen" data-stage="1"')}</div></div>`}
 function votoBox(){const v=V.vote;
-  return `<div class="box"><h2>Votazione</h2><div class="row"><button class="pri" data-act="voteopen" data-stage="1">1ª votazione</button><button data-act="voteclose" ${v&&v.open?"":"disabled"}>Chiudi votazione</button><button data-act="voteopen" data-stage="2">Votazione finale</button><button data-act="voteskip" ${v&&v.open&&v.stage===2?"":"disabled"}>Salta${v&&v.turnName?" "+esc(v.turnName):""}</button></div><label class="sub">In arringa <input id="nsus" type="number" min="1" max="5" value="${V.nSus||2}" style="width:56px"></label>
+  return `<div class="box"><h2>Votazione</h2><label class="sub">In arringa <input id="nsus" type="number" min="1" max="5" value="${V.nSus||2}" style="width:56px"></label>
    ${v?`<p class="sub">Fase ${v.stage} · ${v.open?"aperta":"chiusa"} · votato ${v.voted}/${v.total}${v.turnName&&v.open?" · tocca a <b>"+esc(v.turnName)+"</b>":""}${v.result&&v.result.suspects?" · in arringa: "+esc(v.result.suspects.join(", ")):""}${v.result&&v.result.name?" · eliminato: <b>"+esc(v.result.name)+"</b>"+(v.result.tie?" (parità)":""):""}</p>
    <table>${v.tally.map(c=>`<tr><td><b>${esc(c.name||"?")}</b></td><td>${c.voters.length} voti</td><td class="sub">${c.voters.map(esc).join(", ")}</td></tr>`).join("")}</table>`:""}</div>`}
-function viewGioco(){let h="";const live=V.rows.filter(r=>r.alive),ph=V.phase;
+function viewGioco(){let h="";const ph=V.phase;
   if(V.win)h+=`<div class="box" style="border-color:#e5484d"><b>🏁 ${esc(V.win)}</b></div>`;
   h+=pendBox();
-  h+=stepper();
-  if(ph==="lobby"){h+=`<div class="box"><h2>Sala d'attesa</h2><p>${V.rows.length} giocatori entrati. I giocatori entrano da <b>${esc(location.origin)}</b></p><button class="pri" data-tab="ruoli">Prepara e distribuisci i ruoli</button></div>`}
-  else if(ph==="night"){const n=V.reqs.filter(r=>r.day===V.day&&r.status==="pending").length;h+=`<button class="box goreq" data-tab="rich">🌙 ${n?n+" richieste in attesa":"Nessuna richiesta in attesa"} · apri Richieste ›</button>`}
-  else{const pr=V.reqs.filter(r=>r.day===V.day&&r.status==="pending");
-    h+=votoBox();
-    if(pr.length)h+=`<div class="box" style="border-color:#f5c24b"><h2>☀️ Richieste del giorno</h2>${nightRows()}</div>`}
-  h+=`<div class="box"><h2>Scorciatoie</h2><div class="shg"><button class="pri" id="gv">${Voice.on?(Voice.micOn?"🎤 In voce · Muta":"🔇 Mic spento · Parla"):"🎤 Entra in stanza"}</button><button data-act="corvi" class="${ph==="corvi"?"pri":""}">🐦 Corvi</button><button data-phase="day" data-siren="1">🚨 Sirena</button><button data-act="${V.sigla?"siglaoff":"sigla"}" class="${V.sigla?"pri":""}">${V.sigla?"⏹ Ferma sigla":"▶ Sigla"}</button></div>${Voice.on?`<button class="lnk" id="gx">Esci dalla voce</button>`:""}</div>`;
-  h+=`<div class="box"><h2>Giocatori · vivi ${live.length}/${V.rows.length}</h2><div class="pgrid">${V.rows.map(r=>{const R=r.roleId&&BY[r.roleId];return `<button class="pt2 ${r.alive?"":"dead"}" data-tab="gioc" title="${esc(r.name)}"><span class="pav" style="${r.photo?"background:url("+r.photo+") center/cover":""}">${r.photo?"":esc((r.name||"?")[0].toUpperCase())}${r.alive?"":'<b class="px">✕</b>'}</span><span class="pn">${esc(r.name)}</span><span class="pr">${R?esc(R.name):"—"}</span></button>`}).join("")}</div></div>`;
+  if(ph==="lobby"){h+=`<div class="box"><h2>Sala d'attesa</h2><p>${V.rows.length} giocatori entrati. I giocatori entrano da <b>${esc(location.origin)}</b></p><button class="pri big" style="width:100%" data-tab="ruoli">Prepara e distribuisci i ruoli</button></div>`}
+  else{const n=V.reqs.filter(r=>r.day===V.day&&r.status==="pending").length;
+    h+=`<button class="box goreq" data-tab="rich">${ph==="night"?"🌙":"☀️"} ${n?n+" richieste in attesa":"Nessuna richiesta in attesa"} · apri Richieste ›</button>`;
+    h+=`<button class="box goreq" data-tab="stanza">🏘️ Vai alla Stanza per cambiare fase, votare e usare i suoni ›</button>`;
+    if(V.vote)h+=votoBox()}
+  h+=`<div class="box"><div class="row"><span class="sub" style="flex:1">${ph==="night"?"Notte":"Giorno"} ${V.day+1} · ${V.rows.filter(r=>r.alive).length}/${V.rows.length} vivi</span><button id="gv">${Voice.on?(Voice.micOn?"🎤 In voce · Muta":"🔇 Mic spento · Parla"):"🎤 Entra in stanza"}</button></div></div>`;
   return h}
 let gfil="all";
 function viewGiocatori(){let h="";
@@ -107,6 +105,18 @@ h+=`<p class="sub" style="margin:6px 4px">Indirizzo per i giocatori: <b>${esc(lo
   h+=`<div class="box"><h2>Annuncio pubblico</h2><div class="row"><input id="an" placeholder="Es. «Stanotte è morto Marco»"><button class="pri" data-act="announce">Invia a tutti</button><button data-act="clearann">Cancella annunci</button></div></div>`;
   return h}
 let stSel=null;
+function gmStrip(){const ph=V.phase,v=V.vote,ar=V.arr,lobby=ph==="lobby";
+  const sug=ph==="arringa"&&v&&v.result&&v.result.suspects;
+  const b=(t,at,cls)=>`<button class="gsb ${cls||""}" ${at}>${t}</button>`;
+  let h=b("🌙 Notte",'data-gnight="1"',ph==="night"?"on":"")+b("☀️ Giorno",'data-gday="1"',ph==="day"?"on":"")+b("🗳 Voto",`data-act="voteopen" data-stage="${sug?2:1}"`,ph==="vote"?"on":"");
+  if(v&&v.open&&v.turnName)h+=b("⏭ Salta "+esc(v.turnName),'data-act="voteskip"')+b("Chiudi voto",'data-act="voteclose"');
+  if(ph==="arringa"&&ar&&!ar.done){const cur=V.players.find(x=>x.id===ar.cur);h+=b("🎤 Prossima arringa"+(cur?" · ora "+esc(cur.name):""),'data-act="arringanext"',"pri")}
+  return `<div class="gstrip">${lobby?'<span class="sub">Distribuisci prima i ruoli dalla scheda Partita.</span>':h}</div>`}
+function dayConfirm(){const p=V.plan||{deaths:[],revives:[],notes:[]};
+  const rows=[...p.deaths.map(x=>`<div style="margin:6px 0"><span style="color:#ff9a8a">●</span> <b>${esc(x.name)}</b> muore <span class="sub">· ${esc(x.why)}</span></div>`),...(p.revives||[]).map(x=>`<div style="margin:6px 0"><span style="color:#6fe39a">●</span> <b>${esc(x.name)}</b> torna in vita <span class="sub">· ${esc(x.why)}</span></div>`)].join("")||'<div class="sub" style="margin:6px 0">Stanotte non muore nessuno.</div>';
+  $("#mcard").innerHTML=`<div class="box" style="width:min(92vw,380px);border:2px solid #c9a24a" onclick="event.stopPropagation()"><h2>Sta per sorgere il giorno</h2>${rows}<p class="sub" style="margin:10px 0">Parte la sirena e si annunciano le morti.</p><button class="pri big" id="dcok" style="width:100%">Conferma e fai sorgere il giorno</button><button id="dcno" style="width:100%;margin-top:8px">Annulla</button></div>`;
+  $("#modal").hidden=false;$("#dcno").onclick=()=>$("#modal").hidden=true;
+  $("#dcok").onclick=()=>{$("#modal").hidden=true;siren();api("dawn",{})}}
 function viewStanza(){
   const night=V.phase==="night",lobby=V.phase==="lobby",pl=V.players||[],alive=pl.filter(p=>p.alive),dead=pl.filter(p=>!p.alive),vs=V.vs||{},inV=(V.voice||[]).includes("gm");
   const bg=p=>p.photo?`url(${p.photo}) center/cover`:(p.color||"#7a4fd0"),tx=p=>p.photo?"":esc((p.name||"?").trim()[0].toUpperCase());
@@ -123,7 +133,7 @@ function viewStanza(){
    <div class="gghosts ${lit?"lit":""}"><span class="gl"><img src="img/fantasma.png" alt="">${dead.length}</span><span class="gr">${dead.map(p=>`<button class="gs" data-st="${p.id}"><span class="gav gh" style="background:${bg(p)}">${tx(p)}<img class="gimg" src="img/fantasma.png" alt=""></span><span class="gn">${esc(p.name)}</span></button>`).join("")}</span></div>
    <div class="gsys ${night?"n":"d"}">${lobby?"Sala d'attesa · chat aperta a tutti":night?"È notte · I vivi non possono scrivere":"È giorno · I morti non possono scrivere"}</div>
    <div class="gmsgs">${pub.msgs.length?pub.msgs.slice(-40).map(msg).join(""):""}</div>
-   <div class="gft"><button class="vb" id="gspk" title="Audio">${Voice.deaf?"🔇":"🔈"}</button><button class="vb ${inV&&Voice.micOn?"live":""}" id="gv" title="Microfono">${inV?(Voice.micOn?"🎙":"🎙̸"):"🎙"}</button><input id="stx" placeholder="Scrivi nella Pubblica come GM…" autocomplete="off"><button class="send" id="ssd">➤</button></div>
+   <div class="gft"><button class="vb" id="gspk" title="Audio">${Voice.deaf?"🔇":"🔈"}</button><button class="vb ${inV&&Voice.micOn?"live":""}" id="gv" title="Microfono">${inV?(Voice.micOn?"🎙":"🎙̸"):"🎙"}</button><input id="stx" placeholder="Scrivi nella Pubblica come GM…" autocomplete="off"><button class="send" id="ssd">➤</button></div>${gmStrip()}
   </div></div>`}
 function viewAltro(){return `<div class="box"><h2>Altro</h2><div class="row"><button data-act="board" class="${V.board?"":"pri"}">📌 ${V.board?"Ripubblica":"Pubblica"} ruoli in bacheca</button><button data-tab="ruoli">Composizione del mazzo</button><button data-tab="log">Registro</button></div></div><div class="box"><h2>Gestione partita</h2><div class="row"><button data-act="reset" class="dng">Azzera partita (tieni i giocatori)</button><button data-act="wipe" class="dng">Cancella tutto</button></div></div>`}
 function viewRuoli(){
@@ -185,6 +195,8 @@ function wire(){
     fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({pin,text:x,...body})}).then(r=>r.json()).then(r=>{if(r.error)alert(r.error)});$("#gtx").value=""};gs.onclick=go;$("#gtx").onkeydown=e=>{if(e.key==="Enter")go()}}
   document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render()});
   document.querySelectorAll("[data-card]").forEach(b=>b.onclick=e=>{e.preventDefault();showModal(+b.dataset.card)});
+  document.querySelectorAll("[data-gnight]").forEach(b=>b.onclick=()=>{crow();api("phase",{phase:"night"})});
+  document.querySelectorAll("[data-gday]").forEach(b=>b.onclick=()=>{if(V.phase==="night")dayConfirm();else{siren();api("phase",{phase:"day"})}});
   document.querySelectorAll("[data-phase]").forEach(b=>b.onclick=()=>{if(b.dataset.siren)siren();api("phase",{phase:b.dataset.phase})});
   document.querySelectorAll("[data-alive]").forEach(b=>b.onclick=()=>{const r=V.rows.find(x=>x.id===b.dataset.alive);api("alive",{pid:r.id,alive:!r.alive})});
   document.querySelectorAll("[data-reveal]").forEach(b=>b.onclick=()=>api("reveal",{pid:b.dataset.reveal}));
