@@ -101,7 +101,7 @@ function render(){
   const me=V.me,spec=!!me.spec,alive=V.players.filter(p=>p.alive),dead=V.players.filter(p=>!p.alive);
   const wasFocus=document.activeElement&&document.activeElement.id==="tx";const keepInput=wasFocus?document.activeElement.value:(drafts[chan]||"");
   const night=V.phase==="night";
-  let h=`<div class="room ${night?"night":""}">`;
+  let h=`<div class="room ${night?"night":""} ${scr!=="room"?"solid":""}">`;
   if(night)h+=`<div class="stars">${Array.from({length:40},(_,i)=>`<i style="left:${(i*37)%97+1}%;top:${(i*53)%55+1}%;width:${1+(i%3)*.5}px;height:${1+(i%3)*.5}px;opacity:${.25+(i%3)*.12}"></i>`).join("")}</div>`;
   h+=`<header><div class="ttl"><b>Lupus in Tabula</b><small>${ph()}</small></div><button class="eye" id="eye" aria-label="Spettatori">👁 ${V.specs.length}</button><button class="ib" id="menu" aria-label="Menu">⋯</button></header>`;
   if(V.vote&&V.vote.open&&V.vote.stage===2&&V.vote.turnName)h+=`<div class="silence">🗳 Votazione finale, uno alla volta: ora tocca a ${V.vote.can?"te":esc(V.vote.turnName)}${V.vote.turnDead?" (Fantasma)":""}. ${V.vote.done}/${V.vote.total}</div>`;
