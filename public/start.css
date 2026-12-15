@@ -57,3 +57,9 @@ html:has(.login.pf),body:has(.login.pf){background:#04060b!important}
 .login.pf .lnk{color:#e9c46a;font-family:Cardo,Georgia,serif;font-size:15px}
 .login.pf .err{color:#ff9a8a}
 .login.pf .cols{gap:8px}.login.pf .col{width:32px;height:32px}
+.login.pf .pfh{text-align:center;margin-bottom:8px}
+.login.pf .pfh small{display:block;font-family:Cinzel,Georgia,serif;font-weight:600;font-size:10.5px;letter-spacing:1.5px;text-transform:uppercase;color:#d6c58e}
+.login.pf .pfh b{display:block;font-family:Cinzel,Georgia,serif;font-weight:800;font-size:32px;line-height:1.15;color:#f6ecd0;text-shadow:0 0 22px #e9c46a66,0 2px 0 #000;margin:6px 0 4px}
+.login.pf .pfh p{margin:0;font-style:italic;font-size:17px;color:#e3d3a2}
+.login.pf h1{font-size:19px;letter-spacing:1px;margin-top:10px}
+.login.pf .pfs{margin:0;text-align:center;color:#cdbf9b;font-size:15px;line-height:1.35}
