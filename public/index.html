@@ -106,7 +106,7 @@ function render(){
   h+=`<header><div class="ttl"><b>Lupus in Tabula</b><small>${ph()}</small></div><button class="eye" id="eye" aria-label="Spettatori">👁 ${V.specs.length}</button><button class="ib" id="menu" aria-label="Menu">⋯</button></header>`;
   if(V.vote&&V.vote.open&&V.vote.stage===2&&V.vote.turnName)h+=`<div class="silence">🗳 Votazione finale, uno alla volta: ora tocca a ${V.vote.can?"te":esc(V.vote.turnName)}${V.vote.turnDead?" (Fantasma)":""}. ${V.vote.done}/${V.vote.total}</div>`;
   if(V.phase==="corvi")h+=`<div class="silence">🐦 I corvi. Silenzio: nessuno parla, si vota.</div>`;
-  const MAIN=["pub","ghost","spec"],main=spec?"spec":(!me.alive?"ghost":"pub"),resv=V.chans.filter(c=>!MAIN.includes(c.id)),unr=c=>Math.max(0,c.msgs.length-(seen[c.id]||0));
+  const MAIN=["pub","ghost","spec"],main=spec?(V.phase==="lobby"?"pub":"spec"):(!me.alive&&V.phase!=="lobby"?"ghost":"pub"),resv=V.chans.filter(c=>!MAIN.includes(c.id)),unr=c=>Math.max(0,c.msgs.length-(seen[c.id]||0));
   if(scr!=="room"&&!resv.length)scr="room";
   if(scr==="room"||!V.chans.find(c=>c.id===chan))chan=(scr==="room"||scr==="list")?main:chan;
   if(!V.chans.find(c=>c.id===chan))chan=V.chans[0]?V.chans[0].id:"pub";
@@ -119,7 +119,7 @@ function render(){
     h+=`<div class="grid">${alive.map((p,i)=>seat(p,i,me)).join("")}</div>`;
     h+=`<div class="ghosts ${V.vote&&V.vote.open?"lit":""}"><div class="gl"><img src="img/fantasma.png" alt="Fantasmi">${dead.length}</div><div class="gr">${dead.map(ghost).join("")}</div></div>`;
     if(V.ann.length)h+=`<div class="annbar">📣 ${esc(V.ann[0].text)}</div>`;
-    h+=(MAIN.includes(ch.id)&&ch.id==="pub"?`<div class="sysn ${night?"n":"d"}"><i></i>${night?"È notte · I vivi non possono scrivere":"È giorno · I morti non possono scrivere"}<i></i></div>`:"")+`<div class="clab ${MAIN.includes(ch.id)?"":"res"}">${esc(ch.label.toUpperCase())} · ${esc(ch.tag||"")}</div><div class="msgs" id="msgs">${ch.msgs.length?ch.msgs.map(mlist).join(""):`<div class="empty">${esc(ch.tag)}. Nessun messaggio.</div>`}</div>`}
+    h+=(MAIN.includes(ch.id)&&ch.id==="pub"?`<div class="sysn ${night?"n":"d"}"><i></i>${V.phase==="lobby"?"Sala d'attesa · chat aperta a tutti":night?"È notte · I vivi non possono scrivere":"È giorno · I morti non possono scrivere"}<i></i></div>`:"")+`<div class="clab ${MAIN.includes(ch.id)?"":"res"}">${esc(ch.label.toUpperCase())} · ${esc(ch.tag||"")}</div><div class="msgs" id="msgs">${ch.msgs.length?ch.msgs.map(mlist).join(""):`<div class="empty">${esc(ch.tag)}. Nessun messaggio.</div>`}</div>`}
   if(scr!=="list")h+=`<footer>${vctl(me,spec)}${ch&&ch.w?`<input id="tx" placeholder="Scrivi in ${esc(ch.label)}…" maxlength="400" autocomplete="off"><button class="send" id="snd">➤</button>`:`<div class="closed" aria-label="Chat chiusa">🔒</div>`}${!spec&&me.roleId&&me.alive&&V.phase==="night"?`<button class="bolt" id="pw" aria-label="I miei poteri">⚡</button>`:""}</footer>`;
   if(!spec&&V.vote&&V.vote.open&&V.vote.can)h+=`<button class="votebtn" id="vb">🗳 Vota ${V.vote.stage===2?"(finale)":""}</button>`;
   {const tu=resv.reduce((n,c)=>n+unr(c),0);if(resv.length)h+=`<nav class="bnav"><button class="nb ${scr==="room"?"on":""}" id="nrm">🏘️<span>Villaggio</span></button><button class="nb ${scr!=="room"?"on":""}" id="nch">💬${tu?`<u>${tu}</u>`:""}<span>Chat</span></button></nav>`}

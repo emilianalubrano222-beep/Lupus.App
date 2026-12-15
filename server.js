@@ -49,8 +49,7 @@ function chansFor(c){
   const lobby=G.phase==="lobby";
   const dayOpen=G.phase==="day"||G.phase==="arringa"||G.phase==="vote"; // durante i corvi (silenzio) la pubblica è chiusa
   if(c.gm){
-    if(lobby)out.push({id:"off",label:"Servizio (off game)",tag:"Prima della partita",w:true,msgs:G.chat.off});
-    out.push({id:"pub",label:"Pubblica",tag:"GM scrive sempre",w:true,msgs:G.chat.pub});
+    out.push({id:"pub",label:"Pubblica",tag:lobby?"Aperta a tutti":"GM scrive sempre",w:true,msgs:G.chat.pub});
     out.push({id:"wolves",label:"Lupi",tag:"Solo lettura",w:false,msgs:G.chat.wolves});
     out.push({id:"sat",label:"Satanisti",tag:"Solo lettura",w:false,msgs:G.chat.sat});
     out.push({id:"ghost",label:"Fantasmi",tag:"Solo lettura",w:false,msgs:G.chat.ghost});
@@ -59,14 +58,12 @@ function chansFor(c){
   }
   const sp=G.specs.find(s=>s.token===c.token);
   if(sp){
-    if(lobby)out.push({id:"off",label:"Servizio (off game)",tag:"Prima della partita",w:true,msgs:G.chat.off});
-    out.push({id:"pub",label:"Pubblica",tag:"Sola lettura",w:false,msgs:G.chat.pub});
+    out.push({id:"pub",label:"Pubblica",tag:lobby?"Aperta a tutti":"Sola lettura",w:lobby,msgs:G.chat.pub});
     out.push({id:"spec",label:"Spettatori",tag:"Solo spettatori",w:true,msgs:G.chat.spec});
     return out;
   }
   const me=G.players.find(p=>p.token===c.token);if(!me)return out;
-  if(lobby)out.push({id:"off",label:"Servizio (off game)",tag:"Prima della partita",w:true,msgs:G.chat.off});
-  out.push({id:"pub",label:"Pubblica",tag:dayOpen?"Aperta":"Solo di giorno",w:me.alive&&dayOpen,msgs:G.chat.pub});
+  out.push({id:"pub",label:"Pubblica",tag:lobby?"Aperta a tutti":dayOpen?"Aperta":"Solo di giorno",w:lobby||(me.alive&&dayOpen),msgs:G.chat.pub});
   out.push({id:"gm",label:"Scrivi al GM",tag:"Sempre aperta",w:true,msgs:G.chat.gm[me.id]||[]});
   if(isWolf(me))out.push({id:"wolves",label:"Lupi",tag:"Solo Lupi",w:me.alive,msgs:G.chat.wolves});
   if(isSat(me))out.push({id:"sat",label:"Satanisti",tag:"Solo Satanisti",w:me.alive,msgs:G.chat.sat});
