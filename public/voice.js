@@ -1,7 +1,7 @@
 // Voce nella app: WebRTC tra i telefoni, segnalazione tramite il server (nessun servizio esterno, tranne STUN pubblico).
 const Voice=(()=>{
   let hasTurn=false,iceP=null;const ICE={iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}]};
-  let myId=null,auth=null,stream=null,on=false,micOn=true,allowed=true,peers={},lastList=[],err="",deaf=false,ctx=null,ans={},talk=new Set(),tm=null,sig="";
+  let rejoin=false,myId=null,auth=null,stream=null,on=false,micOn=true,allowed=true,peers={},lastList=[],err="",deaf=false,ctx=null,ans={},talk=new Set(),tm=null,sig="";
   const post=(b)=>fetch("/api/rtc",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...auth,...b})}).then(r=>r.json()).catch(()=>({}));
   function ui(){const n=Object.keys(peers).length,g=[on,micOn,allowed,n,deaf].join();if(g!==sig){sig=g;if(Voice.onUi)Voice.onUi()}}
   function watch(id,st){
@@ -53,6 +53,8 @@ const Voice=(()=>{
     update(list,ok){
       lastList=list||[];allowed=!!ok;
       if(!on)return;apply();
+      // se il server ci ha tolti dalla stanza (connessione caduta), rientriamo da soli
+      if(myId&&!lastList.includes(myId)&&!rejoin){rejoin=true;post({join:1}).then(()=>{if(micOn===false)post({mic:0});setTimeout(()=>{if(on)Voice.connectExisting()},600)}).finally(()=>setTimeout(()=>{rejoin=false},3000))}
       for(const id of Object.keys(peers))if(!lastList.includes(id))drop(id);
       ui()},
     // il nuovo arrivato chiama chi c'era già

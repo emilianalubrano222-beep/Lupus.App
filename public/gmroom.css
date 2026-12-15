@@ -33,3 +33,5 @@
 .gft input{flex:1;min-width:0;height:40px;border-radius:20px;border:1px solid #8a6a2a;background:rgba(232,214,170,.14);color:#f6ecd0;padding:0 14px;font-size:15px}
 .gft .vb{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid #8a6a2a;background:#2a1d14;color:#d9c490;font-size:17px;padding:0}.gft .vb.live{background:#2fc06a;color:#fff}
 .gft .send{flex:none;width:40px;height:40px;border-radius:50%;border:0;background:#c9a24a;color:#1a0d05}
+
+.gvban{display:block;width:100%;margin:0 0 10px;padding:12px 14px;border-radius:14px;border:2px solid #8a5a10;background:linear-gradient(#f3d27a,#c9a24a);color:#1a0d05;font-weight:700;font-size:14px;line-height:1.35;text-align:center}

@@ -113,7 +113,7 @@ function viewStanza(){
   const lit=V.vote&&V.vote.open;
   let sel="";if(stSel){const p=pl.find(x=>x.id===stSel);if(p){const v=vs[p.id];const t=!v?"Non è in voce":["Microfono acceso","Si è mutato da solo","Muto dal Game Master","Muto automatico"][v.m];
     sel=`<div class="gsel"><b>${esc(p.name)}</b> · ${p.alive?"vivo":"Fantasma"}<br>🎙 ${t}${v&&v.m===2?`<br>Quando: ${esc(v.t||"")} · Perché: ${esc(v.w||"—")}`:v&&v.m===3?`<br>${esc(v.w||"")}`:""}${v?`<div style="margin-top:8px"><button data-vmute="${p.id}">${v.m===2?"🎙 Riattiva":"🔇 Muta"}</button></div>`:""}</div>`}}
-  return `<div class="gmr2 ${night?"night":""}"><div class="gmr2in">
+  return `${inV?"":`<button class="gvban" id="gv2">🎙 Non sei in stanza: i giocatori non ti vedono né ti sentono. Tocca per entrare in voce</button>`}<div class="gmr2 ${night?"night":""}"><div class="gmr2in">
    <div class="gmf"><span class="gmav">♛</span><img src="img/cornice.png" alt=""></div><div class="gmlab">Game Master · ${inV?"in stanza":"non ancora in stanza"}</div>
    <div class="g5">${alive.map(p=>`<button class="gs" data-st="${p.id}"><span class="gav" style="background:${bg(p)}">${tx(p)}${badge(p)}</span><span class="gn">${esc(p.name)}</span></button>`).join("")}</div>
    ${sel}
@@ -179,7 +179,7 @@ function wire(){
   document.querySelectorAll("[data-reveal]").forEach(b=>b.onclick=()=>api("reveal",{pid:b.dataset.reveal}));
   document.querySelectorAll("[data-kick]").forEach(b=>b.onclick=()=>{if(confirm("Rimuovere il giocatore?"))api("kick",{pid:b.dataset.kick})});
   document.querySelectorAll(".ex").forEach(i=>i.onchange=()=>api("extra",{pid:i.dataset.id,text:i.value}));
-  {const gx=$("#gx");if(gx)gx.onclick=()=>Voice.leave();const gv=$("#gv");if(gv)gv.onclick=async()=>{if(Voice.on){Voice.toggleMic();api("vmic",{on:Voice.micOn});return}Voice.init("gm",{pin});if(!(await Voice.join())){alert(Voice.err);return}Voice.update(V.voice,true);await Voice.connectExisting();render()}}
+  {const gx=$("#gx");if(gx)gx.onclick=()=>Voice.leave();const gvf=async()=>{if(Voice.on){Voice.toggleMic();api("vmic",{on:Voice.micOn});return}Voice.init("gm",{pin});if(!(await Voice.join())){alert(Voice.err);return}Voice.update(V.voice,true);await Voice.connectExisting();render()};const gv=$("#gv");if(gv)gv.onclick=gvf;const gv2=$("#gv2");if(gv2)gv2.onclick=gvf}
   document.querySelectorAll("[data-act]").forEach(b=>b.onclick=()=>{const k=b.dataset.act;
     if(k==="announce"){api("announce",{text:$("#an").value}).then(r=>{if(!r.error)$("#an")&&($("#an").value="")});return}
     if((k==="reset"||k==="wipe")&&!confirm(k==="reset"?"Azzerare la partita? I giocatori restano.":"Cancellare partita e giocatori?"))return;
