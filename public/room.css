@@ -107,3 +107,17 @@ header .bk{width:40px;height:40px;border-radius:50%;font-size:26px;line-height:1
 .home~.bnav{position:fixed;left:0;right:0;bottom:0;z-index:40}
 .lvm{align-items:flex-end!important;padding:0!important;background:rgba(5,3,6,.7)!important}.lvp{width:100%;max-width:460px;border-radius:22px 22px 0 0!important;display:flex;flex-direction:column;gap:10px;text-align:center;background:#140d0a!important;border:0!important;border-top:2px solid #c9a24a!important;padding:18px 16px calc(22px + env(safe-area-inset-bottom))!important;font-family:Cardo,Georgia,serif;color:#e8d9b4}.lvp h3{font-family:Cinzel,serif;color:#f6ecd0;margin:0 0 4px;font-size:18px}.lvp button{height:52px;font-size:16px;border-radius:14px;font-family:Cardo,Georgia,serif}.lvp .pri{background:linear-gradient(#f3d27a,#c9a24a);color:#1a0d05;border:2px solid #8a5a10;font-weight:700}.lvp .dng{background:#2a0f0f;color:#ff9a90;border:1px solid #7a2a2a}.lvp .lnk{background:none;border:0;color:#b9a982;text-decoration:none;height:44px}
 @media(min-width:700px){.home~.bnav{left:50%;right:auto;width:480px;transform:translateX(-50%)}.bub{right:calc(50% - 226px)}}
+/* Stanza del giocatore da computer: villaggio largo a sinistra, chat in colonna a destra */
+@media(min-width:1000px){
+ #app{max-width:none}
+ .room{padding-right:420px}
+ .room>.grid{grid-template-columns:repeat(8,minmax(0,1fr));max-width:920px;width:100%;margin:8px auto 0;gap:14px 6px}
+ .room>.grid .seat .av{width:72px;height:72px;font-size:26px}.room>.grid .nm{font-size:14px;max-width:90px}
+ .room>.ghosts,.room>.stagebox,.room>.annbar,.room>.silence{max-width:900px;width:calc(100% - 48px);margin-left:auto;margin-right:auto}
+ .room>.sysn{position:absolute;right:0;top:calc(70px + env(safe-area-inset-top));width:420px;margin:0;border-radius:0;z-index:3;justify-content:center;box-sizing:border-box}
+ .room>.msgs{position:absolute;right:0;top:calc(104px + env(safe-area-inset-top));bottom:66px;width:420px;box-sizing:border-box;background:rgba(10,6,8,.82);border-left:2px solid #c9a24a;padding:14px 16px;z-index:2}
+ .room>footer{position:absolute;right:0;bottom:0;width:420px;box-sizing:border-box;z-index:3;border-left:2px solid #c9a24a}
+ .room>header{padding-right:16px}
+ .room::before{right:420px}
+ .room.solid{padding-right:0}.room.solid>.msgs,.room.solid>footer{position:static;width:auto;border-left:0;background:none}
+}
