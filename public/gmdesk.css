@@ -1,0 +1,19 @@
+/* Pannello GM da computer (schermi larghi): menu a sinistra, Stanza + Richieste affiancate */
+.gplist{display:flex;flex-direction:column;gap:14px}
+@media(min-width:1000px){
+ body{min-height:100vh;padding-left:214px;padding-right:24px}
+ #app{padding-bottom:24px}
+ .wrap.wide{max-width:1500px}
+ .tabbar{top:0!important;bottom:0;left:6px;right:auto!important;width:190px;flex-direction:column;justify-content:flex-start;gap:6px;padding:22px 12px!important;border-top:0;border-right:2px solid var(--gold);overflow-y:auto}
+ .tabbar::before{content:"♛  Lupus GM";display:block;font-family:Cinzel,serif;color:var(--gold2);letter-spacing:2px;font-size:15px;padding:0 6px 14px;margin-bottom:6px;border-bottom:1px solid #8a6a2a66}
+ .tb{flex:none;flex-direction:row;justify-content:flex-start;gap:10px;padding:11px 12px;font-size:12px;min-width:0;text-align:left}
+ .tb svg{flex:none}
+ .dsk2{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;align-items:start}
+ .dsk2>aside{position:sticky;top:14px;max-height:calc(100vh - 28px);overflow-y:auto;display:flex;flex-direction:column;gap:12px}
+ .dsk2>aside>.dskh{font-family:Cinzel,serif;color:var(--gold2);letter-spacing:2.5px;text-transform:uppercase;font-size:13px;margin:2px 4px -4px}
+ .gmr2{min-height:calc(100vh - 150px)}
+ .gmsgs{max-height:none}
+ .g5{max-width:640px;margin:0 auto;width:100%}
+ .gstrip{flex-wrap:wrap;overflow:visible}
+ .gplist{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
+}
