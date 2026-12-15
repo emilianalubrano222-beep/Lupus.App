@@ -41,3 +41,5 @@
 .st{position:fixed;inset:0;z-index:30;background:#04060b;display:flex;justify-content:center;overflow:hidden}
 .st *{box-sizing:border-box}
 .st button{-webkit-tap-highlight-color:transparent}
+.st{height:100vh;height:100lvh;bottom:auto}
+html:has(.st),body:has(.st){background:#04060b!important}
