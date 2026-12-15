@@ -11,12 +11,30 @@ const fresh=()=>({phase:"lobby",day:0,corvi:0,sirena:0,siglaOn:false,siglaId:"lx
   chat:{pub:[],off:[],wolves:[],sat:[],ghost:[],spec:[],gm:{}}});
 let G=fresh();
 try{G=Object.assign(G,JSON.parse(fs.readFileSync(SAVE,"utf8")))}catch(e){}
-const save=()=>{try{fs.writeFileSync(SAVE,JSON.stringify(G))}catch(e){}};
+// ===== Archivio permanente su Supabase (tabella kv). Le chiavi stanno solo nelle variabili di Render. =====
+const SBU=(process.env.SUPABASE_URL||"").trim().replace(/\/rest\/v1\/?$/,"").replace(/\/+$/,""), SBK=(process.env.SUPABASE_KEY||"").trim();
+const SB=!!(SBU&&SBK);
+const sbH=()=>{const h={apikey:SBK,"Content-Type":"application/json"};if(!SBK.startsWith("sb_"))h.Authorization="Bearer "+SBK;return h};
+async function sbGet(key){const r=await fetch(SBU+"/rest/v1/kv?select=value&key=eq."+encodeURIComponent(key),{headers:sbH()});
+  if(!r.ok)throw new Error("Supabase "+r.status+" "+(await r.text()).slice(0,200));const j=await r.json();return j[0]?j[0].value:null}
+async function sbPut(key,value){const r=await fetch(SBU+"/rest/v1/kv?on_conflict=key",{method:"POST",headers:Object.assign(sbH(),{Prefer:"resolution=merge-duplicates,return=minimal"}),
+  body:JSON.stringify([{key,value,updated_at:new Date().toISOString()}])});if(!r.ok)throw new Error("Supabase "+r.status+" "+(await r.text()).slice(0,200))}
+const sbT={};let sbReady=false;
+const sbLater=(key,get,ms)=>{if(!SB||!sbReady)return;clearTimeout(sbT[key]);sbT[key]=setTimeout(()=>sbPut(key,get()).catch(e=>console.error("  Salvataggio "+key+" non riuscito:",e.message)),ms)};
+const save=()=>{try{fs.writeFileSync(SAVE,JSON.stringify(G))}catch(e){};sbLater("stato",()=>G,3000)};
 
 // ===== Account dei giocatori: nome unico + PIN, progressi salvati (file accounts.json; più avanti Supabase) =====
 const ACCF=path.join(__dirname,"accounts.json");
 let A={accs:{},toks:{}};try{A=Object.assign(A,JSON.parse(fs.readFileSync(ACCF,"utf8")))}catch(e){}
-const saveA=()=>{try{fs.writeFileSync(ACCF,JSON.stringify(A))}catch(e){}};
+const saveA=()=>{try{fs.writeFileSync(ACCF,JSON.stringify(A))}catch(e){};sbLater("accounts",()=>A,1000)};
+async function boot(){if(!SB){console.log("  Supabase non configurato: i profili restano solo su questo server.");return}
+  try{const a=await sbGet("accounts");if(a)A=Object.assign({accs:{},toks:{}},a);
+    const g=await sbGet("stato");if(g)G=Object.assign(fresh(),g);
+    sbReady=true;console.log("  Supabase collegato: "+Object.keys(A.accs).length+" profili caricati.");
+    if(!a)saveA()}
+  catch(e){console.error("  Supabase non raggiungibile, uso i file locali:",e.message);sbReady=true}}
+const flushSB=()=>{if(!SB||!sbReady)return Promise.resolve();return Promise.all([sbPut("accounts",A),sbPut("stato",G)]).catch(()=>{})};
+process.on("SIGTERM",()=>{flushSB().finally(()=>process.exit(0))});
 const GIFTS={rosa:{n:"Rosa",c:10,xp:5},candela:{n:"Candela",c:25,xp:5},calice:{n:"Calice",c:40,xp:10},luna:{n:"Luna piena",c:100,xp:20},rombo:{n:"Rombo d'oro",c:150,xp:30},zanna:{n:"Zanna",c:300,xp:50}};
 const pinHash=(pin,salt)=>crypto.scryptSync(String(pin),salt,32).toString("hex");
 const lvlOf=xp=>1+Math.floor((xp||0)/100);
@@ -253,7 +271,7 @@ const MIME={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=u
 const who=t=>G.players.find(p=>p.token===t)||null, spec=t=>G.specs.find(s=>s.token===t)||null;
 const pushMsg=(arr,m)=>{arr.push(m);if(arr.length>300)arr.splice(0,arr.length-300)};
 
-http.createServer(async(req,res)=>{
+const SRV=http.createServer(async(req,res)=>{
   const u=new URL(req.url,"http://x");
   if(u.pathname==="/api/ice"){
     // Server TURN gratuito di Cloudflare (1000 GB/mese gratis). Chiavi solo su Render: CF_TURN_ID e CF_TURN_TOKEN.
@@ -433,10 +451,11 @@ http.createServer(async(req,res)=>{
     if(a0>b0||a0>=st.size){res.writeHead(416,{"Content-Range":"bytes */"+st.size});return res.end()}
     res.writeHead(206,{"Content-Type":ct,"Cache-Control":cc,"Accept-Ranges":"bytes","Content-Range":`bytes ${a0}-${b0}/${st.size}`,"Content-Length":b0-a0+1});return fs.createReadStream(fp,{start:a0,end:b0}).pipe(res)}
   res.writeHead(200,{"Content-Type":ct,"Cache-Control":cc,"Accept-Ranges":"bytes","Content-Length":st.size});fs.createReadStream(fp).pipe(res);
-}).listen(PORT,"0.0.0.0",()=>{
+});
+boot().finally(()=>SRV.listen(PORT,"0.0.0.0",()=>{
   const ips=Object.values(os.networkInterfaces()).flat().filter(i=>i.family==="IPv4"&&!i.internal).map(i=>i.address);
   console.log("\n  LUPUS 0.2 — server avviato\n");
   console.log("  Pannello GM :  http://localhost:"+PORT+"/gm     (PIN: "+PIN+")");
   console.log("  Giocatori   :  "+(ips.length?ips.map(i=>"http://"+i+":"+PORT).join("  oppure  "):"http://localhost:"+PORT));
   console.log("\n  Chiudi questa finestra per fermare il server.\n");
-});
+}));
