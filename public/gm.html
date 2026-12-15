@@ -194,19 +194,31 @@ function viewRich(){
   const L=V.reqs.slice().reverse(),live=V.rows.filter(r=>r.alive);let h="";
   if(V.phase==="night")h+=planBox()+`<div class="box"><div class="row"><select id="kq" style="flex:1"><option value="">Elimina a mano…</option>${live.map(r=>`<option value="${r.id}">${esc(r.name)}</option>`).join("")}</select><button class="dng" id="kb">Elimina</button></div></div>`;
   return h+(L.length?L.map(reqCard).join(""):'<div class="box"><p class="sub">Nessuna richiesta.</p></div>')}
+const GCI={pub:"💬",off:"☀️",wolves:"🐺",sat:"🔥",ghost:"👻",ghosts:"👻",spec:"👁",dead:"👻"};
 function viewChat(){
-  const th=V.rows.map(r=>({id:"p:"+r.id,label:"GM ↔ "+r.name,msgs:V.gmThreads[r.id]||[]}));
-  const chs=[...V.chans.map(c=>({id:c.id,label:c.label,msgs:c.msgs,w:c.id==="pub"||c.id==="off"})),...th.map(x=>({...x,w:true}))];
-  const isDM=chatSel==="dm"||String(chatSel).startsWith("dm:");
-  const cur=isDM?null:(chs.find(c=>c.id===chatSel)||chs[0]);if(cur)chatSel=cur.id;
-  const un=gdmList.reduce((n,c)=>n+(c.unread||0),0);
-  let h=`<div class="gchips">${chs.map(c=>`<button class="gchip ${cur&&c.id===cur.id?"on":""}" data-cs="${c.id}">${esc(c.label)}${c.msgs.length?` <i>${c.msgs.length}</i>`:""}</button>`).join("")}<button class="gchip dmc ${isDM?"on":""}" data-cs="dm">✉ Messaggi${un?` <u>${un}</u>`:""}</button></div>`;
-  if(chatSel==="dm")return h+gdmListHTML();
-  if(isDM)return h+gdmThreadHTML(chatSel.slice(3));
+  const game=V.chans.map(c=>({id:c.id,label:c.label,tag:c.tag||"",msgs:c.msgs,w:c.id==="pub"||c.id==="off",ic:GCI[c.id]||"💬"}));
+  const th=V.rows.map(r=>({id:"p:"+r.id,label:r.name,tag:"Privata con il GM",msgs:V.gmThreads[r.id]||[],w:true,p:r}));
+  if(chatSel&&String(chatSel).startsWith("dm:"))return gdmThreadHTML(chatSel.slice(3));
+  const cur=chatSel&&[...game,...th].find(c=>c.id===chatSel);
+  if(!cur){chatSel=null;return gChatList(game,th)}
   const pl=V.players||V.rows||[];const bg=n=>{const p=pl.find(x=>x.name===n);return p?(p.photo?`url(${p.photo}) center/cover`:(p.color||"#7a4fd0")):"#666"};
   const mm=m=>m.sys?`<div class="gsysm">${esc(m.text)}</div>`:`<div class="gmsg ${m.gm?"gmm":""}"><span class="ma" style="background:${m.gm?"#251a4a;color:#f3c26a":bg(m.from)}">${m.gm?"♛":esc(((m.from||"?").trim()[0]||"?").toUpperCase())}</span><span class="mb"><span class="mn">${esc(m.from)}${m.t?` · ${esc(m.t)}`:""}</span><span class="bub">${esc(m.text)}</span></span></div>`;
-  return h+`<div class="gchat ${V.phase==="night"?"night":""}"><div class="gchin"><div class="gchl">${esc(cur.label.toUpperCase())}</div><div class="gmsgs gcmsgs" id="gcm">${cur.msgs.map(mm).join("")||'<p class="sub" style="text-align:center">Nessun messaggio.</p>'}</div>
-   ${cur.w?`<div class="gft"><input id="gtx" placeholder="Scrivi in ${esc(cur.label)} come GM…"><button class="send" id="gsd" aria-label="Invia">➤</button></div>`:'<div class="gft gro">Sola lettura: il GM legge, non scrive qui.</div>'}</div></div>`}
+  const av=cur.p?gdmAv({name:cur.p.name,color:cur.p.color,photo:cur.p.photo},40):`<span class="gcic">${cur.ic}</span>`;
+  return `<div class="gchat ${V.phase==="night"?"night":""}"><div class="gchin"><div class="gdmbar"><button id="gcback" aria-label="Torna alle chat">‹</button>${av}<span class="dmwho"><b>${esc(cur.label)}</b><small>${esc(cur.tag)}</small></span></div>
+   <div class="gmsgs gcmsgs" id="gcm">${cur.msgs.map(mm).join("")||'<p class="sub" style="text-align:center">Nessun messaggio.</p>'}</div>
+   ${cur.w?`<div class="gft"><input id="gtx" placeholder="Scrivi${cur.p?" a "+esc(cur.label):" in "+esc(cur.label)} come GM…"><button class="send" id="gsd" aria-label="Invia">➤</button></div>`:'<div class="gft gro">Sola lettura: il GM legge, non scrive qui.</div>'}</div></div>`}
+function gChatList(game,th){const q=gdmQ.trim().toLowerCase(),last=c=>c.msgs[c.msgs.length-1];
+  const row=(id,avh,name,lv,sub,time,un)=>`<button class="crow2" data-cs="${esc(id)}">${avh}<span class="cm"><b>${esc(name)}${lv?` <i>${lv}</i>`:""}</b><small>${esc(sub)}</small></span><span class="cr"><i>${esc(time||"")}</i>${un?`<u>${un}</u>`:""}</span></button>`;
+  const gRow=c=>{const l=last(c);return row(c.id,`<span class="gcic">${c.ic}</span>`,c.label,"",l?l.from+": "+l.text:c.tag||"Nessun messaggio",l&&l.t,0)};
+  const pRow=c=>{const l=last(c);return row(c.id,gdmAv({name:c.p.name,color:c.p.color,photo:c.p.photo},44),c.label,"In partita",l?(l.gm?"Tu: ":"")+l.text:"Scrivi in privato",l&&l.t,0)};
+  const dRow=c=>row("dm:"+c.name,gdmAv(c,44),c.name,"Liv. "+c.lvl,c.last||"Scrivi un messaggio",c.at?gdmTime(c.at):"",c.unread);
+  let h=`<div class="gcl"><h2 class="gclh">Chat</h2><input id="gdmq" class="gclq" placeholder="Cerca una chat o un giocatore…" value="${esc(gdmQ)}" autocomplete="off">`;
+  if(q){const gm=game.filter(c=>c.label.toLowerCase().includes(q)),pm=th.filter(c=>c.label.toLowerCase().includes(q)),dm=(gdmRes||[]).filter(c=>!pm.some(p=>p.label.toLowerCase()===c.name.toLowerCase()));
+    h+=gm.map(gRow).join("")+pm.map(pRow).join("")+dm.map(dRow).join("")||'<p class="sub">Nessun risultato.</p>';return h+"</div>"}
+  h+=`<div class="gcls">Partita</div>`+game.map(gRow).join("");
+  const priv=[...th.filter(c=>c.msgs.length).map(pRow),...gdmList.map(dRow)];
+  h+=`<div class="gcls">Messaggi</div>`+(priv.join("")||`<p class="sub" style="margin:4px 6px 12px">${gatok?"Nessun messaggio privato. Cerca un giocatore per scrivergli.":"Per i messaggi privati entra nel pannello con il tuo nome e il tuo PIN personale."}</p>`);
+  return h+"</div>"}
 // ===== Messaggi privati del GM (con il suo profilo personale) =====
 let gdmList=[],gdmData=null,gdmQ="",gdmRes=null,gdmBusy=false;
 const gpost=(u,b)=>fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}).then(r=>r.json());
@@ -225,8 +237,8 @@ function gdmThreadHTML(w){const o=(gdmData&&gdmData.other&&gdmData.other.name.to
   return `<div class="gchat"><div class="gchin"><div class="gdmbar"><button id="gdmback" aria-label="Torna ai messaggi">‹</button>${gdmAv(o,40)}<span class="dmwho"><b>${esc(o.name)}</b><small class="${gdmData&&gdmData.online?"on":""}">${gdmData&&gdmData.online?"online · ":""}livello ${o.lvl||1}</small></span><button data-gift="${esc(o.name)}">Regala</button></div>
    <div class="gmsgs gcmsgs dmmsgs" id="gcm">${body}</div><div class="gft"><input id="gdmt" placeholder="Scrivi a ${esc(o.name)}…" maxlength="500" autocomplete="off"><button class="send" id="gdms" aria-label="Invia">➤</button></div></div></div>`}
 function wireGDM(){document.querySelectorAll("[data-gdm]").forEach(b=>b.onclick=()=>{chatSel="dm:"+b.dataset.gdm;gdmData=null;render();gLoadDM()});
-  const bk=$("#gdmback");if(bk)bk.onclick=()=>{chatSel="dm";gdmData=null;render();gLoadDM()};
-  const q=$("#gdmq");if(q)q.oninput=()=>{gdmQ=q.value;clearTimeout(q._t);q._t=setTimeout(()=>{if(!gdmQ.trim()){gdmRes=null;render();const e=$("#gdmq");if(e)e.focus();return}gpost("/api/dm/search",{atok:gatok,q:gdmQ}).then(r=>{gdmRes=r.list||[];render();const e=$("#gdmq");if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}})},300)};
+  const bk=$("#gdmback");if(bk)bk.onclick=()=>{chatSel=null;gdmData=null;render();gLoadDM()};const gb=$("#gcback");if(gb)gb.onclick=()=>{chatSel=null;render()};
+  const q=$("#gdmq");if(q)q.oninput=()=>{gdmQ=q.value;clearTimeout(q._t);q._t=setTimeout(()=>{if(!gdmQ.trim()||!gatok){gdmRes=null;render();const e=$("#gdmq");if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}return}gpost("/api/dm/search",{atok:gatok,q:gdmQ}).then(r=>{gdmRes=r.list||[];render();const e=$("#gdmq");if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}})},300)};
   const t=$("#gdmt");if(t){const w=chatSel.slice(3);t.value=window._gdmDraft||"";t.oninput=()=>window._gdmDraft=t.value;if(window._gdmFocus){t.focus();window._gdmFocus=false}
     const go=()=>{const x=t.value.trim();if(!x)return;window._gdmDraft="";t.value="";gpost("/api/dm/send",{atok:gatok,to:w,text:x}).then(r=>{if(r.error)return alert(r.error);gdmData=r;window._gdmFocus=true;render()})};
     t.onkeydown=e=>{if(e.key==="Enter")go()};const sb=$("#gdms");if(sb)sb.onclick=go}
@@ -252,7 +264,7 @@ function wire(){
   document.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>{const i=document.querySelector('.ans[data-r="'+b.dataset.q+'"]');if(i)i.value=b.dataset.a});
   document.querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>{stSel=stSel===b.dataset.st?null:b.dataset.st;render()});
   {const sp=$("#gspk");if(sp)sp.onclick=()=>Voice.toggleDeaf();const ss=$("#ssd");if(ss){const go=()=>{const x=$("#stx").value;if(!x.trim())return;fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({pin,text:x,chan:"pub"})}).then(r=>r.json()).then(r=>{if(r.error)alert(r.error)});$("#stx").value=""};ss.onclick=go;$("#stx").onkeydown=e=>{if(e.key==="Enter")go()}}}
-  document.querySelectorAll("[data-cs]").forEach(b=>b.onclick=()=>{chatSel=b.dataset.cs;render()});
+  document.querySelectorAll("[data-cs]").forEach(b=>b.onclick=()=>{chatSel=b.dataset.cs;if(chatSel.startsWith("dm:")){gdmData=null;gLoadDM()}render()});
   const gs=$("#gsd");if(gs){const go=()=>{const x=$("#gtx").value;if(!x.trim())return;const c=chatSel;const body=c.startsWith("p:")?{chan:"gm",pid:c.slice(2)}:{chan:c==="off"?"off":"pub"};
     fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({pin,text:x,...body})}).then(r=>r.json()).then(r=>{if(r.error)alert(r.error)});$("#gtx").value=""};gs.onclick=go;$("#gtx").onkeydown=e=>{if(e.key==="Enter")go()}}
   document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render()});
