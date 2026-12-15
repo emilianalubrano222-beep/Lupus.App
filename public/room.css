@@ -84,3 +84,5 @@ html,body{background:#0c0709}
 body.nightvid #bgv{display:block}
 #app{position:relative;z-index:1}
 .room.vid{background:transparent}.room.vid .stars{display:none}
+
+.votebtn.inline{position:relative!important;right:auto;bottom:auto!important;display:flex;align-items:center;justify-content:center;margin:8px auto;width:78%;height:46px;flex:none}

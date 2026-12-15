@@ -10,6 +10,7 @@
 const EFL={none:"Solo risposta (nessun effetto)",kill:"Elimina il bersaglio",revive:"Rianima il bersaglio",sac:"Chi usa il potere muore e rianima il bersaglio",killself:"Elimina il bersaglio e muore anche chi usa il potere",sat:"Recluta come Satanista",judge:"Elimina il bersaglio solo se è Satanista",mark:"Segna il bersaglio (nota)",msg:"Recapita il messaggio anonimo",ann:"Annuncia la risposta a tutti",protect:"Proteggi il bersaglio",swarm:"Sciame: muoiono da 0 a 2 giocatori a caso",judgment:"Giudizio Divino: i Cattivi bersagliati muoiono, i Buoni sono salvati",sleep:"Morfeo: nessun potere ha effetto questa notte",rewind:"Riporta indietro di 24 ore",double:"Raddoppia il potere del bersaglio",soul:"Protegge l'anima: se muore stanotte, torna in vita la notte dopo"};const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));const $=s=>document.querySelector(s),FACN={buono:"Buono",cattivo:"Cattivo",solitario:"Solitario",variabile:"Variabile",satanista:"Satanista"},FACP={buono:"Buoni",cattivo:"Cattivi",solitario:"Solitari",variabile:"Variabili",satanista:"Satanisti"};
 const rnd=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n};
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+let gp={};try{gp=JSON.parse(localStorage.getItem("lupus-gmp")||"{}")}catch(e){}
 let chatSel="pub",pin=null,V=null,es=null,counts={},opts={fill:true,sat:false,sol:true},err="",fil="all",tab="gioco",openReq=null;chatSel=null;
 try{pin=sessionStorage.getItem("lupus-pin")}catch(e){}
 try{const s=JSON.parse(localStorage.getItem("lupus-gm")||"{}");counts=s.counts||{};Object.assign(opts,s.opts||{})}catch(e){}
@@ -44,13 +45,14 @@ $("#modal").onclick=()=>$("#modal").hidden=true;
 
 function connect(){if(es)es.close();es=new EventSource("/api/stream?pin="+encodeURIComponent(pin));
   Voice.onUi=()=>{if(V)render()};es.addEventListener("rtc",e=>Voice.signal(JSON.parse(e.data)));
-  es.onmessage=e=>{V=JSON.parse(e.data);Voice.update(V.voice,true);render()};es.onerror=()=>{if(!V){try{sessionStorage.removeItem("lupus-pin")}catch(x){}pin=null;es.close();err="PIN errato.";render()}}}
+  es.onmessage=e=>{const first=!V;V=JSON.parse(e.data);if(first&&(gp.name||gp.photo))api("gmprofile",{name:gp.name,photo:gp.photo});Voice.update(V.voice,true);render()};es.onerror=()=>{if(!V){try{sessionStorage.removeItem("lupus-pin")}catch(x){}pin=null;es.close();err="PIN errato.";render()}}}
 
 function render(){
   const a=$("#app");
   if(!pin||!V){a.innerHTML=`<h1>Pannello GM</h1><p class="sub">Inserisci il PIN mostrato nella finestra del server.</p>
-   <div class="box"><div class="row"><input id="pn" placeholder="PIN" inputmode="numeric"><button class="pri" id="go">Entra</button></div><div class="err">${esc(err)}</div></div>`;
-   $("#go").onclick=()=>{pin=$("#pn").value.trim();try{sessionStorage.setItem("lupus-pin",pin)}catch(e){}err="";connect()};$("#pn").onkeydown=e=>{if(e.key==="Enter")$("#go").click()};return}
+   <div class="box"><div class="row" style="align-items:center"><span id="gpv" style="width:56px;height:56px;border-radius:50%;border:2px solid #c9a24a;background:#222 ${gp.photo?`url(${gp.photo}) center/cover`:''};display:flex;align-items:center;justify-content:center;flex:none">${gp.photo?"":"📷"}</span><input id="gpn" placeholder="Il tuo nome" maxlength="24" value="${esc(gp.name||"")}"><input id="gpf" type="file" accept="image/*" style="display:none"></div><div class="row"><input id="pn" placeholder="PIN" inputmode="numeric"><button class="pri" id="go">Entra</button></div><div class="err">${esc(err)}</div></div>`;
+   $("#gpv").onclick=()=>$("#gpf").click();$("#gpf").onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{const c=document.createElement("canvas");c.width=c.height=96;const x=c.getContext("2d"),q=Math.min(im.width,im.height);x.drawImage(im,(im.width-q)/2,(im.height-q)/2,q,q,0,0,96,96);gp.photo=c.toDataURL("image/jpeg",.7);gp.name=$("#gpn").value;render()};im.src=URL.createObjectURL(f)};
+   $("#go").onclick=()=>{gp.name=$("#gpn").value.trim();try{localStorage.setItem("lupus-gmp",JSON.stringify(gp))}catch(e){};pin=$("#pn").value.trim();try{sessionStorage.setItem("lupus-pin",pin)}catch(e){}err="";connect()};$("#pn").onkeydown=e=>{if(e.key==="Enter")$("#go").click()};return}
   const keep=document.activeElement&&document.activeElement.id,kv=keep?document.activeElement.value:null;
   const ph=V.phase==="night"?`<span class="pill night">Notte ${V.day+1}</span>`:V.phase==="day"?`<span class="pill day">Giorno ${V.day+1}</span>`:V.phase==="lobby"?`<span class="pill">Sala d'attesa</span>`:`<span class="pill day">Giorno ${V.day+1} · ${V.phase==="vote"?"voto":"arringhe"}</span>`;
   let h=`<div class="row" style="justify-content:space-between"><h1>Pannello GM</h1><div class="row">${ph}<span class="pill">${V.rows.length}/20 giocatori</span></div></div>`;
@@ -114,7 +116,7 @@ function viewStanza(){
   let sel="";if(stSel){const p=pl.find(x=>x.id===stSel);if(p){const v=vs[p.id];const t=!v?"Non è in voce":["Microfono acceso","Si è mutato da solo","Muto dal Game Master","Muto automatico"][v.m];
     sel=`<div class="gsel"><b>${esc(p.name)}</b> · ${p.alive?"vivo":"Fantasma"}<br>🎙 ${t}${v&&v.m===2?`<br>Quando: ${esc(v.t||"")} · Perché: ${esc(v.w||"—")}`:v&&v.m===3?`<br>${esc(v.w||"")}`:""}${v?`<div style="margin-top:8px"><button data-vmute="${p.id}">${v.m===2?"🎙 Riattiva":"🔇 Muta"}</button></div>`:""}</div>`}}
   return `${inV?"":`<button class="gvban" id="gv2">🎙 Non sei in stanza: i giocatori non ti vedono né ti sentono. Tocca per entrare in voce</button>`}<div class="gmr2 ${night?"night":""}"><div class="gmr2in">
-   <div class="gmf"><span class="gmav">♛</span><img src="img/cornice.png" alt=""></div><div class="gmlab">Game Master · ${inV?"in stanza":"non ancora in stanza"}</div>
+   <div class="gmf"><span class="gmav" ${V.gmp&&V.gmp.photo?`style="background:url(${V.gmp.photo}) center/cover"`:""}>${V.gmp&&V.gmp.photo?"":"♛"}</span><img src="img/cornice.png" alt=""></div><div class="gmlab">Game Master · ${inV?"in stanza":"non ancora in stanza"}</div>
    <div class="g5">${alive.map(p=>`<button class="gs" data-st="${p.id}"><span class="gav" style="background:${bg(p)}">${tx(p)}${badge(p)}</span><span class="gn">${esc(p.name)}</span></button>`).join("")}</div>
    ${sel}
    <div class="gghosts ${lit?"lit":""}"><span class="gl"><img src="img/fantasma.png" alt="">${dead.length}</span><span class="gr">${dead.map(p=>`<button class="gs" data-st="${p.id}"><span class="gav gh" style="background:${bg(p)}">${tx(p)}<img class="gimg" src="img/fantasma.png" alt=""></span><span class="gn">${esc(p.name)}</span></button>`).join("")}</span></div>

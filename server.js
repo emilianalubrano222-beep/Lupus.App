@@ -96,7 +96,7 @@ function voiceState(){const o={},ph=G.phase,vm=G.vmute||{};
   if(voice.has("gm"))o.gm={m:micOff.has("gm")?1:0};
   return o}
 function viewFor(c){
-  const base={voice:[...voice],vs:voiceState(),room:ROOM,phase:G.phase,corvi:G.corvi||0,sirena:G.sirena||0,sigla:G.siglaOn?G.siglaId:null,nSus:G.nSus||2,day:G.day,dealId:G.dealId,players:G.players.map(pub),specs:G.specs.map(s=>({id:s.id,name:s.name,online:isOn(s.token),color:s.color||null,photo:s.photo||null})),
+  const base={gmp:G.gmp||null,voice:[...voice],vs:voiceState(),room:ROOM,phase:G.phase,corvi:G.corvi||0,sirena:G.sirena||0,sigla:G.siglaOn?G.siglaId:null,nSus:G.nSus||2,day:G.day,dealId:G.dealId,players:G.players.map(pub),specs:G.specs.map(s=>({id:s.id,name:s.name,online:isOn(s.token),color:s.color||null,photo:s.photo||null})),
     ann:G.ann.slice(0,30),board:G.board,chans:slim(chansFor(c))};
   if(c.gm){
     return Object.assign(base,{gm:true,pin:PIN,rows:G.players.map(p=>({id:p.id,name:p.name,alive:p.alive,photo:p.photo||null,online:isOn(p.token),roleId:p.roleId||null,sat:!!p.sat,extra:p.extra||""})),
@@ -332,6 +332,7 @@ http.createServer(async(req,res)=>{
             G.ann.unshift({t:now(),text:p.alive?p.name+" è tornato in vita.":p.name+" è stato eliminato."});break;
           case "clearann":G.ann=[];break;
           case "sat":if(!p)throw "?";p.sat=!!b.sat;break;
+          case "gmprofile":{G.gmp={name:String(b.name||"").trim().slice(0,24),photo:cleanPh(b.photo)};break}
           case "vmic":{if(b.on)micOff.delete("gm");else micOff.add("gm");break}
           case "vmute":{if(!p)throw "?";G.vmute=G.vmute||{};if(b.on)G.vmute[p.id]={why:String(b.why||"").slice(0,120),t:now()};else delete G.vmute[p.id];break}
           case "vmuteall":{G.vmute=G.vmute||{};if(b.on){for(const q of G.players)if(q.alive)G.vmute[q.id]={why:String(b.why||"Silenzio del GM").slice(0,120),t:now()}}else G.vmute={};break}
