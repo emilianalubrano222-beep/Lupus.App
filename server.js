@@ -12,6 +12,30 @@ const fresh=()=>({phase:"lobby",day:0,corvi:0,sirena:0,siglaOn:false,siglaId:"lx
 let G=fresh();
 try{G=Object.assign(G,JSON.parse(fs.readFileSync(SAVE,"utf8")))}catch(e){}
 const save=()=>{try{fs.writeFileSync(SAVE,JSON.stringify(G))}catch(e){}};
+
+// ===== Account dei giocatori: nome unico + PIN, progressi salvati (file accounts.json; più avanti Supabase) =====
+const ACCF=path.join(__dirname,"accounts.json");
+let A={accs:{},toks:{}};try{A=Object.assign(A,JSON.parse(fs.readFileSync(ACCF,"utf8")))}catch(e){}
+const saveA=()=>{try{fs.writeFileSync(ACCF,JSON.stringify(A))}catch(e){}};
+const GIFTS={rosa:{n:"Rosa",c:10,xp:5},candela:{n:"Candela",c:25,xp:5},calice:{n:"Calice",c:40,xp:10},luna:{n:"Luna piena",c:100,xp:20},rombo:{n:"Rombo d'oro",c:150,xp:30},zanna:{n:"Zanna",c:300,xp:50}};
+const pinHash=(pin,salt)=>crypto.scryptSync(String(pin),salt,32).toString("hex");
+const lvlOf=xp=>1+Math.floor((xp||0)/100);
+const accByTok=t=>{const k=t&&A.toks[t];return k?A.accs[k]:null};
+const accOf=p=>p&&p.acc?A.accs[p.acc]:null;
+const newAcc=(name,pin,color,photo)=>{const salt=uid();return{name,salt,pin:pinHash(pin,salt),color,photo,created:Date.now(),xp:0,coins:500,games:0,wins:0,losses:0,byRole:{},byFac:{},recent:[],gifts:{},giftsSent:0}};
+const pubAcc=a=>a&&{name:a.name,color:a.color,photo:a.photo,lvl:lvlOf(a.xp),xp:a.xp%100,games:a.games,wins:a.wins,losses:a.losses,byRole:a.byRole,byFac:a.byFac,recent:a.recent.slice(0,8),gifts:a.gifts};
+const meAcc=a=>a&&Object.assign(pubAcc(a),{coins:a.coins});
+const issue=a=>{const t=uid()+uid();A.toks[t]=a.name.toLowerCase();return t};
+function gmAcc(){const n=G.gmp&&G.gmp.name;if(!n)return null;const k=n.toLowerCase();if(!A.accs[k]){A.accs[k]=newAcc(n,uid(),null,G.gmp.photo||null);A.accs[k].gm=true;saveA()}return A.accs[k]}
+function endGame(winFac,mvpId){const res=[];
+  for(const p of G.players){const a=accOf(p);if(!a||!p.roleId)continue;const R=BY[p.roleId];const fac=p.sat?"satanista":R.fac;
+    const won=winFac==="nessuno"?false:fac===winFac||(fac==="variabile"&&winFac!=="satanista"&&!!p.won);
+    a.games++;if(won)a.wins++;else a.losses++;
+    const br=a.byRole[p.roleId]=a.byRole[p.roleId]||{g:0,w:0};br.g++;if(won)br.w++;
+    const bf=a.byFac[fac]=a.byFac[fac]||{g:0,w:0};bf.g++;if(won)bf.w++;
+    let xp=15+(won?50:0)+(p.alive?10:0),co=20+(won?50:0)+(p.alive?15:0);if(mvpId===p.id){xp+=30;co+=30}
+    a.xp+=xp;a.coins+=co;a.recent.unshift({won,roleId:p.roleId,fac,d:new Date().toISOString().slice(0,10),mvp:mvpId===p.id});a.recent=a.recent.slice(0,20);res.push(p.name)}
+  saveA();return res}
 const clients=new Set(),voice=new Set(),micOff=new Set();
 const log=t=>{G.log.unshift(now()+" "+t);G.log=G.log.slice(0,200)};
 const isOn=t=>[...clients].some(c=>c.token===t);
@@ -74,7 +98,7 @@ const slim=ch=>ch.map(c=>({id:c.id,label:c.label,tag:c.tag,w:c.w,msgs:c.msgs.sli
 const cleanCol=c=>/^#[0-9a-fA-F]{6}$/.test(c||"")?c:null,cleanPh=x=>typeof x==="string"&&x.length<14000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(x)?x:null;
 const ROOM="LupusInTabula-"+require("crypto").randomBytes(5).toString("hex");
 const cid=c=>c.gm?"gm":((who(c.token)||spec(c.token)||{}).id||null);
-const pub=p=>({id:p.id,name:p.name,alive:p.alive,online:isOn(p.token),color:p.color||null,photo:p.photo||null});
+const pub=p=>{const a=accOf(p);return{id:p.id,name:p.name,alive:p.alive,online:isOn(p.token),color:p.color||null,photo:p.photo||null,lvl:a?lvlOf(a.xp):null,acc:!!a}};
 
 function voteView(c,me){
   const v=G.vote;if(!v)return null;
@@ -99,9 +123,9 @@ function voiceState(){const o={},ph=G.phase,vm=G.vmute||{};
   return o}
 function viewFor(c){
   const base={arr:G.arr?{ids:G.arr.order,turn:G.arr.turn,done:!!G.arr.done,cur:G.arr.order[G.arr.turn]||null}:null,gmp:G.gmp||null,voice:[...voice],vs:voiceState(),room:ROOM,phase:G.phase,corvi:G.corvi||0,sirena:G.sirena||0,sigla:G.siglaOn?G.siglaId:null,nSus:G.nSus||2,day:G.day,dealId:G.dealId,players:G.players.map(pub),specs:G.specs.map(s=>({id:s.id,name:s.name,online:isOn(s.token),color:s.color||null,photo:s.photo||null})),
-    ann:G.ann.slice(0,30),board:G.board,chans:slim(chansFor(c))};
+    ann:G.ann.slice(0,30),board:G.board,fx:(G.fx||[]).slice(-5),chans:slim(chansFor(c))};
   if(c.gm){
-    return Object.assign(base,{gm:true,pin:PIN,rows:G.players.map(p=>({id:p.id,name:p.name,alive:p.alive,photo:p.photo||null,online:isOn(p.token),roleId:p.roleId||null,sat:!!p.sat,extra:p.extra||""})),
+    return Object.assign(base,{gm:true,pin:PIN,rows:G.players.map(p=>({id:p.id,name:p.name,alive:p.alive,photo:p.photo||null,online:isOn(p.token),roleId:p.roleId||null,sat:!!p.sat,extra:p.extra||"",lvl:accOf(p)?lvlOf(accOf(p).xp):null,acc:!!accOf(p),coins:accOf(p)?accOf(p).coins:null})),gmCoins:(gmAcc()||{}).coins||0,gmGifts:(gmAcc()||{}).gifts||{},accs:Object.values(A.accs).map(a=>({name:a.name,lvl:lvlOf(a.xp),games:a.games,wins:a.wins,last:a.last||null,pinReset:!!a.pinReset})),
       gmThreads:Object.fromEntries(Object.entries(G.chat.gm).map(([k,v])=>[k,v.slice(-60)])),
       reqs:G.reqs.slice(-60),plan:nightPlan(),pend:(G.pend||[]).filter(x=>!x.done),win:winHint(),log:G.log.slice(0,60),vote:G.vote?Object.assign(voteView(c,null),{tally:tally()}):null});
   }
@@ -249,6 +273,18 @@ http.createServer(async(req,res)=>{
   if(req.method==="POST"&&u.pathname.startsWith("/api/")){
     const b=await body(req);
     try{
+      if(u.pathname==="/api/acc/register"){const name=String(b.name||"").trim().slice(0,24),pin=String(b.pin||"");if(!name)throw "Scrivi un nome.";if(!/^\d{4}$/.test(pin))throw "Il PIN deve avere 4 cifre.";
+        const k=name.toLowerCase();if(A.accs[k])throw "Questo nome è già preso: scegline un altro.";const a=A.accs[k]=newAcc(name,pin,cleanCol(b.color),cleanPh(b.photo));const t=issue(a);saveA();return json(res,200,{atok:t,acc:meAcc(a)})}
+      if(u.pathname==="/api/acc/login"){const k=String(b.name||"").trim().toLowerCase(),a=A.accs[k];if(!a||a.pinReset&&!b.newPin&&false)throw "Nome o PIN sbagliato.";
+        if(a.pinReset){if(!/^\d{4}$/.test(String(b.pin||"")))throw "Il PIN deve avere 4 cifre.";a.salt=uid();a.pin=pinHash(b.pin,a.salt);a.pinReset=false}
+        else if(pinHash(b.pin||"",a.salt)!==a.pin)throw "Nome o PIN sbagliato.";const t=issue(a);saveA();return json(res,200,{atok:t,acc:meAcc(a)})}
+      if(u.pathname==="/api/acc/me"){const a=accByTok(b.atok);if(!a)throw "Accesso scaduto.";if(b.color)a.color=cleanCol(b.color);if(b.photo!==undefined)a.photo=cleanPh(b.photo);if(b.color||b.photo!==undefined)saveA();return json(res,200,{acc:meAcc(a)})}
+      if(u.pathname==="/api/acc/view"){const a=A.accs[String(b.name||"").toLowerCase()];if(!a)throw "Questo giocatore non ha ancora un profilo.";return json(res,200,{acc:pubAcc(a)})}
+      if(u.pathname==="/api/gift"){const a=accByTok(b.atok);if(!a)throw "Accedi per fare regali.";const g=GIFTS[b.gift];if(!g)throw "Regalo sconosciuto.";const q=[1,3,5,10].includes(+b.qty)?+b.qty:1;
+        const to=A.accs[String(b.to||"").toLowerCase()];if(!to)throw "Questo giocatore non ha un profilo.";if(to===a)throw "Non puoi regalare a te stesso.";if(a.coins<g.c*q)throw "Non hai abbastanza monete.";
+        a.coins-=g.c*q;a.giftsSent+=q;to.gifts[b.gift]=(to.gifts[b.gift]||0)+q;to.xp+=g.xp*q;saveA();
+        G.fx=(G.fx||[]).concat({id:uid(),gift:b.gift,from:a.name,to:to.name,q}).slice(-5);
+        pushMsg(G.chat.pub,{t:now(),from:"",text:a.name+" ha regalato "+(q>1?q+" × ":"")+g.n+" a "+to.name,sys:true});changed();return json(res,200,{acc:meAcc(a)})}
       if(u.pathname==="/api/join"){
         const name=String(b.name||"").trim().slice(0,24);
         let p=b.token&&(who(b.token)||spec(b.token));
@@ -258,6 +294,7 @@ http.createServer(async(req,res)=>{
           else if(b.spec){p={id:uid(),token:uid()+uid(),name,color:cleanCol(b.color),photo:cleanPh(b.photo)};G.specs.push(p);log(name+" guarda la partita")}
           else{if(G.phase!=="lobby")throw "La partita è già iniziata: puoi entrare come spettatore.";if(G.players.length>=20)throw "Massimo 20 giocatori.";
             p={id:uid(),token:uid()+uid(),name,alive:true,roleId:null,sat:false,extra:"",color:cleanCol(b.color),photo:cleanPh(b.photo)};G.players.push(p);log(name+" è entrato")}}
+        {const a=accByTok(b.atok);if(a&&a.name.toLowerCase()===p.name.toLowerCase()){p.acc=a.name.toLowerCase();a.last=Date.now();saveA()}}
         changed();return json(res,200,{token:p.token});
       }
       if(u.pathname==="/api/rtc"){
@@ -334,7 +371,11 @@ http.createServer(async(req,res)=>{
             G.ann.unshift({t:now(),text:p.alive?p.name+" è tornato in vita.":p.name+" è stato eliminato."});break;
           case "clearann":G.ann=[];break;
           case "sat":if(!p)throw "?";p.sat=!!b.sat;break;
-          case "gmprofile":{G.gmp={name:String(b.name||"").trim().slice(0,24),photo:cleanPh(b.photo)};break}
+          case "gmprofile":{G.gmp={name:String(b.name||"").trim().slice(0,24),photo:cleanPh(b.photo)};gmAcc();break}
+          case "gift":{const a=gmAcc();if(!a)throw "Scrivi il tuo nome nel pannello GM.";const g=GIFTS[b.gift];if(!g)throw "Regalo sconosciuto.";const q=[1,3,5,10].includes(+b.qty)?+b.qty:1;
+            const to=A.accs[String(b.to||"").toLowerCase()];if(!to)throw "Questo giocatore non ha un profilo.";if(to===a)throw "Non puoi regalare a te stesso.";if(a.coins<g.c*q)throw "Non hai abbastanza monete.";
+            a.coins-=g.c*q;to.gifts[b.gift]=(to.gifts[b.gift]||0)+q;to.xp+=g.xp*q;saveA();G.fx=(G.fx||[]).concat({id:uid(),gift:b.gift,from:"GM "+a.name,to:to.name,q}).slice(-5);
+            pushMsg(G.chat.pub,{t:now(),from:"",text:"Il GM ha regalato "+(q>1?q+" × ":"")+g.n+" a "+to.name,sys:true});break}
           case "vmic":{if(b.on)micOff.delete("gm");else micOff.add("gm");break}
           case "vmute":{if(!p)throw "?";G.vmute=G.vmute||{};if(b.on)G.vmute[p.id]={why:String(b.why||"").slice(0,120),t:now()};else delete G.vmute[p.id];break}
           case "vmuteall":{G.vmute=G.vmute||{};if(b.on){for(const q of G.players)if(q.alive)G.vmute[q.id]={why:String(b.why||"Silenzio del GM").slice(0,120),t:now()}}else G.vmute={};break}
@@ -374,6 +415,8 @@ http.createServer(async(req,res)=>{
           case "kick":G.players=G.players.filter(x=>x.id!==b.pid);G.specs=G.specs.filter(x=>x.id!==b.pid);if(p)log(p.name+" rimosso");break;
           case "reset":{const sp=G.specs,ch=G.chat.spec;G=fresh();G.specs=sp;G.chat.spec=ch;log("Partita azzerata");break}
           case "wipe":G=fresh();break;
+          case "endgame":{const fac=String(b.win||"");if(!["buono","cattivo","solitario","satanista","nessuno"].includes(fac))throw "Scegli chi ha vinto.";const names=endGame(fac,b.mvp||null);G.ann.unshift({t:now(),text:"Partita finita. Punti assegnati a "+names.length+" giocatori."});log("Fine partita: vince "+fac);break}
+          case "resetpin":{const a=A.accs[String(b.name||"").toLowerCase()];if(!a)throw "Account non trovato.";a.pinReset=true;saveA();log("PIN di "+a.name+" azzerato");break}
           default:throw "Azione sconosciuta.";
         }
         changed();return json(res,200,{ok:1});
