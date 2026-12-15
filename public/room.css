@@ -58,3 +58,10 @@ footer input{background:rgba(232,214,170,.14);border:1px solid #8a6a2a;color:#f6
 .room.night footer{background:rgba(10,12,30,.94)}
 .votebtn{bottom:136px!important;z-index:40}
 .room{box-shadow:inset -6px 0 0 #3a8fe0}
+
+/* Chat: sfondo a tinta unita, senza illustrazione */
+.room.solid,.room.solid.night{background:#120a14}
+.room.solid.night{background:#0a1030}
+.room.solid::before{display:none}
+html,body{background:#0c0709}
+#app{height:100lvh}
