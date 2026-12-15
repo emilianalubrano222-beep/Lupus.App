@@ -223,7 +223,7 @@ function nightPlan(){const d=G.day,ap=G.reqs.filter(r=>(r.day===d||r.pend)&&r.st
   return pl}
 function body(req){return new Promise(r=>{let b="";req.on("data",d=>{b+=d;if(b.length>1e6)req.destroy()});req.on("end",()=>{try{r(JSON.parse(b||"{}"))}catch(e){r({})}})})}
 const json=(res,code,o)=>{res.writeHead(code,{"Content-Type":"application/json"});res.end(JSON.stringify(o))};
-const MIME={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".css":"text/css",".webp":"image/webp",".png":"image/png",".jpg":"image/jpeg",".svg":"image/svg+xml",".json":"application/json",".webmanifest":"application/manifest+json"};
+const MIME={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".css":"text/css",".webp":"image/webp",".png":"image/png",".jpg":"image/jpeg",".svg":"image/svg+xml",".json":"application/json",".webmanifest":"application/manifest+json",".mp4":"video/mp4",".mp3":"audio/mpeg",".wav":"audio/wav",".ogg":"audio/ogg",".m4a":"audio/mp4"};
 const who=t=>G.players.find(p=>p.token===t)||null, spec=t=>G.specs.find(s=>s.token===t)||null;
 const pushMsg=(arr,m)=>{arr.push(m);if(arr.length>300)arr.splice(0,arr.length-300)};
 
@@ -381,7 +381,12 @@ http.createServer(async(req,res)=>{
   let f=u.pathname==="/"?"/index.html":u.pathname==="/gm"?"/gm.html":u.pathname;
   const fp=path.normalize(path.join(PUB,f));
   if(!fp.startsWith(PUB)||!fs.existsSync(fp)||fs.statSync(fp).isDirectory()){res.writeHead(404);return res.end("Non trovato")}
-  res.writeHead(200,{"Content-Type":MIME[path.extname(fp)]||"application/octet-stream","Cache-Control":f.startsWith("/carte/")?"public,max-age=86400":"no-cache"});fs.createReadStream(fp).pipe(res);
+  const st=fs.statSync(fp),ct=MIME[path.extname(fp)]||"application/octet-stream",cc=f.startsWith("/carte/")?"public,max-age=86400":"no-cache";
+  const rg=/^bytes=(\d*)-(\d*)$/.exec(req.headers.range||"");
+  if(rg&&(rg[1]||rg[2])){let a0=rg[1]===""?Math.max(st.size-+rg[2],0):+rg[1],b0=rg[1]===""||rg[2]===""?st.size-1:Math.min(+rg[2],st.size-1);
+    if(a0>b0||a0>=st.size){res.writeHead(416,{"Content-Range":"bytes */"+st.size});return res.end()}
+    res.writeHead(206,{"Content-Type":ct,"Cache-Control":cc,"Accept-Ranges":"bytes","Content-Range":`bytes ${a0}-${b0}/${st.size}`,"Content-Length":b0-a0+1});return fs.createReadStream(fp,{start:a0,end:b0}).pipe(res)}
+  res.writeHead(200,{"Content-Type":ct,"Cache-Control":cc,"Accept-Ranges":"bytes","Content-Length":st.size});fs.createReadStream(fp).pipe(res);
 }).listen(PORT,"0.0.0.0",()=>{
   const ips=Object.values(os.networkInterfaces()).flat().filter(i=>i.family==="IPv4"&&!i.internal).map(i=>i.address);
   console.log("\n  LUPUS 0.2 — server avviato\n");
