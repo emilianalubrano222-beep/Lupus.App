@@ -45,9 +45,17 @@ $("#modal").onclick=()=>$("#modal").hidden=true;
 
 function connect(){if(es)es.close();es=new EventSource("/api/stream?pin="+encodeURIComponent(pin));
   Voice.onUi=()=>{if(V)render()};es.addEventListener("rtc",e=>Voice.signal(JSON.parse(e.data)));
-  es.onmessage=e=>{const first=!V;V=JSON.parse(e.data);checkFx();if(first&&(gp.name||gp.photo||gatok))api("gmprofile",{name:gp.name,photo:gp.photo,atok:gatok});Voice.update(V.voice,true);render()};es.onerror=()=>{if(!V){try{sessionStorage.removeItem("lupus-pin")}catch(x){}pin=null;es.close();err="PIN errato.";render()}}}
+  es.onmessage=e=>{const first=!V;V=JSON.parse(e.data);checkFx();gPhase();if(first&&(gp.name||gp.photo||gatok))api("gmprofile",{name:gp.name,photo:gp.photo,atok:gatok});Voice.update(V.voice,true);render()};es.onerror=()=>{if(!V){try{sessionStorage.removeItem("lupus-pin")}catch(x){}pin=null;es.close();err="PIN errato.";render()}}}
 
-function render(){
+let gLastN=null,gTrans=false,gTm=null,gvid=null;
+function gBgv(){if(!gvid){const v=document.createElement("video");v.className="gbgv";v.muted=true;v.playsInline=true;v.setAttribute("playsinline","");v.setAttribute("muted","");v.preload="auto";v.style.display="none";gvid=v}return gvid}
+function gSet(){const v=gBgv();if(gTrans)return;if(gLastN){v.loop=true;v.poster="img/notte.jpg";if(!/notte\.mp4$/.test(v.src))v.src="img/notte.mp4";v.style.display="";const p=v.play();if(p&&p.catch)p.catch(()=>{})}else{v.pause();v.style.display="none"}}
+function gEnd(){if(!gTrans)return;gTrans=false;clearTimeout(gTm);const v=gBgv();v.onended=null;v.onerror=null;gSet()}
+function gStart(toN){const v=gBgv();gTrans=true;v.style.display="";v.loop=false;v.onended=gEnd;v.onerror=gEnd;v.poster=toN?"img/giorno.jpg":"img/notte.jpg";v.src=toN?"img/giorno-notte.mp4":"img/notte-giorno.mp4";const p=v.play();if(p&&p.catch)p.catch(gEnd);clearTimeout(gTm);gTm=setTimeout(gEnd,8000)}
+function gPhase(){if(!V)return;const n=V.phase==="night";if(V.phase==="lobby"){gLastN=false;return gSet()}if(gLastN===null){gLastN=n;return gSet()}if(n!==gLastN){gLastN=n;gStart(n)}}
+function render(){const v=gvid;if(v&&v.parentNode)v.remove();render0();const gr=document.querySelector(".gmr2");if(v&&gr){gr.prepend(v);if((gTrans||gLastN)&&v.paused){const p=v.play();if(p&&p.catch)p.catch(()=>{})}}
+  const tb=document.querySelector(".tabbar");document.documentElement.style.setProperty("--tbh",(tb?tb.offsetHeight:64)+"px")}
+function render0(){
   const a=$("#app");
   if(!pin||!V){a.innerHTML=`<h1>Pannello GM</h1><p class="sub">Inserisci il PIN mostrato nella finestra del server.</p>
    <div class="box"><div class="row" style="align-items:center"><span id="gpv" style="width:56px;height:56px;border-radius:50%;border:2px solid #c9a24a;background:#222 ${gp.photo?`url(${gp.photo}) center/cover`:''};display:flex;align-items:center;justify-content:center;flex:none">${gp.photo?"":"📷"}</span><input id="gpn" placeholder="Il tuo nome" maxlength="24" value="${esc(gp.name||"")}"><input id="gpf" type="file" accept="image/*" style="display:none"></div><div class="row"><input id="gpp" type="password" placeholder="Il tuo PIN personale" inputmode="numeric" maxlength="4"></div><div class="row"><input id="pn" placeholder="PIN del GM" inputmode="numeric"><button class="pri" id="go">Entra</button></div><div class="err">${esc(err)}</div></div>`;
