@@ -1,4 +1,4 @@
-<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <link rel="manifest" href="manifest-gm.webmanifest"><meta name="theme-color" content="#2a1760"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Lupus GM"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="apple-touch-icon" href="icons/icon-180.png"><title>Lupus — Pannello GM</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Cardo:wght@400;700&family=Crimson+Text:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="gmroom.css"><link rel="stylesheet" href="gmpanel.css"><link rel="stylesheet" href="gmdesk.css"><link rel="stylesheet" href="gifts.css"></head><body><script>window.addEventListener("error",function(e){var a=document.getElementById("app");if(a&&(!a.children.length||/Caricamento/.test(a.innerText)))a.innerHTML='<div style="padding:24px;color:#fff;font:16px -apple-system,sans-serif"><h2>Lupus in Tabula</h2><p>Errore di avvio. Mandalo a chi gestisce il gioco:</p><pre style="white-space:pre-wrap;background:#0006;padding:10px;border-radius:8px">'+String(e.message)+" ("+String(e.filename||"").split("/").pop()+":"+e.lineno+")"+"</pre></div>"});</script>
@@ -45,7 +45,7 @@ $("#modal").onclick=()=>$("#modal").hidden=true;
 
 function connect(){if(es)es.close();es=new EventSource("/api/stream?pin="+encodeURIComponent(pin));
   Voice.onUi=()=>{if(V)render()};es.addEventListener("rtc",e=>Voice.signal(JSON.parse(e.data)));
-  es.onmessage=e=>{const first=!V;V=JSON.parse(e.data);checkFx();gPhase();if(first&&(gp.name||gp.photo||gatok))api("gmprofile",{name:gp.name,photo:gp.photo,atok:gatok});Voice.update(V.voice,true);render()};es.onerror=()=>{if(!V){try{sessionStorage.removeItem("lupus-pin")}catch(x){}pin=null;es.close();err="PIN errato.";render()}}}
+  es.onmessage=e=>{const first=!V;V=JSON.parse(e.data);checkVer();checkFx();gPhase();if(first&&(gp.name||gp.photo||gatok))api("gmprofile",{name:gp.name,photo:gp.photo,atok:gatok});Voice.update(V.voice,true);render()};es.onerror=()=>{if(!V){try{sessionStorage.removeItem("lupus-pin")}catch(x){}pin=null;es.close();err="PIN errato.";render()}}}
 
 let gbHide=false;
 function dragBub(el,key,onTap){if(!el)return;try{const p=JSON.parse(localStorage.getItem(key)||"null");if(p){const x=Math.min(Math.max(4,p.x),innerWidth-el.offsetWidth-4),y=Math.min(Math.max(4,p.y),innerHeight-el.offsetHeight-4);Object.assign(el.style,{left:x+"px",top:y+"px",right:"auto",bottom:"auto"})}}catch(e){}
@@ -109,6 +109,7 @@ function playFx(f){const k=GIFTS[f.gift]?f.gift:"rosa",big={rosa:1,candela:1,cal
   const sp=Array.from({length:10},(_,i)=>{const a=i*36*Math.PI/180,r=120+((i*37)%60);return `<i style="--dx:${Math.round(Math.cos(a)*r)}px;--dy:${Math.round(Math.sin(a)*r)}px"></i>`}).join("");
   d.innerHTML=`<div class="gflash"></div><div class="grays"></div>${sp}<div class="gpop" style="--s:${big}">${gsvg(k,160)}</div><div class="gban"><b>${esc(f.from)}</b> ha regalato ${f.q>1?f.q+" × ":""}<b>${esc(GIFTS[k].n)}</b> a <b>${esc(f.to)}</b></div>`;
   document.body.appendChild(d);setTimeout(()=>d.remove(),3400)}
+function checkVer(){if(!V||!V.ver)return;if(!window._ver){window._ver=V.ver;return}if(V.ver!==window._ver&&!window._reloading){window._reloading=true;const t=document.createElement("div");t.className="updtoast";t.textContent="App aggiornata · ricarico…";document.body.appendChild(t);setTimeout(()=>location.reload(),1200)}}
 function checkFx(){if(!V||!V.fx)return;if(!fxInit){V.fx.forEach(f=>fxSeen.add(f.id));fxInit=true;return}V.fx.forEach(f=>{if(!fxSeen.has(f.id)){fxSeen.add(f.id);playFx(f)}})}
 function gmGiftHTML(){if(!gmGift)return"";const tot=GIFTS[gmGift.g].c*gmGift.q,poor=(V.gmCoins||0)<tot;
   return `<div class="gmgift" id="ggbg"><div class="box ggb"><h2>Regala a ${esc(gmGift.to)}</h2><div class="ggr">${Object.keys(GIFTS).map(k=>`<button class="ggi ${gmGift.g===k?"on":""}" data-gg="${k}">${gsvg(k,40)}<small>${GIFTS[k].n}</small><b>◆ ${GIFTS[k].c}</b></button>`).join("")}</div>

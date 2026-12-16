@@ -123,6 +123,7 @@ function chansFor(c){
 }
 const slim=ch=>ch.map(c=>({id:c.id,label:c.label,tag:c.tag,w:c.w,msgs:c.msgs.slice(-60)}));
 const cleanCol=c=>/^#[0-9a-fA-F]{6}$/.test(c||"")?c:null,cleanPh=x=>typeof x==="string"&&x.length<14000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(x)?x:null;
+const VER=process.env.RENDER_GIT_COMMIT||String(Date.now());
 const ROOM="LupusInTabula-"+require("crypto").randomBytes(5).toString("hex");
 const cid=c=>c.gm?"gm":((who(c.token)||spec(c.token)||{}).id||null);
 const pub=p=>{const a=accOf(p);return{id:p.id,name:p.name,alive:p.alive,online:isOn(p.token),color:p.color||null,photo:p.photo||null,lvl:a?lvlOf(a.xp):null,acc:!!a}};
@@ -150,7 +151,7 @@ function voiceState(){const o={},ph=G.phase,vm=G.vmute||{};
   return o}
 function viewFor(c){
   const base={arr:G.arr?{ids:G.arr.order,turn:G.arr.turn,done:!!G.arr.done,cur:G.arr.order[G.arr.turn]||null}:null,gmp:G.gmp||null,voice:[...voice],vs:voiceState(),room:ROOM,phase:G.phase,corvi:G.corvi||0,sirena:G.sirena||0,sigla:G.siglaOn?G.siglaId:null,nSus:G.nSus||2,day:G.day,dealId:G.dealId,players:G.players.map(pub),specs:G.specs.map(s=>({id:s.id,name:s.name,online:isOn(s.token),color:s.color||null,photo:s.photo||null})),
-    post:G.post||null,cards:G.players.some(p=>p.roleId)&&!G.post?shownCards():null,ann:G.ann.slice(0,30),board:G.board,fx:(G.fx||[]).slice(-5),chans:slim(chansFor(c))};
+    ver:VER,post:G.post||null,cards:G.players.some(p=>p.roleId)&&!G.post?shownCards():null,ann:G.ann.slice(0,30),board:G.board,fx:(G.fx||[]).slice(-5),chans:slim(chansFor(c))};
   if(c.gm){
     return Object.assign(base,{gm:true,pin:PIN,rows:G.players.map(p=>({id:p.id,name:p.name,alive:p.alive,photo:p.photo||null,online:isOn(p.token),roleId:p.roleId||null,sat:!!p.sat,extra:p.extra||"",lvl:accOf(p)?lvlOf(accOf(p).xp):null,acc:!!accOf(p),coins:accOf(p)?accOf(p).coins:null})),gmCoins:(gmAcc()||{}).coins||0,gmGifts:(gmAcc()||{}).gifts||{},accs:Object.values(A.accs).map(a=>({name:a.name,lvl:lvlOf(a.xp),games:a.games,wins:a.wins,last:a.last||null,pinReset:!!a.pinReset})),
       allCards:G.players.some(p=>p.roleId)&&!G.post?inPlay():null,gmThreads:Object.fromEntries(Object.entries(G.chat.gm).map(([k,v])=>[k,v.slice(-60)])),

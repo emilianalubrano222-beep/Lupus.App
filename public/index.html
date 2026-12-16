@@ -15,7 +15,7 @@ async function loadAcc(){if(!atok)return;const r=await post("/api/acc/me",{atok}
 const post=(u,b)=>fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}).then(r=>r.json());
 function connect(){if(es)es.close();es=new EventSource("/api/stream?token="+encodeURIComponent(token));
   es.addEventListener("rtc",e=>Voice.signal(JSON.parse(e.data)));
-  es.onmessage=e=>{V=JSON.parse(e.data);checkFx();if(V.me){const tn=!!(V.vote&&V.vote.open&&V.vote.can)||!!(V.phase==="arringa"&&V.arr&&!V.arr.done&&V.arr.cur===V.me.id);if(tn&&!wasTurn&&Voice.on&&!Voice.micOn){Voice.setMic(true);post("/api/rtc",{token,mic:1})}wasTurn=tn;Voice.update(V.voice,canSpeak())}if(V.me===null){token=null;try{localStorage.removeItem("lupus-token")}catch(x){}es.close();V=null}
+  es.onmessage=e=>{V=JSON.parse(e.data);checkVer();checkFx();if(V.me){const tn=!!(V.vote&&V.vote.open&&V.vote.can)||!!(V.phase==="arringa"&&V.arr&&!V.arr.done&&V.arr.cur===V.me.id);if(tn&&!wasTurn&&Voice.on&&!Voice.micOn){Voice.setMic(true);post("/api/rtc",{token,mic:1})}wasTurn=tn;Voice.update(V.voice,canSpeak())}if(V.me===null){token=null;try{localStorage.removeItem("lupus-token")}catch(x){}es.close();V=null}
     if(V&&V.me&&!V.me.spec&&V.me.roleId&&V.dealId&&seenDeal!==V.dealId&&sheet!=="reveal"){const k="lupus-deal";let s=null;try{s=localStorage.getItem(k)}catch(x){}
       if(s!==String(V.dealId)){sheet="reveal";try{localStorage.setItem(k,String(V.dealId))}catch(x){}}seenDeal=V.dealId}
     if(V&&V.corvi!=null){if(lastCorvi!==null&&V.corvi>lastCorvi){crow();if(V.me&&!V.me.spec&&V.vote&&V.vote.can)sheet="vote"}lastCorvi=V.corvi}
@@ -215,6 +215,7 @@ function playFx(f){const k=GIFTS[f.gift]?f.gift:"rosa",big={rosa:1,candela:1,cal
   const sp=Array.from({length:10},(_,i)=>{const a=i*36*Math.PI/180,r=120+((i*37)%60);return `<i style="--dx:${Math.round(Math.cos(a)*r)}px;--dy:${Math.round(Math.sin(a)*r)}px"></i>`}).join("");
   d.innerHTML=`<div class="gflash"></div><div class="grays"></div>${sp}<div class="gpop" style="--s:${big}">${gsvg(k,160)}</div><div class="gban"><b>${esc(f.from)}</b> ha regalato ${f.q>1?f.q+" × ":""}<b>${esc(GIFTS[k].n)}</b> a <b>${esc(f.to)}</b></div>`;
   document.body.appendChild(d);setTimeout(()=>d.remove(),3400)}
+function checkVer(){if(!V||!V.ver)return;if(!window._ver){window._ver=V.ver;return}if(V.ver!==window._ver&&!window._reloading){window._reloading=true;const t=document.createElement("div");t.className="updtoast";t.textContent="App aggiornata · ricarico…";document.body.appendChild(t);setTimeout(()=>location.reload(),1200)}}
 function checkFx(){if(!V||!V.fx)return;if(!fxInit){V.fx.forEach(f=>fxSeen.add(f.id));fxInit=true;return}V.fx.forEach(f=>{if(!fxSeen.has(f.id)){fxSeen.add(f.id);playFx(f)}})}
 
 function dragBub(el,key,onTap){if(!el)return;try{const p=JSON.parse(localStorage.getItem(key)||"null");if(p){const x=Math.min(Math.max(4,p.x),innerWidth-el.offsetWidth-4),y=Math.min(Math.max(4,p.y),innerHeight-el.offsetHeight-4);Object.assign(el.style,{left:x+"px",top:y+"px",right:"auto",bottom:"auto"})}}catch(e){}
@@ -301,4 +302,6 @@ function bind(me){
 async function send(){const tx=$("#tx");if(!tx||!tx.value.trim())return;const text=tx.value;tx.value="";drafts[chan]="";const r=await post("/api/chat",{token,chan,text});if(r.error){msg=r.error;tx.value=text;drafts[chan]=text;alert(r.error)}}
 async function join(){const r=await post("/api/join",{name:prof.name,color:prof.color,photo:prof.photo,spec:$("#sp").checked,token,atok});if(r.error){msg=r.error;return render()}token=r.token;try{localStorage.setItem("lupus-token",token)}catch(e){}msg="";connect()}
 loadAcc().then(()=>render());render();if(token){try{connect()}catch(e){}setTimeout(()=>{if(!V&&token){token=null;try{localStorage.removeItem("lupus-token")}catch(x){}try{es&&es.close()}catch(x){}render()}},12000)}
-</script><script>if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})</script></body></html>
+</script><script>if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})</script><script>/* iPhone: quando si chiude la tastiera la pagina resta spostata in alto; la rimetto a posto */
+document.addEventListener("focusout",e=>{if(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))setTimeout(()=>{if(!/INPUT|TEXTAREA/.test((document.activeElement||{}).tagName||""))window.scrollTo(0,0)},120)});</script>
+</body></html>

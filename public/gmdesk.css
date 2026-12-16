@@ -101,3 +101,6 @@ body{min-height:100vh;min-height:100dvh;background-attachment:scroll!important}
 .ctc{flex:none;width:84px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:0!important;border:0!important;background:none!important;position:relative}
 .ctc img{width:84px;border-radius:8px;border:1px solid #8a6a2a}.ctc small{font-size:11px;color:#e8d9b4;text-align:center;line-height:1.2}
 .ctc u,.cgc u{position:absolute;top:4px;right:4px;text-decoration:none;background:#e0451f;color:#fff;font-size:11px;padding:1px 6px;border-radius:9px}
+/* iPhone: niente zoom automatico quando scrivi (serve testo di almeno 16px) */
+@media(max-width:999px){input,select,textarea{font-size:16px!important}}
+html,body{max-width:100%;overflow-x:hidden}
