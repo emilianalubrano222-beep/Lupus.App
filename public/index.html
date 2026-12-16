@@ -145,7 +145,7 @@ function render(){
   const me=V.me,spec=!!me.spec,alive=V.players.filter(p=>p.alive),dead=V.players.filter(p=>!p.alive);
   if(document.activeElement&&document.activeElement.id==="dmt")window._dmFocus=true;
   const wasFocus=document.activeElement&&document.activeElement.id==="tx";const keepInput=wasFocus?document.activeElement.value:(drafts[chan]||"");
-  const night=V.phase==="night";
+  const night=V.phase==="night"||(V.phase==="lobby"&&!!V.lnight);
   if(scr==="room"&&lastN!==null&&lastN!==night&&!trans)startTrans(night);lastN=night;if(scr!=="room"&&trans)endTrans();warmBg();
   const vid=(night&&scr==="room")||(trans&&scr==="room");let h=`<div class="room ${night?"night":""} ${scr!=="room"?"solid":""} ${vid?"vid":""}">`;
   if(night)h+=`<div class="stars">${Array.from({length:40},(_,i)=>`<i style="left:${(i*37)%97+1}%;top:${(i*53)%55+1}%;width:${1+(i%3)*.5}px;height:${1+(i%3)*.5}px;opacity:${.25+(i%3)*.12}"></i>`).join("")}</div>`;

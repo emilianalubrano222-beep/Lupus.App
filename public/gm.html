@@ -63,7 +63,7 @@ function gPlay(v){const p=v.play();if(p&&p.catch)p.catch(()=>{})}
 function gSet(){const w=gBgv();if(gTrans)return;if(gLastN){w.style.display="";gShow("n");gPlay(w._v.n)}else{w._v.n.pause();w.style.display="none"}}
 function gEnd(){if(!gTrans)return;gTrans=false;clearTimeout(gTm);const w=gBgv();w._v.gn.onended=w._v.ng.onended=null;if(gLastN){w._v.n.currentTime=0}gSet()}
 function gStart(toN){const w=gBgv(),v=toN?w._v.gn:w._v.ng;gTrans=true;w.style.display="";try{v.currentTime=0}catch(e){}v.onended=gEnd;gShow(toN?"gn":"ng");const p=v.play();if(p&&p.catch)p.catch(gEnd);clearTimeout(gTm);gTm=setTimeout(gEnd,8000)}
-function gPhase(){if(!V)return;const n=V.phase==="night";if(V.phase==="lobby"){gLastN=false;return gSet()}if(gLastN===null){gLastN=n;return gSet()}if(n!==gLastN){gLastN=n;gStart(n)}}
+function gPhase(){if(!V)return;const n=V.phase==="night"||(V.phase==="lobby"&&!!V.lnight);if(gLastN===null){gLastN=n;return gSet()}if(n!==gLastN){gLastN=n;gStart(n)}}
 function render(){if(document.activeElement&&document.activeElement.id==="gdmt")window._gdmFocus=true;const v=gvid;if(v&&v.parentNode)v.remove();render0();const gr=document.querySelector(".gmr2");if(v&&gr){gr.prepend(v);if(gTrans||gLastN){for(const k in v._v)if(v._v[k].style.opacity==="1"&&v._v[k].paused)gPlay(v._v[k])}}
   wireGDM();
   const tb=document.querySelector(".tabbar");document.documentElement.style.setProperty("--tbh",(tb?tb.offsetHeight:64)+"px")}
@@ -154,10 +154,10 @@ let stSel=null;
 function gmStrip(){const ph=V.phase,v=V.vote,ar=V.arr,lobby=ph==="lobby";
   const sug=ph==="arringa"&&v&&v.result&&v.result.suspects;
   const b=(t,at,cls)=>`<button class="gsb ${cls||""}" ${at}>${t}</button>`;
-  let h=b("🌙 Notte",'data-gnight="1"',ph==="night"?"on":"")+b("☀️ Giorno",'data-gday="1"',ph==="day"?"on":"")+b("🗳 Voto",`data-act="voteopen" data-stage="${sug?2:1}"`,ph==="vote"?"on":"");
+  const ln=lobby&&V.lnight;let h=b("🌙 Notte",'data-gnight="1"',ph==="night"||ln?"on":"")+b("☀️ Giorno",'data-gday="1"',ph==="day"||(lobby&&!ln)?"on":"")+(lobby?b("🗳 Voto",'disabled title="Distribuisci prima i ruoli"',"off"):b("🗳 Voto",`data-act="voteopen" data-stage="${sug?2:1}"`,ph==="vote"?"on":""));
   if(v&&v.open&&v.turnName)h+=b("⏭ Salta "+esc(v.turnName),'data-act="voteskip"')+b("Chiudi voto",'data-act="voteclose"');
   if(ph==="arringa"&&ar&&!ar.done){const cur=V.players.find(x=>x.id===ar.cur);h+=b("🎤 Prossima arringa"+(cur?" · ora "+esc(cur.name):""),'data-act="arringanext"',"pri")}
-  return `<div class="gstrip">${lobby?'<span class="sub">Distribuisci prima i ruoli dalla scheda Partita.</span>':h}</div>`}
+  return `<div class="gstrip">${h}</div>`}
 function dayConfirm(){const pend=(V.reqs||[]).filter(r=>r.status==="pending");
   if(pend.length&&!confirm(pend.length+(pend.length>1?" richieste sono ancora in attesa":" richiesta è ancora in attesa")+": se passi al giorno adesso non verranno applicate. Vuoi passare al giorno lo stesso?"))return;
   siren();api("dawn",{})}

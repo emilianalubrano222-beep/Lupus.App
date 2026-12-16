@@ -46,3 +46,4 @@
 @media (max-width:999px){.gstrip{position:fixed;left:0;right:0;bottom:var(--tbh,64px);z-index:45}.gmr2{margin-bottom:64px}}
 .gmr2 .gbgw{position:absolute;inset:0;z-index:-1;pointer-events:none}
 .gmr2 .gbgw video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center bottom;transition:opacity .35s}
+.gsb.off{opacity:.45;cursor:not-allowed}
