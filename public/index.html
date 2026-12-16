@@ -228,7 +228,7 @@ function dragBub(el,key,onTap){if(!el)return;try{const p=JSON.parse(localStorage
 // Da computer: il villaggio disegnato continua a destra e a sinistra fino ai bordi
 function extendVillage(){if(innerWidth<1000)return;const col=document.querySelector(".home .st>div");if(!col||col.dataset.ext)return;
   const sv=[...col.children].find(e=>e.tagName==="svg"&&e.style.top==="178px");if(!sv)return;
-  for(const dx of [-1,1,-2,2,-3,3]){const c=sv.cloneNode(true);c.classList.add("vext");c.style.left=(dx*100)+"%";if(Math.abs(dx)%2===1)c.style.transform="scaleX(-1)";col.insertBefore(c,sv)}
+  for(const dx of [-1,1,-2,2,-3,3]){const c=sv.cloneNode(true);c.classList.add("vext");c.querySelectorAll("path,rect,g.st-bl2").forEach(e=>{const d=e.getAttribute("d")||"";if(e.matches("g.st-bl2")||/^M82 158|^M78 70|^M94 14|^M86 106/.test(d)||(e.tagName==="rect"&&e.getAttribute("x")==="92"))e.remove()});c.style.left=(dx*100)+"%";if(Math.abs(dx)%2===1)c.style.transform="scaleX(-1)";col.insertBefore(c,sv)}
   col.dataset.ext="1"}
 function bubble(){if(!V||!V.me)return"";return `<div class="rbub" id="bub" role="button" aria-label="Torna nella stanza"><span class="bubav">♛</span><span class="bubt"><b>Villaggio</b><small>${Voice.on?"in voce · tocca per tornare":"tocca per tornare"}</small></span><button class="bubx" id="bubx" aria-label="Esci dalla stanza">×</button></div>`}
 function leaveRoom(){try{localStorage.removeItem("lupus-token")}catch(e){}if(Voice.on)Voice.leave&&Voice.leave();token=null;V=null;if(es)es.close();popup=null;scr="room";render()}
