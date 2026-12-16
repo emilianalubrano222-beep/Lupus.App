@@ -166,3 +166,17 @@ header .bk{width:40px;height:40px;border-radius:50%;font-size:26px;line-height:1
 .dmft .dmg{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid #8a6a2a;background:#2a1d14;display:flex;align-items:center;justify-content:center;padding:0}
 .ppact{display:flex;gap:8px}.ppact button:not(.pri){padding:10px 18px;border-radius:12px;border:1px solid #c9a24a;background:#2a1d14;color:#f3c26a;font-family:Cinzel,serif;letter-spacing:1px}
 @media(min-width:1000px){.room.solid .clist,.room.solid .thbar,.room.solid #msgs{max-width:760px;margin-left:auto!important;margin-right:auto!important;box-sizing:border-box}.room.solid .dmft{max-width:760px;margin:0 auto}}
+/* ===== Admin e stanza dopo la partita ===== */
+.seat .av{position:relative}
+.admb{position:absolute;left:-4px;top:-4px;width:20px;height:20px;border-radius:50%;background:#2f6cc8;border:2px solid #1a0d05;display:flex;align-items:center;justify-content:center;font-style:normal;z-index:2}
+.seat .av:has(.admb){border-color:#6aa8ff}
+.admt{font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:#9fd0ff;margin-top:-2px}
+.admbtn{width:40px!important;font-size:16px!important;border-color:#6aa8ff!important}
+.admp input{height:46px;border-radius:12px;border:1px solid #8a6a2a;background:rgba(232,214,170,.1);color:#f6ecd0;padding:0 12px;font-family:Cardo,serif;font-size:15px}
+.admp .two button{height:48px}.admn{margin:4px 0 0;font-size:13px;color:#b9a982;line-height:1.4}
+.adm2{margin-top:8px}.adm2 button{height:44px;border-radius:12px;border:1px solid #6aa8ff;background:#10223f;color:#cfe6ff;font-family:Cardo,serif;font-size:15px}.adm2 .dng{border-color:#7a2a2a;background:#2a0f0f;color:#ff9a90}
+.postb{margin:8px 12px 0;border:1px solid #8a6a2a;border-radius:14px;background:rgba(20,13,10,.9);padding:10px 12px;display:flex;flex-direction:column;gap:6px;font-size:14px;flex:none}
+.postt{font-family:Cinzel,serif;font-size:12px;letter-spacing:2px;color:#f3c26a;text-transform:uppercase}
+.postg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px}
+.postw{margin:8px 12px 0;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;border:1px dashed #c9a24a;font-size:14px;background:rgba(20,13,10,.6);flex:none}.postw span{flex:1}.postw i{font-style:normal;color:#8ff0b0}
+@media(min-width:1000px){.room>.postb,.room>.postw{max-width:900px;width:calc(100% - 48px);margin-left:auto;margin-right:auto;box-sizing:border-box}.postg{grid-template-columns:repeat(4,minmax(0,1fr))}}

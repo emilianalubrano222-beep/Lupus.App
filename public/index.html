@@ -158,7 +158,7 @@ function render(){
   if(scr==="room"||!V.chans.find(c=>c.id===chan))chan=(scr==="room"||scr==="list")?main:chan;
   if(!V.chans.find(c=>c.id===chan))chan=V.chans[0]?V.chans[0].id:"pub";
   const ch=V.chans.find(c=>c.id===chan)||V.chans[0];
-  const mlist=m=>{if(m.sys)return `<div class="sysmsg">${esc(m.text)}</div>`;const pp=V.players.find(x=>x.name===m.from);const st=m.gm?"background:#251a4a;color:#f3c26a":`background:${pp?avBg(pp):"#666"}`;return `<div class="msg ${m.gm?"gmm":""}"><span class="ma" style="${st}">${m.gm?"♛":(pp?avTx(pp):esc(ini(m.from)))}</span><span class="mb"><span class="mn">${esc(m.from)}</span><span class="bub">${esc(m.text)}</span></span></div>`};
+  const mlist=m=>{if(m.sys)return `<div class="sysmsg">${esc(m.text)}</div>`;const pp=V.players.find(x=>x.name===m.from);const st=m.gm?"background:#251a4a;color:#f3c26a":`background:${pp?avBg(pp):"#666"}`;return `<div class="msg ${m.gm?"gmm":""}" ${m.id?`data-mid="${m.id}"`:""}><span class="ma" style="${st}">${m.gm?"♛":(pp?avTx(pp):esc(ini(m.from)))}</span><span class="mb"><span class="mn">${esc(m.from)}</span><span class="bub">${esc(m.text)}</span></span></div>`};
   if(scr==="list"){h+=`<div class="clist"><h2>Chat</h2>${resv.map(c=>{const l=c.msgs[c.msgs.length-1],u=unr(c),ic=c.id==="gm"?"♛":c.id==="wolves"?"🐺":c.id==="sat"?"🔥":"💬";return `<button class="crow" data-t="${c.id}"><span class="cic ${c.id}">${ic}</span><span class="cmid"><b>${esc(c.label)}</b>${c.tag?`<em>${esc(c.tag)}</em>`:""}<small>${l?esc(l.from+": "+l.text):"Nessun messaggio"}</small></span><span class="cr"><i>${l&&l.t?esc(l.t):""}</i>${u?`<u>${u}</u>`:""}</span></button>`}).join("")}${dmSection()}</div>`}
   else if(scr==="dm")h+=dmThreadHTML();
   else if(scr==="thread"){seen[chan]=ch.msgs.length;h+=`<div class="thbar"><button id="back" aria-label="Indietro">‹</button><b>${esc(ch.label)}</b><small>${esc(ch.tag||"")}</small></div><div class="msgs" id="msgs">${ch.msgs.length?ch.msgs.map(mlist).join(""):`<div class="empty">Nessun messaggio.</div>`}</div>`}
@@ -167,9 +167,10 @@ function render(){
     h+=`<div class="grid">${alive.map((p,i)=>seat(p,i,me)).join("")}</div>`;
     h+=`<div class="ghosts ${V.vote&&V.vote.open?"lit":""}"><div class="gl"><img src="img/fantasma.png" alt="Fantasmi">${dead.length}</div><div class="gr">${dead.map(ghost).join("")}</div></div>`;
     h+=stageBox();
+    if(V.post)h+=postBox();
     if(!spec&&V.vote&&V.vote.open&&V.vote.can)h+=`<button class="votebtn inline" id="vb">${VICON} Vota ${V.vote.stage===2?"(finale)":""}</button>`;
     if(V.ann.length)h+=`<div class="annbar">📣 ${esc(V.ann[0].text)}</div>`;
-    h+=(MAIN.includes(ch.id)&&ch.id==="pub"?`<div class="sysn ${night?"n":"d"}"><i></i>${V.phase==="lobby"?"Sala d'attesa · chat aperta a tutti":night?"È notte · I vivi non possono scrivere":"È giorno · I morti non possono scrivere"}<i></i></div>`:"")+`<div class="clab ${MAIN.includes(ch.id)?"":"res"}">${esc(ch.label.toUpperCase())} · ${esc(ch.tag||"")}</div><div class="msgs" id="msgs">${ch.msgs.length?ch.msgs.map(mlist).join(""):`<div class="empty">${esc(ch.tag)}. Nessun messaggio.</div>`}</div>`}
+    h+=(MAIN.includes(ch.id)&&ch.id==="pub"?`<div class="sysn ${night?"n":"d"}"><i></i>${V.post?"Partita finita · chat aperta a tutti":V.phase==="lobby"?"Sala d'attesa · chat aperta a tutti":night?"È notte · I vivi non possono scrivere":"È giorno · I morti non possono scrivere"}<i></i></div>`:"")+`<div class="clab ${MAIN.includes(ch.id)?"":"res"}">${esc(ch.label.toUpperCase())} · ${esc(ch.tag||"")}</div><div class="msgs" id="msgs">${ch.msgs.length?ch.msgs.map(mlist).join(""):`<div class="empty">${esc(ch.tag)}. Nessun messaggio.</div>`}</div>`}
   if(scr==="dm")h+=`<footer class="dmft"><button class="vb dmg" id="dmgift" aria-label="Manda un regalo">${gsvg("rosa",24)}</button><input id="dmt" placeholder="Scrivi a ${esc(dmWith||"")}…" maxlength="500" autocomplete="off"><button class="send" id="dms" aria-label="Invia">➤</button></footer>`;
   else if(scr!=="list")h+=`<footer>${vctl(me,spec)}${ch&&ch.w?`<input id="tx" placeholder="Scrivi in ${esc(ch.label)}…" maxlength="400" autocomplete="off"><button class="send" id="snd">➤</button>`:`<div class="closed" aria-label="Chat chiusa">🔒</div>`}${!spec&&me.roleId&&me.alive&&V.phase==="night"?`<button class="bolt" id="pw" aria-label="I miei poteri">⚡</button>`:""}</footer>`;
   if(scr!=="room"&&!spec&&V.vote&&V.vote.open&&V.vote.can)h+=`<button class="votebtn" id="vb">${VICON} Vota ${V.vote.stage===2?"(finale)":""}</button>`;
@@ -216,6 +217,9 @@ function playFx(f){const k=GIFTS[f.gift]?f.gift:"rosa",big={rosa:1,candela:1,cal
 function checkFx(){if(!V||!V.fx)return;if(!fxInit){V.fx.forEach(f=>fxSeen.add(f.id));fxInit=true;return}V.fx.forEach(f=>{if(!fxSeen.has(f.id)){fxSeen.add(f.id);playFx(f)}})}
 
 function bubble(){if(!V||!V.me)return"";const g=V.gm||{};return `<button class="rbub" id="bub" aria-label="Torna nella stanza"><span class="bubav">♛</span><span class="bubt"><b>Villaggio</b><small>${Voice.on?"in voce · tocca per tornare":"tocca per tornare"}</small></span></button>`}
+// ===== Stanza dopo la partita =====
+const FACC={buono:"#7da8ff",cattivo:"#ff7d7d",solitario:"#e0c36a",satanista:"#c79bff",variabile:"#c79bff"};
+function postBox(){const p=V.post;return `<div class="postb"><span class="postt">Ruoli della partita</span><div class="postg">${(p.roles||[]).map(r=>`<span>${esc(r.name)} · <b style="color:${FACC[r.fac]||"#f3c26a"}">${esc(r.role)}</b></span>`).join("")}</div></div><div class="postw"><span>Nuova partita: aspetta che il GM distribuisca i ruoli</span><i>in attesa</i></div>`}
 // ===== Messaggi privati tra profili =====
 let dmList=[],dmWith=null,dmData=null,dmQ="",dmRes=null,dmDraft="",dmBusy=false;
 const dmUnread=()=>dmList.reduce((n,c)=>n+(c.unread||0),0);

@@ -75,3 +75,14 @@ body{min-height:100vh;min-height:100dvh;background-attachment:scroll!important}
 .gchat.full .gft{padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
 .gchat.full .gmsg .bub,.gchat.full .dmm .bub{font-size:15px;line-height:1.4}
 @media(min-width:1000px){.gchat.full{left:214px}}
+/* ===== Admin (GM) ===== */
+.admbox h2 small{float:right;font-family:Cardo,serif;letter-spacing:0;text-transform:none;font-size:14px;color:#9fd0ff}
+.admpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.admp{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px!important;border-radius:12px!important;border:1px solid #8a6a2a!important;background:#140d0a!important;color:#e8d9b4!important;font-size:15px!important;text-align:left}
+.admp i{font-style:normal;font-size:12px;color:#b9a982}.admp:disabled{opacity:.5}
+.admp.on{border:2px solid #6aa8ff!important;background:#10223f!important;color:#f6ecd0!important}.admp.on i{padding:2px 10px;border-radius:10px;background:#2f6cc8;color:#fff}
+.apw{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #3a2a14}.apw span{flex:1;display:flex;flex-direction:column}.apw b{font-weight:400;font-size:15px;color:#f6ecd0}.apw small{font-size:12px;color:#b9a982}
+.sw{width:64px;height:34px;flex:none;border-radius:17px!important;border:1px solid #8a6a2a!important;background:#1c1210!important;color:#b9a982!important;padding:0!important}
+.sw.on{border:2px solid #8a5a10!important;background:linear-gradient(#f3d27a,#c9a24a)!important;color:#1a0d05!important;font-weight:700}
+.postgm{border-color:#a8321f!important;background:#2a0f0c!important}
+.pgl{display:flex;gap:8px;flex-wrap:wrap;font-size:13px}.pgg{padding:4px 10px;border-radius:10px;background:#2a1c10;border:1px solid #c9a24a;color:#f3c26a}.pga{padding:4px 10px;border-radius:10px;background:#10223f;border:1px solid #6aa8ff;color:#cfe6ff}

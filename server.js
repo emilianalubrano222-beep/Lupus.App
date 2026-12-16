@@ -55,6 +55,13 @@ function endGame(winFac,mvpId){const res=[];
     a.xp+=xp;a.coins+=co;a.recent.unshift({won,roleId:p.roleId,fac,d:new Date().toISOString().slice(0,10),mvp:mvpId===p.id});a.recent=a.recent.slice(0,20);res.push(p.name)}
   saveA();return res}
 const clients=new Set(),voice=new Set(),micOff=new Set();
+// ===== Admin (fino a 3) e stanza dopo la partita =====
+function postRoles(){return G.players.filter(p=>p.roleId).map(p=>{const R=BY[p.roleId];return{name:p.name,role:R?R.name:"?",fac:p.sat?"satanista":(R?R.fac:"")}})}
+function closeRoom(why){const keep=G.players.map(p=>({id:p.id,token:p.token,name:p.name,alive:true,roleId:null,sat:false,extra:"",color:p.color,photo:p.photo,acc:p.acc}));
+  const sp=G.specs,gmp=G.gmp;G=fresh();G.players=keep;G.specs=sp;G.gmp=gmp;
+  log("Stanza chiusa"+(why?" ("+why+")":"")+": si torna alla sala d'attesa");G.ann.unshift({t:now(),text:"La stanza è stata chiusa: si torna alla sala d'attesa."})}
+let postEmpty=0;
+setInterval(()=>{if(!G.post)return postEmpty=0;if(clients.size>0){postEmpty=0;return}postEmpty+=15;if(postEmpty>=120){postEmpty=0;closeRoom("sono usciti tutti");save()}},15000);
 const log=t=>{G.log.unshift(now()+" "+t);G.log=G.log.slice(0,200)};
 const isOn=t=>[...clients].some(c=>c.token===t);
 const PASSIVE={1:"Agnello eliminato. Se è stato sbranato fa risorgere 3 Buoni in 3 turni diversi; se è stato linciato fa risorgere 2 Cattivi in 2 turni.",
@@ -88,7 +95,7 @@ function companions(p){
 // Fantasmi tra Fantasmi; spettatori tra spettatori. Nessuna chat privata tra giocatori.
 function chansFor(c){
   const out=[];G.chat.off=G.chat.off||[];
-  const lobby=G.phase==="lobby";
+  const lobby=G.phase==="lobby"||!!G.post;
   const dayOpen=G.phase==="day"||G.phase==="arringa"||G.phase==="vote"; // durante i corvi (silenzio) la pubblica è chiusa
   if(c.gm){
     out.push({id:"pub",label:"Pubblica",tag:lobby?"Aperta a tutti":"GM scrive sempre",w:true,msgs:G.chat.pub});
@@ -141,7 +148,7 @@ function voiceState(){const o={},ph=G.phase,vm=G.vmute||{};
   return o}
 function viewFor(c){
   const base={arr:G.arr?{ids:G.arr.order,turn:G.arr.turn,done:!!G.arr.done,cur:G.arr.order[G.arr.turn]||null}:null,gmp:G.gmp||null,voice:[...voice],vs:voiceState(),room:ROOM,phase:G.phase,corvi:G.corvi||0,sirena:G.sirena||0,sigla:G.siglaOn?G.siglaId:null,nSus:G.nSus||2,day:G.day,dealId:G.dealId,players:G.players.map(pub),specs:G.specs.map(s=>({id:s.id,name:s.name,online:isOn(s.token),color:s.color||null,photo:s.photo||null})),
-    ann:G.ann.slice(0,30),board:G.board,fx:(G.fx||[]).slice(-5),chans:slim(chansFor(c))};
+    post:G.post||null,ann:G.ann.slice(0,30),board:G.board,fx:(G.fx||[]).slice(-5),chans:slim(chansFor(c))};
   if(c.gm){
     return Object.assign(base,{gm:true,pin:PIN,rows:G.players.map(p=>({id:p.id,name:p.name,alive:p.alive,photo:p.photo||null,online:isOn(p.token),roleId:p.roleId||null,sat:!!p.sat,extra:p.extra||"",lvl:accOf(p)?lvlOf(accOf(p).xp):null,acc:!!accOf(p),coins:accOf(p)?accOf(p).coins:null})),gmCoins:(gmAcc()||{}).coins||0,gmGifts:(gmAcc()||{}).gifts||{},accs:Object.values(A.accs).map(a=>({name:a.name,lvl:lvlOf(a.xp),games:a.games,wins:a.wins,last:a.last||null,pinReset:!!a.pinReset})),
       gmThreads:Object.fromEntries(Object.entries(G.chat.gm).map(([k,v])=>[k,v.slice(-60)])),
@@ -269,7 +276,7 @@ function body(req){return new Promise(r=>{let b="";req.on("data",d=>{b+=d;if(b.l
 const json=(res,code,o)=>{res.writeHead(code,{"Content-Type":"application/json"});res.end(JSON.stringify(o))};
 const MIME={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".css":"text/css",".webp":"image/webp",".png":"image/png",".jpg":"image/jpeg",".svg":"image/svg+xml",".json":"application/json",".webmanifest":"application/manifest+json",".mp4":"video/mp4",".mp3":"audio/mpeg",".wav":"audio/wav",".ogg":"audio/ogg",".m4a":"audio/mp4"};
 const who=t=>G.players.find(p=>p.token===t)||null, spec=t=>G.specs.find(s=>s.token===t)||null;
-const pushMsg=(arr,m)=>{arr.push(m);if(arr.length>300)arr.splice(0,arr.length-300)};
+const pushMsg=(arr,m)=>{m.id=m.id||crypto.randomBytes(4).toString("hex");arr.push(m);if(arr.length>300)arr.splice(0,arr.length-300)};
 
 const SRV=http.createServer(async(req,res)=>{
   const u=new URL(req.url,"http://x");
@@ -394,7 +401,7 @@ const SRV=http.createServer(async(req,res)=>{
         if(b.pin!==PIN)return json(res,403,{error:"PIN errato"});
         const p=P(b.pid);
         switch(b.action){
-          case "deal":deal(b.counts,b.fill);break;
+          case "deal":deal(b.counts,b.fill);G.post=null;break;
           case "board":{const d=G.boardDraft;if(!d)throw "Distribuisci prima i ruoli.";G.board={t:now(),roles:d,total:G.players.length};log("Ruoli pubblicati in bacheca");break}
           case "phase":{const ph=b.phase;if(!["night","day"].includes(ph))throw "Fase non valida.";
             if(ph==="night"&&G.phase!=="night"){G.day++;G.corvi=(G.corvi||0)+1}G.phase=ph;G.arr=null;if(ph==="day"){G.vote=null;G.sirena=(G.sirena||0)+1}
@@ -447,7 +454,9 @@ const SRV=http.createServer(async(req,res)=>{
           case "kick":G.players=G.players.filter(x=>x.id!==b.pid);G.specs=G.specs.filter(x=>x.id!==b.pid);if(p)log(p.name+" rimosso");break;
           case "reset":{const sp=G.specs,ch=G.chat.spec;G=fresh();G.specs=sp;G.chat.spec=ch;log("Partita azzerata");break}
           case "wipe":G=fresh();break;
-          case "endgame":{const fac=String(b.win||"");if(!["buono","cattivo","solitario","satanista","nessuno"].includes(fac))throw "Scegli chi ha vinto.";const names=endGame(fac,b.mvp||null);G.ann.unshift({t:now(),text:"Partita finita. Punti assegnati a "+names.length+" giocatori."});log("Fine partita: vince "+fac);break}
+          case "closeroom":closeRoom("dal GM");break;
+          case "delmsg":{const ch=G.chat[b.chan];if(Array.isArray(ch)){const i=ch.findIndex(m=>m.id===b.mid);if(i>=0)ch.splice(i,1)}break}
+          case "endgame":{const fac=String(b.win||"");if(!["buono","cattivo","solitario","satanista","nessuno"].includes(fac))throw "Scegli chi ha vinto.";const names=endGame(fac,b.mvp||null);G.post={t:Date.now(),win:fac,roles:postRoles()};G.ann.unshift({t:now(),text:"Partita finita. Punti assegnati a "+names.length+" giocatori."});log("Fine partita: vince "+fac);break}
           case "resetpin":{const a=A.accs[String(b.name||"").toLowerCase()];if(!a)throw "Account non trovato.";a.pinReset=true;saveA();log("PIN di "+a.name+" azzerato");break}
           default:throw "Azione sconosciuta.";
         }

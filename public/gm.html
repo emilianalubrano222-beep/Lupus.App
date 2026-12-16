@@ -112,7 +112,11 @@ function wireGift(){document.querySelectorAll("[data-gift]").forEach(b=>b.onclic
   const s=document.getElementById("ggs");if(s)s.onclick=async()=>{s.disabled=true;const r=await api("gift",{to:gmGift.to,gift:gmGift.g,qty:gmGift.q});if(r&&r.error){gmGift.err=r.error;return render()}gmGift=null;render()};
   document.querySelectorAll("[data-rpin]").forEach(b=>b.onclick=()=>{if(confirm("Azzerare il PIN di "+b.dataset.rpin+"? Al prossimo accesso ne sceglierà uno nuovo."))api("resetpin",{name:b.dataset.rpin})});
   const eg=document.getElementById("egok");if(eg)eg.onclick=()=>{const w=document.getElementById("egw").value,m=document.getElementById("egm").value;if(!w)return alert("Scegli chi ha vinto.");if(confirm("Chiudere la partita e assegnare punti e monete?"))api("endgame",{win:w,mvp:m||null})}}
-function endBox(){if(V.phase==="lobby")return"";const acc=V.rows.filter(r=>r.acc);
+function postBox(){const on=V.rows.filter(r=>r.online).length;
+  return `<div class="box postgm"><h2>Stanza dopo la partita</h2><p class="sub">La stanza resta aperta anche se esci tu: i giocatori possono restare a chiacchierare della partita. Quando sono usciti tutti da 2 minuti si chiude da sola e si torna alla sala d'attesa. Per una nuova partita distribuisci di nuovo i ruoli.</p>
+  <div class="pgl"><span class="pgg">Ancora collegati: ${on} giocatori</span></div>
+  <button class="dng" id="pgclose" style="width:100%;margin-top:10px">Chiudi la stanza adesso</button></div>`}
+function endBox(){if(V.post)return postBox();if(V.phase==="lobby")return"";const acc=V.rows.filter(r=>r.acc);
   return `<div class="box"><h2>Fine partita</h2><p class="sub">Scegli chi ha vinto: i giocatori con l'account ricevono punti esperienza e monete.</p><div class="row"><select id="egw"><option value="">Chi ha vinto?</option><option value="buono">Buoni</option><option value="cattivo">Cattivi</option><option value="solitario">Solitari</option><option value="satanista">Satanisti</option><option value="nessuno">Nessuno</option></select><select id="egm"><option value="">Migliore della partita (facoltativo)</option>${acc.map(r=>`<option value="${r.id}">${esc(r.name)}</option>`).join("")}</select><button class="pri" id="egok">Chiudi e assegna</button></div>${V.win?`<p class="sub">Suggerimento: ${esc(V.win)}</p>`:""}</div>`}
 function viewGioco(){let h="";const ph=V.phase;
   if(V.win)h+=`<div class="box" style="border-color:#e5484d"><b>🏁 ${esc(V.win)}</b></div>`;
@@ -163,7 +167,7 @@ function viewStanza(){
    <div class="g5">${alive.map(p=>`<button class="gs" data-st="${p.id}"><span class="gav" style="background:${bg(p)}">${tx(p)}${badge(p)}</span><span class="gn">${esc(p.name)}</span></button>`).join("")}</div>
    ${sel}
    <div class="gghosts ${lit?"lit":""}"><span class="gl"><img src="img/fantasma.png" alt="">${dead.length}</span><span class="gr">${dead.map(p=>`<button class="gs" data-st="${p.id}"><span class="gav gh" style="background:${bg(p)}">${tx(p)}<img class="gimg" src="img/fantasma.png" alt=""></span><span class="gn">${esc(p.name)}</span></button>`).join("")}</span></div>
-   <div class="gsys ${night?"n":"d"}">${lobby?"Sala d'attesa · chat aperta a tutti":night?"È notte · I vivi non possono scrivere":"È giorno · I morti non possono scrivere"}</div>
+   <div class="gsys ${night?"n":"d"}">${V.post?"Partita finita · chat aperta a tutti":lobby?"Sala d'attesa · chat aperta a tutti":night?"È notte · I vivi non possono scrivere":"È giorno · I morti non possono scrivere"}</div>
    <div class="gmsgs">${pub.msgs.length?pub.msgs.slice(-40).map(msg).join(""):""}</div>
    <div class="gft"><button class="vb" id="gspk" title="Audio">${Voice.deaf?"🔇":"🔈"}</button><button class="vb ${inV&&Voice.micOn?"live":""}" id="gv" title="Microfono">${inV?(Voice.micOn?"🎙":"🎙̸"):"🎙"}</button><input id="stx" placeholder="Scrivi nella Pubblica come GM…" autocomplete="off"><button class="send" id="ssd">➤</button></div>${gmStrip()}
   </div></div>`}
@@ -236,7 +240,8 @@ function gdmThreadHTML(w){const o=(gdmData&&gdmData.other&&gdmData.other.name.to
   const body=!ms?'<p class="sub" style="text-align:center">Carico…</p>':ms.length?ms.map(m=>m.g&&GIFTS[m.g]?`<div class="gsysm">🎁 ${m.mine?"Hai regalato":esc(o.name)+" ti ha regalato"} ${m.q>1?m.q+" × ":""}${GIFTS[m.g].n}</div>`:`<div class="dmm ${m.mine?"me":""}"><span class="bub">${esc(m.t)}</span><small>${gdmTime(m.at)}</small></div>`).join(""):`<p class="sub" style="text-align:center">Scrivi il primo messaggio a ${esc(o.name)}.</p>`;
   return `<div class="gchat full"><div class="gchin"><div class="gdmbar"><button id="gdmback" aria-label="Torna ai messaggi">‹</button>${gdmAv(o,40)}<span class="dmwho"><b>${esc(o.name)}</b><small class="${gdmData&&gdmData.online?"on":""}">${gdmData&&gdmData.online?"online · ":""}livello ${o.lvl||1}</small></span><button data-gift="${esc(o.name)}">Regala</button></div>
    <div class="gmsgs gcmsgs dmmsgs" id="gcm">${body}</div><div class="gft"><input id="gdmt" placeholder="Scrivi a ${esc(o.name)}…" maxlength="500" autocomplete="off"><button class="send" id="gdms" aria-label="Invia">➤</button></div></div></div>`}
-function wireGDM(){document.querySelectorAll("[data-gdm]").forEach(b=>b.onclick=()=>{chatSel="dm:"+b.dataset.gdm;gdmData=null;render();gLoadDM()});
+function wireAdm(){  const c=$("#pgclose");if(c)c.onclick=()=>{if(confirm("Chiudere la stanza? Tutti tornano alla sala d'attesa."))api("closeroom",{})}}
+function wireGDM(){wireAdm();document.querySelectorAll("[data-gdm]").forEach(b=>b.onclick=()=>{chatSel="dm:"+b.dataset.gdm;gdmData=null;render();gLoadDM()});
   const bk=$("#gdmback");if(bk)bk.onclick=()=>{chatSel=null;gdmData=null;render();gLoadDM()};const gb=$("#gcback");if(gb)gb.onclick=()=>{chatSel=null;render()};
   const q=$("#gdmq");if(q)q.oninput=()=>{gdmQ=q.value;clearTimeout(q._t);q._t=setTimeout(()=>{if(!gdmQ.trim()||!gatok){gdmRes=null;render();const e=$("#gdmq");if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}return}gpost("/api/dm/search",{atok:gatok,q:gdmQ}).then(r=>{gdmRes=r.list||[];render();const e=$("#gdmq");if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}})},300)};
   const t=$("#gdmt");if(t){const w=chatSel.slice(3);t.value=window._gdmDraft||"";t.oninput=()=>window._gdmDraft=t.value;if(window._gdmFocus){t.focus();window._gdmFocus=false}
