@@ -47,6 +47,13 @@ function connect(){if(es)es.close();es=new EventSource("/api/stream?pin="+encode
   Voice.onUi=()=>{if(V)render()};es.addEventListener("rtc",e=>Voice.signal(JSON.parse(e.data)));
   es.onmessage=e=>{const first=!V;V=JSON.parse(e.data);checkFx();gPhase();if(first&&(gp.name||gp.photo||gatok))api("gmprofile",{name:gp.name,photo:gp.photo,atok:gatok});Voice.update(V.voice,true);render()};es.onerror=()=>{if(!V){try{sessionStorage.removeItem("lupus-pin")}catch(x){}pin=null;es.close();err="PIN errato.";render()}}}
 
+let gbHide=false;
+function dragBub(el,key,onTap){if(!el)return;try{const p=JSON.parse(localStorage.getItem(key)||"null");if(p){const x=Math.min(Math.max(4,p.x),innerWidth-el.offsetWidth-4),y=Math.min(Math.max(4,p.y),innerHeight-el.offsetHeight-4);Object.assign(el.style,{left:x+"px",top:y+"px",right:"auto",bottom:"auto"})}}catch(e){}
+  let st=null,mv=false;el.style.touchAction="none";
+  el.onpointerdown=e=>{if(e.target.closest(".bubx"))return;const r=el.getBoundingClientRect();st={x:e.clientX,y:e.clientY,l:r.left,t:r.top};mv=false;el.setPointerCapture(e.pointerId)};
+  el.onpointermove=e=>{if(!st)return;const dx=e.clientX-st.x,dy=e.clientY-st.y;if(!mv&&Math.hypot(dx,dy)<6)return;mv=true;const x=Math.min(Math.max(4,st.l+dx),innerWidth-el.offsetWidth-4),y=Math.min(Math.max(4,st.t+dy),innerHeight-el.offsetHeight-4);Object.assign(el.style,{left:x+"px",top:y+"px",right:"auto",bottom:"auto"})};
+  el.onpointerup=e=>{if(!st)return;st=null;if(mv){const r=el.getBoundingClientRect();try{localStorage.setItem(key,JSON.stringify({x:r.left,y:r.top}))}catch(e){}}else onTap()};
+  el.onpointercancel=()=>{st=null}}
 let gLastN=null,gTrans=false,gTm=null,gvid=null;
 function gBgv(){if(!gvid){const v=document.createElement("video");v.className="gbgv";v.muted=true;v.playsInline=true;v.setAttribute("playsinline","");v.setAttribute("muted","");v.preload="auto";v.style.display="none";gvid=v}return gvid}
 function gSet(){const v=gBgv();if(gTrans)return;if(gLastN){v.loop=true;v.poster="img/notte.jpg";if(!/notte\.mp4$/.test(v.src))v.src="img/notte.mp4";v.style.display="";const p=v.play();if(p&&p.catch)p.catch(()=>{})}else{v.pause();v.style.display="none"}}
@@ -69,9 +76,10 @@ function render0(){
   h+=`<div class="tabbar">${[["gioco","Partita","M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10z"],["stanza","Stanza","M3 11l9-7 9 7v9H3zM9 20v-6h6v6"],["rich","Richieste"+(np?" · "+np:""),"M4 6h16M4 12h16M4 18h10"],["gioc","Giocatori","M3 20a6 6 0 0 1 12 0M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"],["chat","Chat","M4 5h16v11H9l-5 4z"],["altro","Altro","M5 12h.01M12 12h.01M19 12h.01M5 12h2M11 12h2M17 12h2"]].map(([k,t,d])=>`<button class="tb ${(tab===k||(k==="altro"&&(tab==="ruoli"||tab==="log")))?"on":""}" data-tab="${k}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="${d}"/></svg><span>${t}</span></button>`).join("")}</div>`;
   if(err)h+=`<div class="err">${esc(err)}</div>`;
   if(tab==="ruoli")h+=viewRuoli();else if(tab==="log")h+=viewLog();else if(tab==="stanza")h+=(innerWidth>=1000?`<div class="dsk2"><div>${viewStanza()}</div><aside><div class="dskh">Richieste</div>${viewRich()}</aside></div>`:viewStanza());else if(tab==="rich")h+=viewRich();else if(tab==="chat")h+=viewChat();else if(tab==="gioc")h+=viewGiocatori();else if(tab==="altro")h+=viewAltro();else h+=viewGioco();
-  if(tab!=="stanza"&&V.phase!=="lobby")h+=`<button class="gbub" id="gbub" aria-label="Torna alla stanza"><span class="bubav">♛</span><span class="bubt"><b>Stanza · ${V.phase==="night"?"Notte":"Giorno"} ${V.day+1}</b><small>${Voice.on?"sei in voce · tocca per tornare":"tocca per tornare"}</small></span></button>`;
+  if(tab==="stanza")gbHide=false;
+  if(tab!=="stanza"&&V.phase!=="lobby"&&!gbHide)h+=`<div class="gbub" id="gbub" role="button" aria-label="Torna alla stanza"><span class="bubav">♛</span><span class="bubt"><b>Stanza · ${V.phase==="night"?"Notte":"Giorno"} ${V.day+1}</b><small>${Voice.on?"sei in voce · tocca per tornare":"tocca per tornare"}</small></span><button class="bubx" id="gbubx" aria-label="Esci dalla stanza">×</button></div>`;
   h+=gmGiftHTML();
-  a.innerHTML=h;wire();wireGift();{const gb=document.getElementById("gbub");if(gb)gb.onclick=()=>{tab="stanza";render()}}
+  a.innerHTML=h;wire();wireGift();dragBub(document.getElementById("gbub"),"lupus-gbub",()=>{tab="stanza";render()});{const x=document.getElementById("gbubx");if(x)x.onclick=e=>{e.stopPropagation();if(Voice.on&&Voice.leave)Voice.leave();gbHide=true;render()}}
   if(keep&&$("#"+keep)){const el=$("#"+keep);el.focus();if(kv!==null&&"value"in el)el.value=kv}
 }
 function nightRows(){const nr=V.reqs.filter(r=>r.day===V.day).slice().reverse(),pend=nr.filter(r=>r.status==="pending");
