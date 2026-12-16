@@ -136,7 +136,7 @@ header .bk{width:40px;height:40px;border-radius:50%;font-size:26px;line-height:1
 .ppst{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.ppst div{border:1px solid #c9a24a;border-radius:12px;background:#140d0a;padding:8px;text-align:center;display:flex;flex-direction:column}
 .ppst b{font:700 22px Cinzel,serif;color:#f6ecd0}.ppst .g{color:#f3c26a}.ppst .v{color:#6fe39a}.ppst .r{color:#ff8a7a}.ppst small{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#b9a982}
 .pp section{border:1px solid #c9a24a;border-radius:14px;background:#140d0a;padding:12px 14px;display:flex;flex-direction:column;gap:8px}.pp h2{margin:0;font:700 13px Cinzel,serif;letter-spacing:2.5px;text-transform:uppercase;color:#f3c26a}
-.fb{display:flex;align-items:center;gap:8px;font-size:14px}.fb span:first-child{width:76px}.fb i{flex:1;height:8px;border-radius:4px;background:#000a;overflow:hidden}.fb i b{display:block;height:100%}.fb span:last-child{width:40px;text-align:right}
+.pfb{display:flex;align-items:center;gap:8px;font-size:14px}.pfb span:first-child{width:76px}.pfb i{flex:1;height:8px;border-radius:4px;background:#000a;overflow:hidden}.pfb i b{display:block;height:100%}.pfb span:last-child{width:40px;text-align:right}
 .rr,.rg{display:flex;align-items:center;gap:8px;font-size:14px;padding:4px 0;border-bottom:1px solid #3a2a14}.rr span{flex:1}.rr small,.rg small{color:#b9a982}.rg span:nth-child(2){flex:1}
 .rg .w,.rg .l{width:58px;text-align:center;padding:2px 0;border-radius:9px;font-size:12px}.rg .w{background:#1d4a2c;color:#8ff0b0}.rg .l{background:#4a1a14;color:#ffa090}
 .gwall{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}.gw{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border:1px solid #8a6a2a;border-radius:12px;background:#0008}.gw small{font-size:12px}.gw b{color:#f3c26a;font-family:Cinzel,serif;font-size:13px}
@@ -196,3 +196,7 @@ header .bk{width:40px;height:40px;border-radius:50%;font-size:26px;line-height:1
 .czp img{width:100%;max-height:58vh;object-fit:contain;border-radius:12px}.czp b{font-family:Cinzel,serif;font-size:20px;color:#f6ecd0}.czp small{color:#f3c26a;letter-spacing:1px;text-transform:uppercase;font-size:12px}.czp p{margin:4px 0;font-size:15px;line-height:1.45}
 .czp button{height:44px;width:100%;border-radius:12px;border:1px solid #c9a24a;background:#2a1d14;color:#f3c26a;font-family:Cardo,serif;font-size:15px}
 @media(max-width:999px){input,select,textarea{font-size:16px!important}}
+
+/* Schermo intero su iPhone: niente fascia nera in fondo */
+html,body{height:100%;background:#07040b}
+@media(max-width:999px){#app{position:fixed;left:0;right:0;top:0;bottom:0;height:auto!important}}
