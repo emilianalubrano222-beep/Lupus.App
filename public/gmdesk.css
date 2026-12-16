@@ -89,3 +89,15 @@ body{min-height:100vh;min-height:100dvh;background-attachment:scroll!important}
 .pgbtn{display:block;width:100%;height:50px;margin:0 0 12px;border-radius:14px!important;font-size:16px!important}
 .gbub{cursor:grab;user-select:none;-webkit-user-select:none}
 .gbub .bubx{flex:none;width:30px;height:30px;margin-left:4px;border-radius:50%;border:1px solid #7a2a2a;background:#2a0f0f;color:#ff9a90;font-size:20px;line-height:1;padding:0;display:flex;align-items:center;justify-content:center}
+/* Carte in gioco (GM) */
+.cstream .cmsg{display:flex;gap:8px;align-items:flex-start}
+.gmav2{width:28px;height:28px;border-radius:50%;border:2px solid #c9a24a;background:#251a4a;color:#f3c26a;display:flex;align-items:center;justify-content:center;flex:none;font-size:13px}
+.cbub{display:flex;flex-direction:column;gap:4px;padding:8px;border-radius:3px 14px 14px 14px;border:1px solid #c9a24a;background:#2a1c10;max-width:220px}
+.cbub img{width:100%;border-radius:10px;display:block}.cbub b{color:#f6ecd0;font-size:15px}.cbub b i{font-style:normal;color:#f3c26a}.cbub small{color:#b9a982;font-size:12px}
+.cbub .lnk{background:none!important;border:0!important;color:#b9a982!important;text-decoration:underline;padding:0!important;font-size:12px!important;align-self:flex-start}
+.ctray{border-top:2px solid #8a6a2a;background:rgba(20,12,10,.96);padding:8px 10px calc(10px + env(safe-area-inset-bottom))}
+.ctrh{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#f3c26a;font-size:14px;margin-bottom:8px}.ctrh button{padding:6px 12px!important;font-size:13px!important}
+.ctrr{display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px}
+.ctc{flex:none;width:84px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:0!important;border:0!important;background:none!important;position:relative}
+.ctc img{width:84px;border-radius:8px;border:1px solid #8a6a2a}.ctc small{font-size:11px;color:#e8d9b4;text-align:center;line-height:1.2}
+.ctc u,.cgc u{position:absolute;top:4px;right:4px;text-decoration:none;background:#e0451f;color:#fff;font-size:11px;padding:1px 6px;border-radius:9px}

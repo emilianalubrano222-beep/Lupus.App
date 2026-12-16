@@ -56,6 +56,8 @@ function endGame(winFac,mvpId){const res=[];
   saveA();return res}
 const clients=new Set(),voice=new Set(),micOff=new Set();
 // ===== Admin (fino a 3) e stanza dopo la partita =====
+function inPlay(){const c={};for(const p of G.players)if(p.roleId)c[p.roleId]=(c[p.roleId]||0)+1;const o={buono:0,cattivo:1,solitario:2,variabile:3};return Object.entries(c).map(([id,n])=>({id:+id||id,n})).sort((a,b)=>((o[(BY[a.id]||{}).fac]??9)-(o[(BY[b.id]||{}).fac]??9))||String((BY[a.id]||{}).name).localeCompare(String((BY[b.id]||{}).name)))}
+function shownCards(){const all=inPlay();return (G.cshow||[]).map(id=>all.find(c=>String(c.id)===String(id))).filter(Boolean)}
 function postRoles(){return G.players.filter(p=>p.roleId).map(p=>{const R=BY[p.roleId];return{name:p.name,role:R?R.name:"?",fac:p.sat?"satanista":(R?R.fac:"")}})}
 function closeRoom(why){const keep=G.players.map(p=>({id:p.id,token:p.token,name:p.name,alive:true,roleId:null,sat:false,extra:"",color:p.color,photo:p.photo,acc:p.acc}));
   const sp=G.specs,gmp=G.gmp;G=fresh();G.players=keep;G.specs=sp;G.gmp=gmp;
@@ -148,10 +150,10 @@ function voiceState(){const o={},ph=G.phase,vm=G.vmute||{};
   return o}
 function viewFor(c){
   const base={arr:G.arr?{ids:G.arr.order,turn:G.arr.turn,done:!!G.arr.done,cur:G.arr.order[G.arr.turn]||null}:null,gmp:G.gmp||null,voice:[...voice],vs:voiceState(),room:ROOM,phase:G.phase,corvi:G.corvi||0,sirena:G.sirena||0,sigla:G.siglaOn?G.siglaId:null,nSus:G.nSus||2,day:G.day,dealId:G.dealId,players:G.players.map(pub),specs:G.specs.map(s=>({id:s.id,name:s.name,online:isOn(s.token),color:s.color||null,photo:s.photo||null})),
-    post:G.post||null,ann:G.ann.slice(0,30),board:G.board,fx:(G.fx||[]).slice(-5),chans:slim(chansFor(c))};
+    post:G.post||null,cards:G.players.some(p=>p.roleId)&&!G.post?shownCards():null,ann:G.ann.slice(0,30),board:G.board,fx:(G.fx||[]).slice(-5),chans:slim(chansFor(c))};
   if(c.gm){
     return Object.assign(base,{gm:true,pin:PIN,rows:G.players.map(p=>({id:p.id,name:p.name,alive:p.alive,photo:p.photo||null,online:isOn(p.token),roleId:p.roleId||null,sat:!!p.sat,extra:p.extra||"",lvl:accOf(p)?lvlOf(accOf(p).xp):null,acc:!!accOf(p),coins:accOf(p)?accOf(p).coins:null})),gmCoins:(gmAcc()||{}).coins||0,gmGifts:(gmAcc()||{}).gifts||{},accs:Object.values(A.accs).map(a=>({name:a.name,lvl:lvlOf(a.xp),games:a.games,wins:a.wins,last:a.last||null,pinReset:!!a.pinReset})),
-      gmThreads:Object.fromEntries(Object.entries(G.chat.gm).map(([k,v])=>[k,v.slice(-60)])),
+      allCards:G.players.some(p=>p.roleId)&&!G.post?inPlay():null,gmThreads:Object.fromEntries(Object.entries(G.chat.gm).map(([k,v])=>[k,v.slice(-60)])),
       reqs:G.reqs.slice(-60),plan:nightPlan(),pend:(G.pend||[]).filter(x=>!x.done),win:winHint(),log:G.log.slice(0,60),vote:G.vote?Object.assign(voteView(c,null),{tally:tally()}):null});
   }
   const sp=G.specs.find(s=>s.token===c.token);
@@ -401,7 +403,7 @@ const SRV=http.createServer(async(req,res)=>{
         if(b.pin!==PIN)return json(res,403,{error:"PIN errato"});
         const p=P(b.pid);
         switch(b.action){
-          case "deal":deal(b.counts,b.fill);G.post=null;break;
+          case "deal":deal(b.counts,b.fill);G.post=null;G.cshow=[];break;
           case "board":{const d=G.boardDraft;if(!d)throw "Distribuisci prima i ruoli.";G.board={t:now(),roles:d,total:G.players.length};log("Ruoli pubblicati in bacheca");break}
           case "phase":{const ph=b.phase;if(!["night","day"].includes(ph))throw "Fase non valida.";
             if(ph==="night"&&G.phase!=="night"){G.day++;G.corvi=(G.corvi||0)+1}G.phase=ph;G.arr=null;if(ph==="day"){G.vote=null;G.sirena=(G.sirena||0)+1}
@@ -454,6 +456,8 @@ const SRV=http.createServer(async(req,res)=>{
           case "kick":G.players=G.players.filter(x=>x.id!==b.pid);G.specs=G.specs.filter(x=>x.id!==b.pid);if(p)log(p.name+" rimosso");break;
           case "reset":{const sp=G.specs,ch=G.chat.spec;G=fresh();G.specs=sp;G.chat.spec=ch;log("Partita azzerata");break}
           case "wipe":G=fresh();break;
+          case "cshow":{G.cshow=G.cshow||[];const all=inPlay();if(b.all){for(const c of all)if(!G.cshow.some(x=>String(x)===String(c.id)))G.cshow.push(c.id)}else{const c=all.find(x=>String(x.id)===String(b.id));if(!c)throw "Carta non in gioco.";if(!G.cshow.some(x=>String(x)===String(c.id)))G.cshow.push(c.id)}break}
+          case "cunshow":G.cshow=(G.cshow||[]).filter(x=>String(x)!==String(b.id));break;
           case "closeroom":closeRoom("dal GM");break;
           case "delmsg":{const ch=G.chat[b.chan];if(Array.isArray(ch)){const i=ch.findIndex(m=>m.id===b.mid);if(i>=0)ch.splice(i,1)}break}
           case "endgame":{const fac=String(b.win||"");if(!["buono","cattivo","solitario","satanista","nessuno"].includes(fac))throw "Scegli chi ha vinto.";const names=endGame(fac,b.mvp||null);G.post={t:Date.now(),win:fac,roles:postRoles()};G.ann.unshift({t:now(),text:"Partita finita. Punti assegnati a "+names.length+" giocatori."});log("Fine partita: vince "+fac);break}

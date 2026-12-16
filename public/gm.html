@@ -207,6 +207,7 @@ const GCI={pub:"💬",off:"☀️",wolves:"🐺",sat:"🔥",ghost:"👻",ghosts:
 function viewChat(){
   const game=V.chans.map(c=>({id:c.id,label:c.label,tag:c.tag||"",msgs:c.msgs,w:c.id==="pub"||c.id==="off",ic:GCI[c.id]||"💬"}));
   const th=V.rows.map(r=>({id:"p:"+r.id,label:r.name,tag:"Privata con il GM",msgs:V.gmThreads[r.id]||[],w:true,p:r}));
+  if(chatSel==="cards"){if(V.allCards)return gCardsHTML();chatSel=null}
   if(chatSel&&String(chatSel).startsWith("dm:"))return gdmThreadHTML(chatSel.slice(3));
   const cur=chatSel&&[...game,...th].find(c=>c.id===chatSel);
   if(!cur){chatSel=null;return gChatList(game,th)}
@@ -216,6 +217,12 @@ function viewChat(){
   return `<div class="gchat full"><div class="gchin"><div class="gdmbar"><button id="gcback" aria-label="Torna alle chat">‹</button>${av}<span class="dmwho"><b>${esc(cur.label)}</b><small>${esc(cur.tag)}</small></span></div>
    <div class="gmsgs gcmsgs" id="gcm">${cur.msgs.map(mm).join("")||'<p class="sub" style="text-align:center">Nessun messaggio.</p>'}</div>
    ${cur.w?`<div class="gft"><input id="gtx" placeholder="Scrivi${cur.p?" a "+esc(cur.label):" in "+esc(cur.label)} come GM…"><button class="send" id="gsd" aria-label="Invia">➤</button></div>`:'<div class="gft gro">Sola lettura: il GM legge, non scrive qui.</div>'}</div></div>`}
+const GFN={buono:"Buoni",cattivo:"Cattivi",solitario:"Solitari",satanista:"Satanisti",variabile:"Variabili"};
+function gCardsHTML(){const sh=V.cards||[],all=V.allCards||[],rest=all.filter(c=>!sh.some(x=>String(x.id)===String(c.id)));
+  const nm=c=>(BY[c.id]||{}).name||"";
+  return `<div class="gchat full"><div class="gchin"><div class="gdmbar"><button id="gcback" aria-label="Torna alle chat">‹</button><span class="gcic">🃏</span><span class="dmwho"><b>Carte in gioco</b><small>${sh.length} di ${all.length} presentate · i giocatori le vedono qui</small></span></div>
+  <div class="gmsgs gcmsgs cstream" id="gcm">${sh.map(c=>`<div class="cmsg"><span class="ma gmav2">♛</span><div class="cbub"><img src="carte/${c.id}.jpg" alt="${esc(nm(c))}"><b>${esc(nm(c))}${c.n>1?` <i>× ${c.n}</i>`:""}</b><small>${GFN[(BY[c.id]||{}).fac]||""}</small><button class="lnk" data-cun="${c.id}">Ritira</button></div></div>`).join("")||'<p class="sub" style="text-align:center">Tocca una carta qui sotto per presentarla ai giocatori. Compare nella loro chat Carte in gioco, una alla volta.</p>'}</div>
+  <div class="ctray">${rest.length?`<div class="ctrh"><span>Da presentare (${rest.length})</span><button id="cshowall">Presenta tutte</button></div><div class="ctrr">${rest.map(c=>`<button class="ctc" data-cshow="${c.id}"><img src="carte/${c.id}.jpg" alt="${esc(nm(c))}">${c.n>1?`<u>×${c.n}</u>`:""}<small>${esc(nm(c))}</small></button>`).join("")}</div>`:'<div class="ctrh"><span>Tutte le carte sono state presentate.</span></div>'}</div></div></div>`}
 function gChatList(game,th){const q=gdmQ.trim().toLowerCase(),last=c=>c.msgs[c.msgs.length-1];
   const row=(id,avh,name,lv,sub,time,un)=>`<button class="crow2" data-cs="${esc(id)}">${avh}<span class="cm"><b>${esc(name)}${lv?` <i>${lv}</i>`:""}</b><small>${esc(sub)}</small></span><span class="cr"><i>${esc(time||"")}</i>${un?`<u>${un}</u>`:""}</span></button>`;
   const gRow=c=>{const l=last(c);return row(c.id,`<span class="gcic">${c.ic}</span>`,c.label,"",l?l.from+": "+l.text:c.tag||"Nessun messaggio",l&&l.t,0)};
@@ -224,7 +231,7 @@ function gChatList(game,th){const q=gdmQ.trim().toLowerCase(),last=c=>c.msgs[c.m
   let h=`<div class="gcl"><h2 class="gclh">Chat</h2><input id="gdmq" class="gclq" placeholder="Cerca una chat o un giocatore…" value="${esc(gdmQ)}" autocomplete="off">`;
   if(q){const gm=game.filter(c=>c.label.toLowerCase().includes(q)),pm=th.filter(c=>c.label.toLowerCase().includes(q)),dm=(gdmRes||[]).filter(c=>!pm.some(p=>p.label.toLowerCase()===c.name.toLowerCase()));
     h+=gm.map(gRow).join("")+pm.map(pRow).join("")+dm.map(dRow).join("")||'<p class="sub">Nessun risultato.</p>';return h+"</div>"}
-  h+=`<div class="gcls">Partita</div>`+game.map(gRow).join("");
+  h+=`<div class="gcls">Partita</div>`+(V.allCards?row("cards",`<span class="gcic">🃏</span>`,"Carte in gioco","",(V.cards||[]).length+" di "+V.allCards.length+" carte presentate","",0):"")+game.map(gRow).join("");
   const priv=[...th.filter(c=>c.msgs.length).map(pRow),...gdmList.map(dRow)];
   h+=`<div class="gcls">Messaggi</div>`+(priv.join("")||`<p class="sub" style="margin:4px 6px 12px">${gatok?"Nessun messaggio privato. Cerca un giocatore per scrivergli.":"Per i messaggi privati entra nel pannello con il tuo nome e il tuo PIN personale."}</p>`);
   return h+"</div>"}
@@ -245,7 +252,8 @@ function gdmThreadHTML(w){const o=(gdmData&&gdmData.other&&gdmData.other.name.to
   const body=!ms?'<p class="sub" style="text-align:center">Carico…</p>':ms.length?ms.map(m=>m.g&&GIFTS[m.g]?`<div class="gsysm">🎁 ${m.mine?"Hai regalato":esc(o.name)+" ti ha regalato"} ${m.q>1?m.q+" × ":""}${GIFTS[m.g].n}</div>`:`<div class="dmm ${m.mine?"me":""}"><span class="bub">${esc(m.t)}</span><small>${gdmTime(m.at)}</small></div>`).join(""):`<p class="sub" style="text-align:center">Scrivi il primo messaggio a ${esc(o.name)}.</p>`;
   return `<div class="gchat full"><div class="gchin"><div class="gdmbar"><button id="gdmback" aria-label="Torna ai messaggi">‹</button>${gdmAv(o,40)}<span class="dmwho"><b>${esc(o.name)}</b><small class="${gdmData&&gdmData.online?"on":""}">${gdmData&&gdmData.online?"online · ":""}livello ${o.lvl||1}</small></span><button data-gift="${esc(o.name)}">Regala</button></div>
    <div class="gmsgs gcmsgs dmmsgs" id="gcm">${body}</div><div class="gft"><input id="gdmt" placeholder="Scrivi a ${esc(o.name)}…" maxlength="500" autocomplete="off"><button class="send" id="gdms" aria-label="Invia">➤</button></div></div></div>`}
-function wireAdm(){  const c=$("#pgclose");if(c)c.onclick=()=>{if(confirm("Chiudere la stanza? Tutti tornano alla sala d'attesa."))api("closeroom",{})}}
+function wireAdm(){document.querySelectorAll("[data-cshow]").forEach(b=>b.onclick=()=>api("cshow",{id:b.dataset.cshow}));document.querySelectorAll("[data-cun]").forEach(b=>b.onclick=()=>api("cunshow",{id:b.dataset.cun}));{const a=$("#cshowall");if(a)a.onclick=()=>{if(confirm("Presentare tutte le carte rimaste?"))api("cshow",{all:true})}}
+    const c=$("#pgclose");if(c)c.onclick=()=>{if(confirm("Chiudere la stanza? Tutti tornano alla sala d'attesa."))api("closeroom",{})}}
 function wireGDM(){wireAdm();document.querySelectorAll("[data-gdm]").forEach(b=>b.onclick=()=>{chatSel="dm:"+b.dataset.gdm;gdmData=null;render();gLoadDM()});
   const bk=$("#gdmback");if(bk)bk.onclick=()=>{chatSel=null;gdmData=null;render();gLoadDM()};const gb=$("#gcback");if(gb)gb.onclick=()=>{chatSel=null;render()};
   const q=$("#gdmq");if(q)q.oninput=()=>{gdmQ=q.value;clearTimeout(q._t);q._t=setTimeout(()=>{if(!gdmQ.trim()||!gatok){gdmRes=null;render();const e=$("#gdmq");if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}return}gpost("/api/dm/search",{atok:gatok,q:gdmQ}).then(r=>{gdmRes=r.list||[];render();const e=$("#gdmq");if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}})},300)};

@@ -183,3 +183,15 @@ header .bk{width:40px;height:40px;border-radius:50%;font-size:26px;line-height:1
 /* Bolla della stanza: si sposta col dito, X per uscire */
 .rbub{cursor:grab;user-select:none;-webkit-user-select:none}
 .bubx{flex:none;width:30px;height:30px;margin-left:4px;border-radius:50%;border:1px solid #7a2a2a;background:#2a0f0f;color:#ff9a90;font-size:20px;line-height:1;padding:0;display:flex;align-items:center;justify-content:center}
+/* Carte in gioco (giocatori) */
+.cstream{display:flex;flex-direction:column;gap:12px;padding:14px!important}
+.cstream .cmsg{display:flex;gap:8px;align-items:flex-start}
+.gmav2{width:28px;height:28px;border-radius:50%;border:2px solid #c9a24a;background:#251a4a;color:#f3c26a;display:flex;align-items:center;justify-content:center;flex:none;font-size:13px}
+.cbub{display:flex;flex-direction:column;gap:4px;padding:8px;border-radius:3px 14px 14px 14px;border:1px solid #c9a24a;background:#2a1c10;max-width:220px}
+.cbub .cgc{position:relative;padding:0;border:0;background:none}.cbub img{width:100%;border-radius:10px;display:block}
+.cbub b{color:#f6ecd0;font-size:15px}.cbub b i{font-style:normal;color:#f3c26a}.cbub small{color:#b9a982;font-size:12px}
+.cgc u{position:absolute;top:6px;right:6px;text-decoration:none;background:#e0451f;color:#fff;font-size:12px;padding:1px 7px;border-radius:9px}
+.czm{display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(5,3,6,.85)!important}
+.czp{width:100%;max-width:360px;max-height:92vh;overflow:auto;display:flex;flex-direction:column;gap:6px;align-items:center;text-align:center;padding:14px;border-radius:16px;border:1px solid #c9a24a;background:#140d0a;color:#e8d9b4;font-family:Cardo,Georgia,serif}
+.czp img{width:100%;max-height:58vh;object-fit:contain;border-radius:12px}.czp b{font-family:Cinzel,serif;font-size:20px;color:#f6ecd0}.czp small{color:#f3c26a;letter-spacing:1px;text-transform:uppercase;font-size:12px}.czp p{margin:4px 0;font-size:15px;line-height:1.45}
+.czp button{height:44px;width:100%;border-radius:12px;border:1px solid #c9a24a;background:#2a1d14;color:#f3c26a;font-family:Cardo,serif;font-size:15px}
