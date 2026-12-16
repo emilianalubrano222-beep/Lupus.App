@@ -208,7 +208,7 @@ function viewRich(){
   return h+(L.length?L.map(reqCard).join(""):'<div class="box"><p class="sub">Nessuna richiesta.</p></div>')}
 const GCI={pub:"💬",off:"☀️",wolves:"🐺",sat:"🔥",ghost:"👻",ghosts:"👻",spec:"👁",dead:"👻"};
 function viewChat(){
-  const game=V.chans.map(c=>({id:c.id,label:c.label,tag:c.tag||"",msgs:c.msgs,w:c.id==="pub"||c.id==="off",ic:GCI[c.id]||"💬"}));
+  const game=V.chans.map(c=>({id:c.id,label:c.label,tag:c.tag||"",msgs:c.msgs,w:true,ic:GCI[c.id]||"💬"}));
   const th=V.rows.map(r=>({id:"p:"+r.id,label:r.name,tag:"Privata con il GM",msgs:V.gmThreads[r.id]||[],w:true,p:r}));
   if(chatSel==="cards"){if(V.allCards)return gCardsHTML();chatSel=null}
   if(chatSel&&String(chatSel).startsWith("dm:"))return gdmThreadHTML(chatSel.slice(3));
@@ -286,7 +286,7 @@ function wire(){
   document.querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>{stSel=stSel===b.dataset.st?null:b.dataset.st;render()});
   {const sp=$("#gspk");if(sp)sp.onclick=()=>Voice.toggleDeaf();const ss=$("#ssd");if(ss){const go=()=>{const x=$("#stx").value;if(!x.trim())return;fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({pin,text:x,chan:"pub"})}).then(r=>r.json()).then(r=>{if(r.error)alert(r.error)});$("#stx").value=""};ss.onclick=go;$("#stx").onkeydown=e=>{if(e.key==="Enter")go()}}}
   document.querySelectorAll("[data-cs]").forEach(b=>b.onclick=()=>{chatSel=b.dataset.cs;if(chatSel.startsWith("dm:")){gdmData=null;gLoadDM()}render()});
-  const gs=$("#gsd");if(gs){const go=()=>{const x=$("#gtx").value;if(!x.trim())return;const c=chatSel;const body=c.startsWith("p:")?{chan:"gm",pid:c.slice(2)}:{chan:c==="off"?"off":"pub"};
+  const gs=$("#gsd");if(gs){const go=()=>{const x=$("#gtx").value;if(!x.trim())return;const c=chatSel;const body=c.startsWith("p:")?{chan:"gm",pid:c.slice(2)}:{chan:c};
     fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({pin,text:x,...body})}).then(r=>r.json()).then(r=>{if(r.error)alert(r.error)});$("#gtx").value=""};gs.onclick=go;$("#gtx").onkeydown=e=>{if(e.key==="Enter")go()}}
   document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render()});
   document.querySelectorAll("[data-card]").forEach(b=>b.onclick=e=>{e.preventDefault();showModal(+b.dataset.card)});

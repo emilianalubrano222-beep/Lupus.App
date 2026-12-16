@@ -101,10 +101,10 @@ function chansFor(c){
   const dayOpen=G.phase==="day"||G.phase==="arringa"||G.phase==="vote"; // durante i corvi (silenzio) la pubblica è chiusa
   if(c.gm){
     out.push({id:"pub",label:"Pubblica",tag:lobby?"Aperta a tutti":"GM scrive sempre",w:true,msgs:G.chat.pub});
-    out.push({id:"wolves",label:"Lupi",tag:"Solo lettura",w:false,msgs:G.chat.wolves});
-    out.push({id:"sat",label:"Satanisti",tag:"Solo lettura",w:false,msgs:G.chat.sat});
-    out.push({id:"ghost",label:"Fantasmi",tag:"Solo lettura",w:false,msgs:G.chat.ghost});
-    out.push({id:"spec",label:"Spettatori",tag:"Solo lettura",w:false,msgs:G.chat.spec});
+    out.push({id:"wolves",label:"Lupi",tag:"Solo Lupi",w:true,msgs:G.chat.wolves});
+    out.push({id:"sat",label:"Satanisti",tag:"Solo Satanisti",w:true,msgs:G.chat.sat});
+    out.push({id:"ghost",label:"Fantasmi",tag:"Solo Fantasmi",w:true,msgs:G.chat.ghost});
+    out.push({id:"spec",label:"Spettatori",tag:"Solo spettatori",w:true,msgs:G.chat.spec});
     return out;
   }
   const sp=G.specs.find(s=>s.token===c.token);
@@ -362,7 +362,8 @@ const SRV=http.createServer(async(req,res)=>{
           if(b.chan==="pub")pushMsg(G.chat.pub,m);
           else if(b.chan==="off"&&G.phase==="lobby")pushMsg(G.chat.off,m);
           else if(b.chan==="gm"&&P(b.pid)){pushMsg(G.chat.gm[b.pid]=G.chat.gm[b.pid]||[],m)}
-          else throw "Il GM può scrivere nella pubblica o a un giocatore.";
+          else if(["wolves","sat","ghost","spec"].includes(b.chan)){G.chat[b.chan]=G.chat[b.chan]||[];pushMsg(G.chat[b.chan],m)}
+          else throw "Chat non trovata.";
           changed();return json(res,200,{ok:1});
         }
         const cl={token:b.token};const list=chansFor(cl),ch=list.find(x=>x.id===b.chan);
