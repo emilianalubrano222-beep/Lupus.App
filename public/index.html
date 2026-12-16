@@ -85,16 +85,19 @@ function micInfo(p){const v=V.vs&&V.vs[p.id];if(!v)return `<div class="mic-i"><b
   const t=["Microfono acceso","Si è mutato da solo","Muto dal Game Master","Muto automatico"][v.m];
   return `<div class="mic-i ${v.m===2?"gmm2":""}"><b>🎙 ${t}</b>${v.m===2?`<div><b>Quando:</b> alle ${esc(v.t||"")}</div><div><b>Perché:</b> ${esc(v.w||"nessun motivo indicato")}</div><div><b>Da chi:</b> ${esc(v.by||"Game Master")}</div>`:v.m===3?`<div><b>Perché:</b> ${esc(v.w||"")}</div>`:""}</div>`}
 let lastN=null,trans=false,transTm=null;
-function getBgv(){let v=document.getElementById("bgv");
-  if(!v){v=document.createElement("video");v.id="bgv";v.muted=true;v.loop=true;v.playsInline=true;v.setAttribute("playsinline","");v.setAttribute("muted","");v.preload="auto";v.poster="img/notte.jpg";v.src="img/notte.mp4";document.body.prepend(v)}
-  return v}
-function endTrans(){if(!trans)return;trans=false;clearTimeout(transTm);const v=getBgv();v.onended=null;v.onerror=null;v.loop=true;v.poster=lastN?"img/notte.jpg":"img/giorno.jpg";if(lastN)v.src="img/notte.mp4";render()}
-function startTrans(toNight){const v=getBgv();trans=true;v.onended=endTrans;v.onerror=endTrans;v.loop=false;v.poster=toNight?"img/giorno.jpg":"img/notte.jpg";v.src=toNight?"img/giorno-notte.mp4":"img/notte-giorno.mp4";
-  document.body.classList.add("nightvid");const p=v.play();if(p&&p.catch)p.catch(endTrans);clearTimeout(transTm);transTm=setTimeout(endTrans,8000)}
-function bgVideo(on){const v=getBgv();
+// Sfondo animato: 3 video sempre pronti (notte in loop, giorno→notte, notte→giorno), si scambiano senza ricaricare
+function mkV(id,src,loop){let v=document.getElementById(id);if(!v){v=document.createElement("video");v.id=id;v.className="bgvx";v.muted=true;v.loop=loop;v.playsInline=true;v.setAttribute("playsinline","");v.setAttribute("muted","");v.preload="auto";v.src=src;v.style.opacity="0";document.body.prepend(v)}return v}
+function vids(){return{n:mkV("bgv","img/notte.mp4",true),gn:mkV("bgv-gn","img/giorno-notte.mp4",false),ng:mkV("bgv-ng","img/notte-giorno.mp4",false)}}
+function showV(k){const a=vids();for(const x in a){a[x].style.opacity=x===k?"1":"0";if(x!==k&&x!=="n")a[x].pause()}}
+function getBgv(){return vids().n}
+function endTrans(){if(!trans)return;trans=false;clearTimeout(transTm);const a=vids();a.gn.onended=a.ng.onended=null;
+  if(lastN){a.n.currentTime=0;const p=a.n.play();if(p&&p.catch)p.catch(()=>{});showV("n")}else{document.body.classList.remove("nightvid");a.n.pause()}render()}
+function startTrans(toNight){const a=vids(),v=toNight?a.gn:a.ng;trans=true;try{v.currentTime=0}catch(e){}v.onended=endTrans;
+  document.body.classList.add("nightvid");showV(toNight?"gn":"ng");const p=v.play();if(p&&p.catch)p.catch(endTrans);clearTimeout(transTm);transTm=setTimeout(endTrans,8000)}
+function bgVideo(on){const a=vids();
+  if(trans){document.body.classList.add("nightvid");return}
   document.body.classList.toggle("nightvid",!!on);
-  if(trans)return;
-  if(on){if(!/notte\.mp4$/.test(v.src)){v.loop=true;v.src="img/notte.mp4"}const p=v.play();if(p&&p.catch)p.catch(()=>{})}else v.pause()}
+  if(on){showV("n");const p=a.n.play();if(p&&p.catch)p.catch(()=>{})}else{a.n.pause()}}
 let warmed=false;function warmBg(){if(warmed)return;warmed=true;try{setTimeout(()=>{fetch("img/notte-giorno.mp4").catch(()=>{});fetch("img/giorno-notte.mp4").catch(()=>{})},4000)}catch(e){}}
 function ph(){return V.phase==="night"?`Notte ${V.day+1}`:V.phase==="day"?`Giorno ${V.day+1}`:V.phase==="corvi"?`Giorno ${V.day+1} · I corvi`:V.phase==="arringa"?`Giorno ${V.day+1} · Arringhe`:V.phase==="vote"?`Giorno ${V.day+1} · Voto`:"Sala d'attesa"}
 function card(id,cls){return `<img class="cardimg ${cls||""}" src="carte/${id}.jpg" alt="${esc(BY[id].name)}">`}

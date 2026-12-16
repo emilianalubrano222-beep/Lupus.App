@@ -56,12 +56,15 @@ function dragBub(el,key,onTap){if(!el)return;try{const p=JSON.parse(localStorage
   el.onpointerup=e=>{if(!st)return;st=null;if(mv){const r=el.getBoundingClientRect();try{localStorage.setItem(key,JSON.stringify({x:r.left,y:r.top}))}catch(e){}}else onTap()};
   el.onpointercancel=()=>{st=null}}
 let gLastN=null,gTrans=false,gTm=null,gvid=null;
-function gBgv(){if(!gvid){const v=document.createElement("video");v.className="gbgv";v.muted=true;v.playsInline=true;v.setAttribute("playsinline","");v.setAttribute("muted","");v.preload="auto";v.style.display="none";gvid=v}return gvid}
-function gSet(){const v=gBgv();if(gTrans)return;if(gLastN){v.loop=true;v.poster="img/notte.jpg";if(!/notte\.mp4$/.test(v.src))v.src="img/notte.mp4";v.style.display="";const p=v.play();if(p&&p.catch)p.catch(()=>{})}else{v.pause();v.style.display="none"}}
-function gEnd(){if(!gTrans)return;gTrans=false;clearTimeout(gTm);const v=gBgv();v.onended=null;v.onerror=null;gSet()}
-function gStart(toN){const v=gBgv();gTrans=true;v.style.display="";v.loop=false;v.onended=gEnd;v.onerror=gEnd;v.poster=toN?"img/giorno.jpg":"img/notte.jpg";v.src=toN?"img/giorno-notte.mp4":"img/notte-giorno.mp4";const p=v.play();if(p&&p.catch)p.catch(gEnd);clearTimeout(gTm);gTm=setTimeout(gEnd,8000)}
+function gMk(src,loop){const v=document.createElement("video");v.className="gbgv";v.muted=true;v.loop=loop;v.playsInline=true;v.setAttribute("playsinline","");v.setAttribute("muted","");v.preload="auto";v.src=src;v.style.opacity="0";return v}
+function gBgv(){if(!gvid){const w=document.createElement("div");w.className="gbgw";w._v={n:gMk("img/notte.mp4",true),gn:gMk("img/giorno-notte.mp4",false),ng:gMk("img/notte-giorno.mp4",false)};w.append(w._v.ng,w._v.gn,w._v.n);w.style.display="none";gvid=w}return gvid}
+function gShow(k){const w=gBgv();for(const x in w._v){w._v[x].style.opacity=x===k?"1":"0";if(x!==k)w._v[x].pause()}}
+function gPlay(v){const p=v.play();if(p&&p.catch)p.catch(()=>{})}
+function gSet(){const w=gBgv();if(gTrans)return;if(gLastN){w.style.display="";gShow("n");gPlay(w._v.n)}else{w._v.n.pause();w.style.display="none"}}
+function gEnd(){if(!gTrans)return;gTrans=false;clearTimeout(gTm);const w=gBgv();w._v.gn.onended=w._v.ng.onended=null;if(gLastN){w._v.n.currentTime=0}gSet()}
+function gStart(toN){const w=gBgv(),v=toN?w._v.gn:w._v.ng;gTrans=true;w.style.display="";try{v.currentTime=0}catch(e){}v.onended=gEnd;gShow(toN?"gn":"ng");const p=v.play();if(p&&p.catch)p.catch(gEnd);clearTimeout(gTm);gTm=setTimeout(gEnd,8000)}
 function gPhase(){if(!V)return;const n=V.phase==="night";if(V.phase==="lobby"){gLastN=false;return gSet()}if(gLastN===null){gLastN=n;return gSet()}if(n!==gLastN){gLastN=n;gStart(n)}}
-function render(){if(document.activeElement&&document.activeElement.id==="gdmt")window._gdmFocus=true;const v=gvid;if(v&&v.parentNode)v.remove();render0();const gr=document.querySelector(".gmr2");if(v&&gr){gr.prepend(v);if((gTrans||gLastN)&&v.paused){const p=v.play();if(p&&p.catch)p.catch(()=>{})}}
+function render(){if(document.activeElement&&document.activeElement.id==="gdmt")window._gdmFocus=true;const v=gvid;if(v&&v.parentNode)v.remove();render0();const gr=document.querySelector(".gmr2");if(v&&gr){gr.prepend(v);if(gTrans||gLastN){for(const k in v._v)if(v._v[k].style.opacity==="1"&&v._v[k].paused)gPlay(v._v[k])}}
   wireGDM();
   const tb=document.querySelector(".tabbar");document.documentElement.style.setProperty("--tbh",(tb?tb.offsetHeight:64)+"px")}
 function render0(){
@@ -93,7 +96,7 @@ function planBox(){const p=V.plan;if(!p)return"";const mk=(c,t)=>`<p style="marg
   const rows=[...p.deaths.map(x=>mk("#e5484d","<b>"+esc(x.name)+"</b> muore — "+esc(x.why))),...(p.revives||[]).map(x=>mk("#4cc38a","<b>"+esc(x.name)+"</b> torna in vita — "+esc(x.why))),
    ...(p.sats||[]).map(id=>{const r=V.rows.find(z=>z.id===id);return r?mk("#b07cff","<b>"+esc(r.name)+"</b> reclutato tra i Satanisti"):""}),
    ...(p.marks||[]).map(m=>{const r=V.rows.find(z=>z.id===m.id);return `<p class="sub" style="margin:4px 0">Nota su ${r?esc(r.name):"?"}: ${esc(m.text)}</p>`}),...p.notes.map(n=>`<p class="sub" style="margin:4px 0">${esc(n)}</p>`)];
-  return `<div class="box"><h2>All'alba</h2>${rows.join("")||"<p class='sub'>Nessun morto in base alle richieste confermate.</p>"}<button class="pri big" data-act="dawn" data-siren="1" style="width:100%;margin-top:8px">Sorge l'alba: applica e annuncia</button></div>`}
+  return `<div class="box"><h2>All'alba</h2>${rows.join("")||"<p class='sub'>Nessun morto in base alle richieste confermate.</p>"}<button class="pri big" data-act="dawn" data-siren="1" style="width:100%;margin-top:8px">Fai sorgere il giorno</button></div>`}
 function pendBox(){return (V.pend||[]).length?`<div class="box" style="border-color:#e5484d"><h2>Da confermare</h2>${V.pend.map(e=>`<div class="box" style="margin:8px 0"><b>${esc(e.title)}</b><p class="sub" style="margin:4px 0">${esc(e.text)}</p><div class="row"><select class="po" data-e="${e.id}"><option value="none">Nessun effetto</option><option value="revive">Rianima…</option><option value="kill">Elimina…</option><option value="satana">Muoiono tutti i Satanisti</option></select><select class="pt" data-e="${e.id}"><option value="">— giocatore —</option>${V.rows.map(r=>`<option value="${r.id}">${esc(r.name)}${r.alive?"":" (morto)"}</option>`).join("")}</select><button class="pri" data-pend="${e.id}">Applica</button></div></div>`).join("")}</div>`:""}
 function stepper(){const ph=V.phase,on=(k)=>({lobby:"lobby",night:"night",day:"day",arringa:"vote",vote:"vote",corvi:"vote"}[ph]===k);
   const st=(k,t,at)=>`<button class="stp ${on(k)?"on":""}" ${at}>${t}</button>`;
@@ -125,7 +128,7 @@ function wireGift(){document.querySelectorAll("[data-gift]").forEach(b=>b.onclic
 function postBox(){return `<button class="dng pgbtn" id="pgclose">Chiudi la stanza adesso</button>`}
 function endBox(){if(V.post)return postBox();if(V.phase==="lobby")return"";const acc=V.rows.filter(r=>r.acc);
   return `<div class="box"><h2>Fine partita</h2><p class="sub">Scegli chi ha vinto: i giocatori con l'account ricevono punti esperienza e monete.</p><div class="row"><select id="egw"><option value="">Chi ha vinto?</option><option value="buono">Buoni</option><option value="cattivo">Cattivi</option><option value="solitario">Solitari</option><option value="satanista">Satanisti</option><option value="nessuno">Nessuno</option></select><select id="egm"><option value="">Migliore della partita (facoltativo)</option>${acc.map(r=>`<option value="${r.id}">${esc(r.name)}</option>`).join("")}</select><button class="pri" id="egok">Chiudi e assegna</button></div>${V.win?`<p class="sub">Suggerimento: ${esc(V.win)}</p>`:""}</div>`}
-function viewGioco(){let h="";const ph=V.phase;
+function viewGioco(){let h=dawnBox();const ph=V.phase;
   if(V.win)h+=`<div class="box" style="border-color:#e5484d"><b>🏁 ${esc(V.win)}</b></div>`;
   h+=pendBox();
   if(ph==="lobby"){h+=`<div class="box"><h2>Sala d'attesa</h2><p>${V.rows.length} giocatori entrati. I giocatori entrano da <b>${esc(location.origin)}</b></p><button class="pri big" style="width:100%" data-tab="ruoli">Prepara e distribuisci i ruoli</button></div>`}
@@ -155,11 +158,16 @@ function gmStrip(){const ph=V.phase,v=V.vote,ar=V.arr,lobby=ph==="lobby";
   if(v&&v.open&&v.turnName)h+=b("⏭ Salta "+esc(v.turnName),'data-act="voteskip"')+b("Chiudi voto",'data-act="voteclose"');
   if(ph==="arringa"&&ar&&!ar.done){const cur=V.players.find(x=>x.id===ar.cur);h+=b("🎤 Prossima arringa"+(cur?" · ora "+esc(cur.name):""),'data-act="arringanext"',"pri")}
   return `<div class="gstrip">${lobby?'<span class="sub">Distribuisci prima i ruoli dalla scheda Partita.</span>':h}</div>`}
-function dayConfirm(){const p=V.plan||{deaths:[],revives:[],notes:[]};
-  const rows=[...p.deaths.map(x=>`<div style="margin:6px 0"><span style="color:#ff9a8a">●</span> <b>${esc(x.name)}</b> muore <span class="sub">· ${esc(x.why)}</span></div>`),...(p.revives||[]).map(x=>`<div style="margin:6px 0"><span style="color:#6fe39a">●</span> <b>${esc(x.name)}</b> torna in vita <span class="sub">· ${esc(x.why)}</span></div>`)].join("")||'<div class="sub" style="margin:6px 0">Stanotte non muore nessuno.</div>';
-  $("#mcard").innerHTML=`<div class="box" style="width:min(92vw,380px);border:2px solid #c9a24a" onclick="event.stopPropagation()"><h2>Sta per sorgere il giorno</h2>${rows}<p class="sub" style="margin:10px 0">Parte la sirena e si annunciano le morti.</p><button class="pri big" id="dcok" style="width:100%">Conferma e fai sorgere il giorno</button><button id="dcno" style="width:100%;margin-top:8px">Annulla</button></div>`;
+function dayConfirm(){const p=V.plan||{deaths:[],revives:[],notes:[]},pend=(V.reqs||[]).filter(r=>r.status==="pending");
+  const rows=[...p.deaths.map(x=>`<div style="margin:6px 0"><span style="color:#ff9a8a">●</span> <b>${esc(x.name)}</b> <span class="sub">· ${esc(x.why)}</span></div>`),...(p.revives||[]).map(x=>`<div style="margin:6px 0"><span style="color:#6fe39a">●</span> <b>${esc(x.name)}</b> può tornare in vita <span class="sub">· ${esc(x.why)}</span></div>`)].join("")||'<div class="sub" style="margin:6px 0">Stanotte non muore nessuno.</div>';
+  $("#mcard").innerHTML=`<div class="box" style="width:min(92vw,400px);border:2px solid #c9a24a" onclick="event.stopPropagation()"><h2>Sta per sorgere il giorno</h2>
+   ${pend.length?`<p style="margin:6px 0;padding:8px 10px;border:1px solid #a8321f;border-radius:10px;background:#2a0f0c;color:#ffb0a0">⚠ ${pend.length} ${pend.length>1?"richieste sono ancora in attesa":"richiesta è ancora in attesa"}: se non le confermi prima, non verranno applicate.</p>`:""}
+   <p class="sub" style="margin:8px 0 2px">Da annunciare dopo l'alba:</p>${rows}
+   <p class="sub" style="margin:10px 0">Parte la sirena. Nessuno muore subito: annunci tu le vittime una alla volta, con il pulsante "Annuncia".</p><button class="pri big" id="dcok" style="width:100%">Fai sorgere il giorno</button><button id="dcno" style="width:100%;margin-top:8px">Annulla</button></div>`;
   $("#modal").hidden=false;$("#dcno").onclick=()=>$("#modal").hidden=true;
   $("#dcok").onclick=()=>{$("#modal").hidden=true;siren();api("dawn",{})}}
+function dawnBox(){const d=V.dawnPend||[];if(!d.length)return"";
+  return `<div class="dawnb"><div class="dawnh">☀️ Da annunciare</div>${d.map((x,i)=>`<div class="dawnr ${x.kind}"><span class="dawnn"><b>${esc(x.name)}</b><small>${x.kind==="death"?"muore":"torna in vita"} · ${esc(x.why)}</small></span><button class="${x.kind==="death"?"dng":"pri"}" data-dok="${i}">${x.kind==="death"?"☠ Annuncia morte":"✚ Annuncia resurrezione"}</button><button class="dawnx" data-dno="${i}" title="Non applicare">✕</button></div>`).join("")}</div>`}
 function viewStanza(){
   const night=V.phase==="night",lobby=V.phase==="lobby",pl=V.players||[],alive=pl.filter(p=>p.alive),dead=pl.filter(p=>!p.alive),vs=V.vs||{},inV=(V.voice||[]).includes("gm");
   const bg=p=>p.photo?`url(${p.photo}) center/cover`:(p.color||"#7a4fd0"),tx=p=>p.photo?"":esc((p.name||"?").trim()[0].toUpperCase());
@@ -176,6 +184,7 @@ function viewStanza(){
    <div class="g5">${alive.map(p=>`<button class="gs" data-st="${p.id}"><span class="gav" style="background:${bg(p)}">${tx(p)}${badge(p)}</span><span class="gn">${esc(p.name)}</span></button>`).join("")}</div>
    ${sel}
    <div class="gghosts ${lit?"lit":""}"><span class="gl"><img src="img/fantasma.png" alt="">${dead.length}</span><span class="gr">${dead.map(p=>`<button class="gs" data-st="${p.id}"><span class="gav gh" style="background:${bg(p)}">${tx(p)}<img class="gimg" src="img/fantasma.png" alt=""></span><span class="gn">${esc(p.name)}</span></button>`).join("")}</span></div>
+   ${dawnBox()}
    <div class="gsys ${night?"n":"d"}">${V.post?"Partita finita · chat aperta a tutti":lobby?"Sala d'attesa · chat aperta a tutti":night?"È notte · I vivi non possono scrivere":"È giorno · I morti non possono scrivere"}</div>
    <div class="gmsgs">${pub.msgs.length?pub.msgs.slice(-40).map(msg).join(""):""}</div>
    <div class="gft"><button class="vb" id="gspk" title="Audio">${Voice.deaf?"🔇":"🔈"}</button><button class="vb ${inV&&Voice.micOn?"live":""}" id="gv" title="Microfono">${inV?(Voice.micOn?"🎙":"🎙̸"):"🎙"}</button><input id="stx" placeholder="Scrivi nella Pubblica come GM…" autocomplete="off"><button class="send" id="ssd">➤</button></div>${gmStrip()}
@@ -204,7 +213,7 @@ function reqCard(r){return `<div class="box" style="margin:8px 0;${r.status==="p
    ${r.status==="pending"&&r.kind==="power"?`<div class="row" style="margin:6px 0"><span class="sub">Effetto se approvi:</span><select class="eff" data-r="${r.id}">${(r.effs||[]).map(e=>`<option value="${e}" ${e===r.eff?"selected":""}>${esc(EFL[e]||e)}</option>`).join("")}</select></div>`:""}${r.status==="pending"?`<div class="row"><input class="ans" data-r="${r.id}" value="${esc((r.suggest||"").split(" (")[0])}" placeholder="Risposta al giocatore (es. Buono / Cattivo)" style="flex:1"><button class="pri" data-ok="${r.id}">Conferma</button>${r.kind==="manual"?`<button data-ok="${r.id}" data-kill="1" ${r.target?"":"disabled"}>Conferma ed elimina bersaglio</button>`:""}<button class="dng" data-no="${r.id}">Rifiuta</button></div>
    <div class="row" style="margin-top:6px"><button data-q="${r.id}" data-a="Buono">Buono</button><button data-q="${r.id}" data-a="Cattivo">Cattivo</button><button data-q="${r.id}" data-a="Sì">Sì</button><button data-q="${r.id}" data-a="No">No</button></div>`:(r.answer?`<p class="sub">Risposta: ${esc(r.answer)}</p>`:"")}</div>`}
 function viewRich(){
-  const L=V.reqs.slice().reverse(),live=V.rows.filter(r=>r.alive);let h="";
+  const L=V.reqs.slice().reverse(),live=V.rows.filter(r=>r.alive);let h=dawnBox();
   if(V.phase==="night")h+=planBox()+`<div class="box"><div class="row"><select id="kq" style="flex:1"><option value="">Elimina a mano…</option>${live.map(r=>`<option value="${r.id}">${esc(r.name)}</option>`).join("")}</select><button class="dng" id="kb">Elimina</button></div></div>`;
   return h+(L.length?L.map(reqCard).join(""):'<div class="box"><p class="sub">Nessuna richiesta.</p></div>')}
 const GCI={pub:"💬",off:"☀️",wolves:"🐺",sat:"🔥",ghost:"👻",ghosts:"👻",spec:"👁",dead:"👻"};
@@ -293,14 +302,15 @@ function wire(){
   document.querySelectorAll("[data-card]").forEach(b=>b.onclick=e=>{e.preventDefault();showModal(+b.dataset.card)});
   document.querySelectorAll("[data-gnight]").forEach(b=>b.onclick=()=>{crow();api("phase",{phase:"night"})});
   document.querySelectorAll("[data-gday]").forEach(b=>b.onclick=()=>{if(V.phase==="night")dayConfirm();else{siren();api("phase",{phase:"day"})}});
-  document.querySelectorAll("[data-phase]").forEach(b=>b.onclick=()=>{if(b.dataset.siren)siren();api("phase",{phase:b.dataset.phase})});
+  document.querySelectorAll("[data-phase]").forEach(b=>b.onclick=()=>{if(b.dataset.phase==="day"&&V.phase==="night"){dayConfirm();return}if(b.dataset.siren)siren();api("phase",{phase:b.dataset.phase})});
+  document.querySelectorAll("[data-dok]").forEach(b=>b.onclick=()=>api("dawnok",{i:+b.dataset.dok}));document.querySelectorAll("[data-dno]").forEach(b=>b.onclick=()=>{if(confirm("Non applicare questa "+(b.closest(".dawnr").classList.contains("death")?"morte":"resurrezione")+"?"))api("dawnno",{i:+b.dataset.dno})});
   document.querySelectorAll("[data-alive]").forEach(b=>b.onclick=()=>{const r=V.rows.find(x=>x.id===b.dataset.alive);api("alive",{pid:r.id,alive:!r.alive})});
   document.querySelectorAll("[data-reveal]").forEach(b=>b.onclick=()=>api("reveal",{pid:b.dataset.reveal}));
   document.querySelectorAll("[data-gf]").forEach(b=>b.onclick=()=>{gfil=b.dataset.gf;render()});{const gm_=$("#gma");if(gm_)gm_.onclick=()=>{const on=!Object.values(V.vs||{}).some(v=>v.m===2);const why=on?prompt("Perché muti tutti? (resta visibile ai giocatori)","")||"Silenzio richiesto dal GM":"";api("vmuteall",{on,why})}}
   document.querySelectorAll("[data-kick]").forEach(b=>b.onclick=()=>{if(confirm("Rimuovere il giocatore?"))api("kick",{pid:b.dataset.kick})});
   document.querySelectorAll(".ex").forEach(i=>i.onchange=()=>api("extra",{pid:i.dataset.id,text:i.value}));
   {const gx=$("#gx");if(gx)gx.onclick=()=>Voice.leave();const gvf=async()=>{if(Voice.on){Voice.toggleMic();api("vmic",{on:Voice.micOn});return}Voice.init("gm",{pin});if(!(await Voice.join())){alert(Voice.err);return}Voice.update(V.voice,true);await Voice.connectExisting();render()};const gvx=()=>alert("La voce dell'app è in pausa per ora: usate la chiamata su Discord. Il pulsante resta qui per quando la riattiviamo.");const gv=$("#gv");if(gv)gv.onclick=VOICE_OFF?gvx:gvf;const gv2=$("#gv2");if(gv2)gv2.onclick=VOICE_OFF?gvx:gvf}
-  document.querySelectorAll("[data-act]").forEach(b=>b.onclick=()=>{const k=b.dataset.act;
+  document.querySelectorAll("[data-act]").forEach(b=>b.onclick=()=>{const k=b.dataset.act;if(k==="dawn"){dayConfirm();return}
     if(k==="announce"){api("announce",{text:$("#an").value}).then(r=>{if(!r.error)$("#an")&&($("#an").value="")});return}
     if((k==="reset"||k==="wipe")&&!confirm(k==="reset"?"Azzerare la partita? I giocatori restano.":"Cancellare partita e giocatori?"))return;
     if(k==="corvi")crow();if(k==="dawn")siren();api(k,b.dataset.stage?{stage:+b.dataset.stage}:{})});

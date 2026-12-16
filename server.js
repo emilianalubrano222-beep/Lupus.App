@@ -154,7 +154,7 @@ function viewFor(c){
     ver:VER,post:G.post||null,cards:G.players.some(p=>p.roleId)&&!G.post?shownCards():null,ann:G.ann.slice(0,30),board:G.board,fx:(G.fx||[]).slice(-5),chans:slim(chansFor(c))};
   if(c.gm){
     return Object.assign(base,{gm:true,pin:PIN,rows:G.players.map(p=>({id:p.id,name:p.name,alive:p.alive,photo:p.photo||null,online:isOn(p.token),roleId:p.roleId||null,sat:!!p.sat,extra:p.extra||"",lvl:accOf(p)?lvlOf(accOf(p).xp):null,acc:!!accOf(p),coins:accOf(p)?accOf(p).coins:null})),gmCoins:(gmAcc()||{}).coins||0,gmGifts:(gmAcc()||{}).gifts||{},accs:Object.values(A.accs).map(a=>({name:a.name,lvl:lvlOf(a.xp),games:a.games,wins:a.wins,last:a.last||null,pinReset:!!a.pinReset})),
-      allCards:G.players.some(p=>p.roleId)&&!G.post?inPlay():null,gmThreads:Object.fromEntries(Object.entries(G.chat.gm).map(([k,v])=>[k,v.slice(-60)])),
+      dawnPend:G.dawnPend||[],allCards:G.players.some(p=>p.roleId)&&!G.post?inPlay():null,gmThreads:Object.fromEntries(Object.entries(G.chat.gm).map(([k,v])=>[k,v.slice(-60)])),
       reqs:G.reqs.slice(-60),plan:nightPlan(),pend:(G.pend||[]).filter(x=>!x.done),win:winHint(),log:G.log.slice(0,60),vote:G.vote?Object.assign(voteView(c,null),{tally:tally()}):null});
   }
   const sp=G.specs.find(s=>s.token===c.token);
@@ -426,10 +426,16 @@ const SRV=http.createServer(async(req,res)=>{
           case "announce":{const t=String(b.text||"").trim().slice(0,300);if(!t)throw "Messaggio vuoto.";G.ann.unshift({t:now(),text:t});break}
           case "corvi":{if(G.phase==="lobby")throw "Distribuisci prima i ruoli.";G.phase="corvi";G.corvi=(G.corvi||0)+1;G.vote={stage:1,open:true,cast:{}};
             G.ann.unshift({t:now(),text:"I corvi! Silenzio: si vota chi manda in arringa."});log("Corvi: silenzio e votazione");break}
-          case "dawn":{const pl=nightPlan();applyPlan(pl);pl.souls.forEach(id=>{const q=P(id);if(q&&!q.alive&&pl.deaths.some(x=>x.id===id))q.soulDue=true});G.reqs.forEach(r=>{if((r.day===G.day||r.pend)&&r.status==="approved")r.applied=true});
+          case "dawn":{const pl=nightPlan();const dd=pl.deaths,rv=pl.revives,so=pl.souls;applyPlan(Object.assign({},pl,{deaths:[],revives:[]}));G.reqs.forEach(r=>{if((r.day===G.day||r.pend)&&r.status==="approved")r.applied=true});
+            G.dawnPend=[...dd.map(x=>({kind:"death",id:x.id,name:x.name,why:x.why,soul:so.includes(x.id)})),...rv.map(x=>({kind:"rev",id:x.id,name:x.name,why:x.why}))];
             if(G.phase==="night")G.day++;G.phase="day";G.vote=null;G.sirena=(G.sirena||0)+1;
-            G.ann.unshift({t:now(),text:"La sirena! È l'alba. "+(pl.deaths.length?"Stanotte sono morti: "+pl.deaths.map(x=>x.name).join(", ")+".":"Stanotte non è morto nessuno.")+(pl.revives.length?" Sono tornati in vita: "+pl.revives.map(x=>x.name).join(", ")+".":"")});
-            log("Alba: "+(pl.deaths.map(x=>x.name+" ("+x.why+")").join("; ")||"nessun morto")+(pl.revives.length?" · rianimati: "+pl.revives.map(x=>x.name).join(", "):""));break}
+            G.ann.unshift({t:now(),text:"La sirena! È l'alba."});
+            log("Alba: da annunciare "+(dd.map(x=>x.name+" ("+x.why+")").join("; ")||"nessun morto")+(rv.length?" · da rianimare: "+rv.map(x=>x.name).join(", "):""));break}
+          case "dawnok":{const it=(G.dawnPend||[])[b.i];if(!it)throw "Già annunciato.";const q=P(it.id);
+            if(q){if(it.kind==="death"){setAlive(q,false);if(it.soul)q.soulDue=true;G.ann.unshift({t:now(),text:q.name+" è stato trovato morto."});log("Annunciata la morte di "+q.name+" ("+it.why+")")}
+              else{q.soulDue=false;setAlive(q,true);G.ann.unshift({t:now(),text:q.name+" è tornato in vita."});log("Annunciata la resurrezione di "+q.name)}}
+            G.dawnPend.splice(b.i,1);break}
+          case "dawnno":{const it=(G.dawnPend||[])[b.i];if(it){log("Non applicato: "+(it.kind==="death"?"morte":"resurrezione")+" di "+it.name);G.dawnPend.splice(b.i,1)}break}
           case "sigla":G.siglaOn=true;log("Sigla avviata");break;
           case "siglaoff":G.siglaOn=false;break;
           case "nsus":G.nSus=Math.max(1,Math.min(5,+b.n||2));break;
