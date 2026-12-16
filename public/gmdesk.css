@@ -86,3 +86,4 @@ body{min-height:100vh;min-height:100dvh;background-attachment:scroll!important}
 .sw.on{border:2px solid #8a5a10!important;background:linear-gradient(#f3d27a,#c9a24a)!important;color:#1a0d05!important;font-weight:700}
 .postgm{border-color:#a8321f!important;background:#2a0f0c!important}
 .pgl{display:flex;gap:8px;flex-wrap:wrap;font-size:13px}.pgg{padding:4px 10px;border-radius:10px;background:#2a1c10;border:1px solid #c9a24a;color:#f3c26a}.pga{padding:4px 10px;border-radius:10px;background:#10223f;border:1px solid #6aa8ff;color:#cfe6ff}
+.pgbtn{display:block;width:100%;height:50px;margin:0 0 12px;border-radius:14px!important;font-size:16px!important}

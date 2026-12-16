@@ -112,10 +112,7 @@ function wireGift(){document.querySelectorAll("[data-gift]").forEach(b=>b.onclic
   const s=document.getElementById("ggs");if(s)s.onclick=async()=>{s.disabled=true;const r=await api("gift",{to:gmGift.to,gift:gmGift.g,qty:gmGift.q});if(r&&r.error){gmGift.err=r.error;return render()}gmGift=null;render()};
   document.querySelectorAll("[data-rpin]").forEach(b=>b.onclick=()=>{if(confirm("Azzerare il PIN di "+b.dataset.rpin+"? Al prossimo accesso ne sceglierà uno nuovo."))api("resetpin",{name:b.dataset.rpin})});
   const eg=document.getElementById("egok");if(eg)eg.onclick=()=>{const w=document.getElementById("egw").value,m=document.getElementById("egm").value;if(!w)return alert("Scegli chi ha vinto.");if(confirm("Chiudere la partita e assegnare punti e monete?"))api("endgame",{win:w,mvp:m||null})}}
-function postBox(){const on=V.rows.filter(r=>r.online).length;
-  return `<div class="box postgm"><h2>Stanza dopo la partita</h2><p class="sub">La stanza resta aperta anche se esci tu: i giocatori possono restare a chiacchierare della partita. Quando sono usciti tutti da 2 minuti si chiude da sola e si torna alla sala d'attesa. Per una nuova partita distribuisci di nuovo i ruoli.</p>
-  <div class="pgl"><span class="pgg">Ancora collegati: ${on} giocatori</span></div>
-  <button class="dng" id="pgclose" style="width:100%;margin-top:10px">Chiudi la stanza adesso</button></div>`}
+function postBox(){return `<button class="dng pgbtn" id="pgclose">Chiudi la stanza adesso</button>`}
 function endBox(){if(V.post)return postBox();if(V.phase==="lobby")return"";const acc=V.rows.filter(r=>r.acc);
   return `<div class="box"><h2>Fine partita</h2><p class="sub">Scegli chi ha vinto: i giocatori con l'account ricevono punti esperienza e monete.</p><div class="row"><select id="egw"><option value="">Chi ha vinto?</option><option value="buono">Buoni</option><option value="cattivo">Cattivi</option><option value="solitario">Solitari</option><option value="satanista">Satanisti</option><option value="nessuno">Nessuno</option></select><select id="egm"><option value="">Migliore della partita (facoltativo)</option>${acc.map(r=>`<option value="${r.id}">${esc(r.name)}</option>`).join("")}</select><button class="pri" id="egok">Chiudi e assegna</button></div>${V.win?`<p class="sub">Suggerimento: ${esc(V.win)}</p>`:""}</div>`}
 function viewGioco(){let h="";const ph=V.phase;
