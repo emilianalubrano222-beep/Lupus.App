@@ -109,7 +109,8 @@ let lastTalk=new Set();
 function applyTalk(){document.querySelectorAll("[data-p]").forEach(e=>e.classList.toggle("talk",lastTalk.has(e.dataset.p)))}
 Voice.onTalk=t=>{lastTalk=t;applyTalk()};
 Voice.onUi=()=>{if(V&&V.me)render()};
-async function voiceJoin(){Voice.init(V.me.id,{token});const ok=await Voice.join();if(!ok){alert(Voice.err);return}Voice.update(V.voice,canSpeak());await Voice.connectExisting();popup=null;render()}
+const VOICE_OFF=true; // microfoni spenti per ora: si gioca con la chiamata su Discord
+async function voiceJoin(){if(VOICE_OFF){alert("La voce dell'app è in pausa per ora: usate la chiamata su Discord. Il pulsante resta qui per quando la riattiviamo.");return}Voice.init(V.me.id,{token});const ok=await Voice.join();if(!ok){alert(Voice.err);return}Voice.update(V.voice,canSpeak());await Voice.connectExisting();popup=null;render()}
 function pfForm(title,btn,extra){return `<h1>${title}</h1><div class="pfp"><span class="av big" id="pfav" style="background:${pf.photo?`url(${pf.photo}) center/cover`:pf.color}">${pf.photo?"":esc(ini(pf.name||"?"))}</span><label class="ph">Scegli foto<input type="file" id="pff" accept="image/*" hidden></label>${pf.photo?`<button id="pfx" class="lnk">Togli foto</button>`:""}</div><input id="nm" placeholder="Il tuo nome" maxlength="24" autocomplete="off" value="${esc(pf.name)}"><div class="cols">${COLS.map(c=>`<button class="col ${pf.color===c?"on":""}" data-col="${c}" style="background:${c}"></button>`).join("")}</div>${extra||""}<button class="pri" id="go">${btn}</button>`}
 function pfBind(onok){
   const nm=$("#nm");if(nm)nm.oninput=()=>{pf.name=nm.value};
@@ -289,7 +290,7 @@ function bind(me){
   const E=(s,f)=>{const x=$(s);if(x)x.onclick=f};
   E("#eye",()=>{popup="eye";render()});E("#menu",()=>{popup="menu";render()});E("#snd",send);
   E("#bg",e=>{if(e.target.id==="bg"){popup=null;if(sheet&&sheet!=="reveal")sheet=null;render()}});
-  E("#mb",()=>{popup="board";render()});E("#mv",voiceJoin);E("#vmic",()=>{if(!Voice.on)voiceJoin();else if(Voice.allowed){Voice.toggleMic();post("/api/rtc",{token,mic:Voice.micOn?1:0})}});E("#vspk",()=>Voice.toggleDeaf());E("#mpf",()=>{pf={name:me.name,color:(prof&&prof.color)||COLS[0],photo:(prof&&prof.photo)||null};popup=null;render()});E("#mx",()=>{try{localStorage.removeItem("lupus-token")}catch(e){}token=null;V=null;if(es)es.close();popup=null;render()});
+  E("#mb",()=>{popup="board";render()});E("#mv",voiceJoin);E("#vmic",()=>{if(!Voice.on)voiceJoin();else if(Voice.allowed){Voice.toggleMic();post("/api/rtc",{token,mic:Voice.micOn?1:0})}});E("#vspk",()=>{if(VOICE_OFF){voiceJoin();return}Voice.toggleDeaf()});E("#mpf",()=>{pf={name:me.name,color:(prof&&prof.color)||COLS[0],photo:(prof&&prof.photo)||null};popup=null;render()});E("#mx",()=>{try{localStorage.removeItem("lupus-token")}catch(e){}token=null;V=null;if(es)es.close();popup=null;render()});
   document.querySelectorAll("[data-z]").forEach(b=>b.onclick=e=>{e.stopPropagation();popup={zoom:b.dataset.z};render()});
   E("#pw",()=>{sheet="power";msg="";render()});
   E("#vb",()=>{sheet="vote";render()});E("#cfok",()=>{const id=sheet.conf;sheet=null;post("/api/vote",{token,target:id}).then(r=>{if(r.error)alert(r.error);render()})});E("#cfno",()=>{sheet=null;render()});E("#vc",()=>{sheet=null;render()});

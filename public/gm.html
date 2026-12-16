@@ -47,6 +47,7 @@ function connect(){if(es)es.close();es=new EventSource("/api/stream?pin="+encode
   Voice.onUi=()=>{if(V)render()};es.addEventListener("rtc",e=>Voice.signal(JSON.parse(e.data)));
   es.onmessage=e=>{const first=!V;V=JSON.parse(e.data);checkVer();checkFx();gPhase();if(first&&(gp.name||gp.photo||gatok))api("gmprofile",{name:gp.name,photo:gp.photo,atok:gatok});Voice.update(V.voice,true);render()};es.onerror=()=>{if(!V){try{sessionStorage.removeItem("lupus-pin")}catch(x){}pin=null;es.close();err="PIN errato.";render()}}}
 
+const VOICE_OFF=true; // microfoni spenti per ora
 let gbHide=false;
 function dragBub(el,key,onTap){if(!el)return;try{const p=JSON.parse(localStorage.getItem(key)||"null");if(p){const x=Math.min(Math.max(4,p.x),innerWidth-el.offsetWidth-4),y=Math.min(Math.max(4,p.y),innerHeight-el.offsetHeight-4);Object.assign(el.style,{left:x+"px",top:y+"px",right:"auto",bottom:"auto"})}}catch(e){}
   let st=null,mv=false;el.style.touchAction="none";
@@ -284,7 +285,7 @@ function wire(){
   document.querySelectorAll("[data-no]").forEach(b=>b.onclick=()=>{const rid=b.dataset.no,i=document.querySelector('.ans[data-r="'+rid+'"]');api("req",{rid,decision:"refuse",answer:i?i.value:""})});
   document.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>{const i=document.querySelector('.ans[data-r="'+b.dataset.q+'"]');if(i)i.value=b.dataset.a});
   document.querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>{stSel=stSel===b.dataset.st?null:b.dataset.st;render()});
-  {const sp=$("#gspk");if(sp)sp.onclick=()=>Voice.toggleDeaf();const ss=$("#ssd");if(ss){const go=()=>{const x=$("#stx").value;if(!x.trim())return;fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({pin,text:x,chan:"pub"})}).then(r=>r.json()).then(r=>{if(r.error)alert(r.error)});$("#stx").value=""};ss.onclick=go;$("#stx").onkeydown=e=>{if(e.key==="Enter")go()}}}
+  {const sp=$("#gspk");if(sp)sp.onclick=()=>VOICE_OFF?alert("La voce dell'app è in pausa per ora: usate la chiamata su Discord. Il pulsante resta qui per quando la riattiviamo."):Voice.toggleDeaf();const ss=$("#ssd");if(ss){const go=()=>{const x=$("#stx").value;if(!x.trim())return;fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({pin,text:x,chan:"pub"})}).then(r=>r.json()).then(r=>{if(r.error)alert(r.error)});$("#stx").value=""};ss.onclick=go;$("#stx").onkeydown=e=>{if(e.key==="Enter")go()}}}
   document.querySelectorAll("[data-cs]").forEach(b=>b.onclick=()=>{chatSel=b.dataset.cs;if(chatSel.startsWith("dm:")){gdmData=null;gLoadDM()}render()});
   const gs=$("#gsd");if(gs){const go=()=>{const x=$("#gtx").value;if(!x.trim())return;const c=chatSel;const body=c.startsWith("p:")?{chan:"gm",pid:c.slice(2)}:{chan:c};
     fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({pin,text:x,...body})}).then(r=>r.json()).then(r=>{if(r.error)alert(r.error)});$("#gtx").value=""};gs.onclick=go;$("#gtx").onkeydown=e=>{if(e.key==="Enter")go()}}
@@ -298,7 +299,7 @@ function wire(){
   document.querySelectorAll("[data-gf]").forEach(b=>b.onclick=()=>{gfil=b.dataset.gf;render()});{const gm_=$("#gma");if(gm_)gm_.onclick=()=>{const on=!Object.values(V.vs||{}).some(v=>v.m===2);const why=on?prompt("Perché muti tutti? (resta visibile ai giocatori)","")||"Silenzio richiesto dal GM":"";api("vmuteall",{on,why})}}
   document.querySelectorAll("[data-kick]").forEach(b=>b.onclick=()=>{if(confirm("Rimuovere il giocatore?"))api("kick",{pid:b.dataset.kick})});
   document.querySelectorAll(".ex").forEach(i=>i.onchange=()=>api("extra",{pid:i.dataset.id,text:i.value}));
-  {const gx=$("#gx");if(gx)gx.onclick=()=>Voice.leave();const gvf=async()=>{if(Voice.on){Voice.toggleMic();api("vmic",{on:Voice.micOn});return}Voice.init("gm",{pin});if(!(await Voice.join())){alert(Voice.err);return}Voice.update(V.voice,true);await Voice.connectExisting();render()};const gv=$("#gv");if(gv)gv.onclick=gvf;const gv2=$("#gv2");if(gv2)gv2.onclick=gvf}
+  {const gx=$("#gx");if(gx)gx.onclick=()=>Voice.leave();const gvf=async()=>{if(Voice.on){Voice.toggleMic();api("vmic",{on:Voice.micOn});return}Voice.init("gm",{pin});if(!(await Voice.join())){alert(Voice.err);return}Voice.update(V.voice,true);await Voice.connectExisting();render()};const gvx=()=>alert("La voce dell'app è in pausa per ora: usate la chiamata su Discord. Il pulsante resta qui per quando la riattiviamo.");const gv=$("#gv");if(gv)gv.onclick=VOICE_OFF?gvx:gvf;const gv2=$("#gv2");if(gv2)gv2.onclick=VOICE_OFF?gvx:gvf}
   document.querySelectorAll("[data-act]").forEach(b=>b.onclick=()=>{const k=b.dataset.act;
     if(k==="announce"){api("announce",{text:$("#an").value}).then(r=>{if(!r.error)$("#an")&&($("#an").value="")});return}
     if((k==="reset"||k==="wipe")&&!confirm(k==="reset"?"Azzerare la partita? I giocatori restano.":"Cancellare partita e giocatori?"))return;

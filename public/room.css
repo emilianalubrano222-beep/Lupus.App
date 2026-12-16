@@ -200,3 +200,18 @@ header .bk{width:40px;height:40px;border-radius:50%;font-size:26px;line-height:1
 /* Schermo intero su iPhone: niente fascia nera in fondo */
 html,body{height:100%;background:#07040b}
 @media(max-width:999px){#app{position:fixed;left:0;right:0;top:0;bottom:0;height:auto!important}}
+/* ===== Giocatori da computer: menu a sinistra come il GM, schermate a tutta larghezza ===== */
+@media(min-width:1000px){
+ #app:has(.bnav){max-width:none!important;padding-left:206px;box-sizing:border-box}
+ .bnav,.home~.bnav{position:fixed!important;top:0!important;bottom:0!important;left:0!important;right:auto!important;width:200px!important;transform:none!important;flex-direction:column;justify-content:flex-start;gap:6px;padding:22px 12px!important;border-top:0!important;border-right:2px solid #c9a24a;background:#0c0709;z-index:45;box-sizing:border-box}
+ .bnav::before{content:"♛ Lupus in Tabula";display:block;font-family:Cinzel,serif;color:#f3c26a;letter-spacing:1.5px;font-size:14px;padding:0 6px 14px;margin-bottom:6px;border-bottom:1px solid #8a6a2a66}
+ .bnav .nb{flex:none;flex-direction:row;justify-content:flex-start;gap:12px;padding:11px 12px;border-radius:10px;font-size:18px;border:1px solid transparent}
+ .bnav .nb span{font-size:12px}
+ .bnav .nb.on{background:#2a1c10;border-color:#c9a24a}
+ .bnav .nb u{position:static;margin-left:auto}
+ .bnav .nblv{position:static;margin-left:auto}
+ .home .st{left:202px;height:100vh!important}
+ .home .st{background:linear-gradient(#07040b 0%,#14081f 45%,#0b0710 100%)}
+ .ppg{padding-bottom:30px}
+ .rbub{right:28px;left:auto}
+}
