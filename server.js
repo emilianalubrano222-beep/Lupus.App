@@ -409,7 +409,7 @@ const SRV=http.createServer(async(req,res)=>{
           case "board":{const d=G.boardDraft;if(!d)throw "Distribuisci prima i ruoli.";G.board={t:now(),roles:d,total:G.players.length};log("Ruoli pubblicati in bacheca");break}
           case "phase":{const ph=b.phase;if(!["night","day"].includes(ph))throw "Fase non valida.";
             if(ph==="night"&&G.phase!=="night"){G.day++;G.corvi=(G.corvi||0)+1}G.phase=ph;G.arr=null;if(ph==="day"){G.vote=null;G.sirena=(G.sirena||0)+1}
-            G.ann.unshift({t:now(),text:ph==="night"?"Scende la notte.":"La sirena! È l'alba: i vivi possono parlare, i morti sono muti."});log(ph==="night"?"Inizia la notte":"Inizia il giorno");break}
+            G.ann.unshift({t:now(),text:ph==="night"?"Scende la notte.":"La sirena! È giorno: i vivi possono parlare, i morti sono muti."});log(ph==="night"?"Inizia la notte":"Inizia il giorno");break}
           case "alive":if(!p)throw "?";setAlive(p,!!b.alive);log(p.name+(p.alive?" è tornato in vita":" è morto"));
             G.ann.unshift({t:now(),text:p.alive?p.name+" è tornato in vita.":p.name+" è stato eliminato."});break;
           case "clearann":G.ann=[];break;
@@ -428,9 +428,9 @@ const SRV=http.createServer(async(req,res)=>{
             G.ann.unshift({t:now(),text:"I corvi! Silenzio: si vota chi manda in arringa."});log("Corvi: silenzio e votazione");break}
           case "dawn":{const pl=nightPlan();const dd=pl.deaths,rv=pl.revives,so=pl.souls;applyPlan(Object.assign({},pl,{deaths:[],revives:[]}));G.reqs.forEach(r=>{if((r.day===G.day||r.pend)&&r.status==="approved")r.applied=true});
             G.dawnPend=[...dd.map(x=>({kind:"death",id:x.id,name:x.name,why:x.why,soul:so.includes(x.id)})),...rv.map(x=>({kind:"rev",id:x.id,name:x.name,why:x.why}))];
-            if(G.phase==="night")G.day++;G.phase="day";G.vote=null;G.sirena=(G.sirena||0)+1;
-            G.ann.unshift({t:now(),text:"La sirena! È l'alba."});
-            log("Alba: da annunciare "+(dd.map(x=>x.name+" ("+x.why+")").join("; ")||"nessun morto")+(rv.length?" · da rianimare: "+rv.map(x=>x.name).join(", "):""));break}
+            G.phase="day";G.vote=null;G.sirena=(G.sirena||0)+1;
+            G.ann.unshift({t:now(),text:"La sirena! È giorno."});
+            log("Giorno: da annunciare "+(dd.map(x=>x.name+" ("+x.why+")").join("; ")||"nessun morto")+(rv.length?" · da rianimare: "+rv.map(x=>x.name).join(", "):""));break}
           case "dawnok":{const it=(G.dawnPend||[])[b.i];if(!it)throw "Già annunciato.";const q=P(it.id);
             if(q){if(it.kind==="death"){setAlive(q,false);if(it.soul)q.soulDue=true;G.ann.unshift({t:now(),text:q.name+" è stato trovato morto."});log("Annunciata la morte di "+q.name+" ("+it.why+")")}
               else{q.soulDue=false;setAlive(q,true);G.ann.unshift({t:now(),text:q.name+" è tornato in vita."});log("Annunciata la resurrezione di "+q.name)}}
