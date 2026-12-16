@@ -104,3 +104,17 @@ body{min-height:100vh;min-height:100dvh;background-attachment:scroll!important}
 /* iPhone: niente zoom automatico quando scrivi (serve testo di almeno 16px) */
 @media(max-width:999px){input,select,textarea{font-size:16px!important}}
 html,body{max-width:100%;overflow-x:hidden}
+/* Stanza del GM da telefono: a tutto schermo come WePlay (posti in alto, chat in mezzo, pulsanti in fondo) */
+@media(max-width:999px){
+ .gmr2.gfs{position:fixed;inset:0;z-index:80;margin:0;border:0;border-radius:0;border-left:6px solid #e0451f;border-right:6px solid #4aa0ff;min-height:0}
+ .gmr2.gfs .gmr2in{height:100%;min-height:0}
+ .gtop{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 12px 4px}
+ .gbk{flex:none;width:40px;height:40px;border-radius:50%!important;padding:0!important;font-size:26px!important;line-height:1;color:#f3c26a!important;border:1px solid #8a6a2a!important;background:rgba(20,12,10,.6)!important}
+ .gtt{flex:1;min-width:0;display:flex;flex-direction:column}.gtt b{font-family:Cinzel,serif;font-size:18px;color:#f6ecd0;letter-spacing:1px}.gtt small{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#d6c58e}
+ .gvpill{flex:none;padding:8px 12px!important;border-radius:20px!important;border:2px solid #8a5a10!important;background:linear-gradient(#f3d27a,#c9a24a)!important;color:#1a0d05!important;font-weight:700;font-size:13px!important}
+ .gvon{flex:none;font-size:13px;color:#8ff0b0}
+ .gmr2.gfs .gmf{margin-top:0}
+ .gmr2.gfs .gmsgs{flex:1;min-height:0;max-height:none;overflow-y:auto}
+ .gmr2.gfs .gstrip{position:static!important;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+ .gmr2.gfs .gft{flex:none}
+}

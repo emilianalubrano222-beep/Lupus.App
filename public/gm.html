@@ -168,7 +168,9 @@ function viewStanza(){
   const lit=V.vote&&V.vote.open;
   let sel="";if(stSel){const p=pl.find(x=>x.id===stSel);if(p){const v=vs[p.id];const t=!v?"Non è in voce":["Microfono acceso","Si è mutato da solo","Muto dal Game Master","Muto automatico"][v.m];
     sel=`<div class="gsel"><b>${esc(p.name)}</b> · ${p.alive?"vivo":"Fantasma"}<br>🎙 ${t}${v&&v.m===2?`<br>Quando: ${esc(v.t||"")} · Perché: ${esc(v.w||"—")}`:v&&v.m===3?`<br>${esc(v.w||"")}`:""}${v?`<div style="margin-top:8px"><button data-vmute="${p.id}">${v.m===2?"🎙 Riattiva":"🔇 Muta"}</button></div>`:""}</div>`}}
-  return `${inV?"":`<button class="gvban" id="gv2">🎙 Non sei in stanza: i giocatori non ti vedono né ti sentono. Tocca per entrare in voce</button>`}<div class="gmr2 ${night?"night":""}"><div class="gmr2in">
+  const phone=innerWidth<1000,phs=V.post?"Partita finita":lobby?"Sala d'attesa":night?"Notte "+(V.day+1):"Giorno "+(V.day+1);
+  return `${inV||phone?"":`<button class="gvban" id="gv2">🎙 Non sei in stanza: i giocatori non ti vedono né ti sentono. Tocca per entrare in voce</button>`}<div class="gmr2 ${night?"night":""} ${phone?"gfs":""}"><div class="gmr2in">
+   ${phone?`<div class="gtop"><button class="gbk" id="gback" aria-label="Indietro">‹</button><div class="gtt"><b>Lupus in Tabula</b><small>${phs} · ${pl.length} giocatori</small></div>${inV?`<span class="gvon">● in voce</span>`:`<button class="gvpill" id="gv2">🎙 Entra in voce</button>`}</div>`:""}
    <div class="gmf"><span class="gmav" ${V.gmp&&V.gmp.photo?`style="background:url(${V.gmp.photo}) center/cover"`:""}>${V.gmp&&V.gmp.photo?"":"♛"}</span><img src="img/cornice.png" alt=""></div><div class="gmlab">Game Master · ${inV?"in stanza":"non ancora in stanza"}</div>
    <div class="g5">${alive.map(p=>`<button class="gs" data-st="${p.id}"><span class="gav" style="background:${bg(p)}">${tx(p)}${badge(p)}</span><span class="gn">${esc(p.name)}</span></button>`).join("")}</div>
    ${sel}
@@ -255,7 +257,7 @@ function gdmThreadHTML(w){const o=(gdmData&&gdmData.other&&gdmData.other.name.to
    <div class="gmsgs gcmsgs dmmsgs" id="gcm">${body}</div><div class="gft"><input id="gdmt" placeholder="Scrivi a ${esc(o.name)}…" maxlength="500" autocomplete="off"><button class="send" id="gdms" aria-label="Invia">➤</button></div></div></div>`}
 function wireAdm(){document.querySelectorAll("[data-cshow]").forEach(b=>b.onclick=()=>api("cshow",{id:b.dataset.cshow}));document.querySelectorAll("[data-cun]").forEach(b=>b.onclick=()=>api("cunshow",{id:b.dataset.cun}));{const a=$("#cshowall");if(a)a.onclick=()=>{if(confirm("Presentare tutte le carte rimaste?"))api("cshow",{all:true})}}
     const c=$("#pgclose");if(c)c.onclick=()=>{if(confirm("Chiudere la stanza? Tutti tornano alla sala d'attesa."))api("closeroom",{})}}
-function wireGDM(){wireAdm();document.querySelectorAll("[data-gdm]").forEach(b=>b.onclick=()=>{chatSel="dm:"+b.dataset.gdm;gdmData=null;render();gLoadDM()});
+function wireGDM(){wireAdm();{const b=$("#gback");if(b)b.onclick=()=>{tab="gioco";render()}}document.querySelectorAll("[data-gdm]").forEach(b=>b.onclick=()=>{chatSel="dm:"+b.dataset.gdm;gdmData=null;render();gLoadDM()});
   const bk=$("#gdmback");if(bk)bk.onclick=()=>{chatSel=null;gdmData=null;render();gLoadDM()};const gb=$("#gcback");if(gb)gb.onclick=()=>{chatSel=null;render()};
   const q=$("#gdmq");if(q)q.oninput=()=>{gdmQ=q.value;clearTimeout(q._t);q._t=setTimeout(()=>{if(!gdmQ.trim()||!gatok){gdmRes=null;render();const e=$("#gdmq");if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}return}gpost("/api/dm/search",{atok:gatok,q:gdmQ}).then(r=>{gdmRes=r.list||[];render();const e=$("#gdmq");if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}})},300)};
   const t=$("#gdmt");if(t){const w=chatSel.slice(3);t.value=window._gdmDraft||"";t.oninput=()=>window._gdmDraft=t.value;if(window._gdmFocus){t.focus();window._gdmFocus=false}
