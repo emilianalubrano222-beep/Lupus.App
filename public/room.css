@@ -218,9 +218,10 @@ html,body{height:100%;background:#07040b}
    linear-gradient(#07040b 0,#120a1c 300px,#1a0d26 402px,#08050c 402px,#0b0710 100%);border-left:7px solid #e0451f;border-right:7px solid #4aa0ff;box-shadow:inset 22px 0 30px -18px #e0451f88,inset -22px 0 30px -18px #4aa0ff77;box-sizing:border-box}
  .home .st>div>div:nth-child(1),.home .st>div>div:nth-child(2){display:none}
  .home .st>div{background:transparent!important;overflow:visible!important}
- .home .st::before{content:"";position:absolute;left:0;right:0;top:338px;height:70px;background:radial-gradient(140% 100% at 50% 100%,#08050d 62%,transparent 64%);pointer-events:none}
  .home .st::after{content:"";position:absolute;left:0;right:0;top:400px;bottom:0;background:#09060d;pointer-events:none}
  .home .st>div{position:relative;z-index:1}
  .ppg{padding-bottom:30px}
  .rbub{right:28px;left:auto}
 }
+
+@media(min-width:1000px){.home .st .vext{clip-path:inset(0 0 59px 0);pointer-events:none}}
