@@ -67,3 +67,11 @@ body{min-height:100vh;min-height:100dvh;background-attachment:scroll!important}
 .gdmbar .gcic{width:40px;height:40px;font-size:18px}
 .gchat{max-width:760px;margin-left:auto;margin-right:auto}
 .gcl{width:100%;box-sizing:border-box}.gcl .crow2,.gcl .gclq{box-sizing:border-box;max-width:100%}.crow2 .cm{overflow:hidden}
+/* Chat aperta: pulita e a tutto schermo, come WePlay */
+.gchat.full{position:fixed;inset:0;z-index:90;margin:0;max-width:none;border:0;border-radius:0;border-left:6px solid #e0451f;border-right:6px solid #4aa0ff;background:radial-gradient(ellipse at 50% 0%,#2a1620,#120a14 55%,#0a0710)}
+.gchat.full .gchin{height:100%;min-height:0;background:none}
+.gchat.full .gdmbar{padding:calc(12px + env(safe-area-inset-top)) 14px 12px}
+.gchat.full .gcmsgs{flex:1;overflow-y:auto;padding:16px 14px!important;display:flex;flex-direction:column;gap:12px}
+.gchat.full .gft{padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+.gchat.full .gmsg .bub,.gchat.full .dmm .bub{font-size:15px;line-height:1.4}
+@media(min-width:1000px){.gchat.full{left:214px}}
