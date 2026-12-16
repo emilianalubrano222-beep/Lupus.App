@@ -226,7 +226,7 @@ function bubble(){if(!V||!V.me)return"";return `<div class="rbub" id="bub" role=
 function leaveRoom(){try{localStorage.removeItem("lupus-token")}catch(e){}if(Voice.on)Voice.leave&&Voice.leave();token=null;V=null;if(es)es.close();popup=null;scr="room";render()}
 // ===== Stanza dopo la partita =====
 const FACC={buono:"#7da8ff",cattivo:"#ff7d7d",solitario:"#e0c36a",satanista:"#c79bff",variabile:"#c79bff"};
-function postBox(){const p=V.post;return `<div class="postb"><span class="postt">Ruoli della partita</span><div class="postg">${(p.roles||[]).map(r=>`<span>${esc(r.name)} · <b style="color:${FACC[r.fac]||"#f3c26a"}">${esc(r.role)}</b></span>`).join("")}</div></div><div class="postw"><span>Nuova partita: aspetta che il GM distribuisca i ruoli</span><i>in attesa</i></div>`}
+function postBox(){return `<div class="postw"><span>Nuova partita: aspetta che il GM distribuisca i ruoli</span><i>in attesa</i></div>`}
 // ===== Messaggi privati tra profili =====
 let dmList=[],dmWith=null,dmData=null,dmQ="",dmRes=null,dmDraft="",dmBusy=false;
 const dmUnread=()=>dmList.reduce((n,c)=>n+(c.unread||0),0);
