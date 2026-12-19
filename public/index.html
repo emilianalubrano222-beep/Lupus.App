@@ -204,7 +204,7 @@ function profileHTML(me){const mine=!profName,a=mine?ACC:PV[(profName||"").toLow
   <div class="ppst"><div><b>${a.games}</b><small>Partite</small></div><div><b class="g">${wr}%</b><small>Vittorie</small></div><div><b class="v">${a.wins}</b><small>Vinte</small></div><div><b class="r">${a.losses}</b><small>Perse</small></div></div>
   <section><h2>Fazioni</h2>${facs}</section><section><h2>Ruoli giocati</h2>${roles}</section><section><h2>Ultime partite</h2>${rec}</section><section><h2>Regali ricevuti</h2><div class="gwall">${gifts}</div></section>
   ${mine?`<button class="lnk" id="ppedit">Modifica foto e colore</button><button class="lnk" id="ppout">Esci dall'account</button>`:`<button class="lnk" id="ppme">Torna al mio profilo</button>`}</div>`}
-function bindProfile(me){const E=(i,f)=>{const e=$(i);if(e)e.onclick=f};E("#ppgift",()=>{giftSel.to=profName;popup="gift";render()});E("#ppdm",()=>openDM(profName));E("#ppme",()=>{profName=null;loadAcc().then(render)});
+function bindProfile(me){const E=(i,f)=>{const e=$(i);if(e)e.onclick=f};E("#ppgift",()=>{giftSel.to=profName||(ACC&&ACC.name)||"";giftSel.err="";popup="gift";render()});E("#ppdm",()=>openDM(profName));E("#ppme",()=>{profName=null;loadAcc().then(render)});
   E("#ppedit",()=>{pf={name:me.name,color:(prof&&prof.color)||COLS[0],photo:(prof&&prof.photo)||null};render()});
   E("#ppout",()=>{if(!confirm("Uscire dall'account su questo dispositivo?"))return;try{localStorage.removeItem("lupus-atok");localStorage.removeItem("lupus-token")}catch(e){}atok=null;ACC=null;token=null;V=null;if(es)es.close();scr="room";render()});
   if(!profName&&!ACC)loadAcc().then(render)}
