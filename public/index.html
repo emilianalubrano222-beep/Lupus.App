@@ -56,6 +56,8 @@ let pf=null; // modulo profilo in modifica
 const avBg=(p,i)=>p.photo?`url(${p.photo}) center/cover`:(p.color||tint(p.id,i||0));
 const avTx=p=>p.photo?"":esc(ini(p.name));
 const ghostSvg='<svg width="14" height="14" viewBox="0 0 24 24" fill="#fff" stroke="#120a2a" stroke-width="1.5"><path d="M5 21V11a7 7 0 0 1 14 0v10l-3-2-2 2-2-2-2 2-2-2-3 2z"/></svg>';
+const pwAuto=pw=>pw&&!pw.alch&&!pw.potion&&!pw.opt2&&pw.n>=1&&pw.n<=2;
+async function pwSend(){const pw=V.me&&V.me.pw;const g=x=>{const e=$(x);return e?e.value:""};if(!pwAuto(pw))return;const t1=g("#at"),t2=g("#at2");if(!t1||(pw.n>=2&&!t2))return;const r=await post("/api/action",{token,target:t1,target2:t2,variant:g("#pv"),note:""});target=t1;msg=r.error||"Inviato al GM ✓ Attendi la sua conferma.";render()}
 function pwBox(me,sr){const pw=V.me.pw,ph=V.phase,night=ph==="night";
   if(!pw)return `<p class="dim">Questa carta non ha un potere da attivare: il GM la gestisce da solo.</p>`;
   if(pw.ded&&me.alive)return `<p class="dim">Questo potere si attiva solo dopo la tua morte.</p>`;
@@ -68,8 +70,8 @@ function pwBox(me,sr){const pw=V.me.pw,ph=V.phase,night=ph==="night";
   const sel=(id)=>`<select id="${id}"><option value="">— scegli —</option>${opts}</select>`;
   return `${pw.alch?`<label>Cosa fai?</label><select id="pv"><option value="domanda" ${pw.left.domanda?"":"disabled"}>Domanda Sì/No a due giocatori (una volta per partita)${pw.left.domanda?"":" (usata)"}</option><option value="elimina" ${ph==="arringa"&&pw.left.elimina?"":"disabled"}>Elimina uno dei due interrogati (dopo le arringhe)${pw.left.elimina?"":" (usata)"}</option></select>`:""}${pw.potion?`<label>Quale pozione?</label><select id="pv"><option value="morte" ${pw.left.morte?"":"disabled"}>Pozione di morte${pw.left.morte?"":" (usata)"}</option><option value="vita" ${pw.left.vita?"":"disabled"}>Pozione di resurrezione${pw.left.vita?"":" (usata)"}</option></select>`:""}
     ${pw.n>=1?`<label>${pw.dt?"Bersaglio (tra i morti)":"Bersaglio"}</label>${sel("at")}`:""}${pw.opt2?`<label>Secondo reclutamento (solo se il GM ti dice che il tuo potere è raddoppiato)</label>${sel("at2")}`:""}${pw.n>=2?`<label>${pw.alch?"Secondo giocatore (solo per la domanda)":"Secondo bersaglio"}</label>${sel("at2")}`:""}
-    <label>${pw.n===0?"Nota per il GM (facoltativa)":"Nota / messaggio per il GM (facoltativa)"}</label><input id="an" maxlength="200">
-    ${typeof pw.left==="number"?`<p class="dim">Usi rimasti: ${pw.left}</p>`:""}<button class="pri" id="as">Chiedi al GM di approvare</button>`}
+    ${pwAuto(pw)?`<p class="dim">Scegli ${pw.n>=2?"i bersagli":"il bersaglio"}: la richiesta parte subito al GM. Puoi cambiare scelta finché il GM non risponde.</p>`:`<label>${pw.n===0?"Nota per il GM (facoltativa)":"Nota / messaggio per il GM (facoltativa)"}</label><input id="an" maxlength="200">`}
+    ${typeof pw.left==="number"?`<p class="dim">Usi rimasti: ${pw.left}</p>`:""}${pwAuto(pw)?"":`<button class="pri" id="as">Chiedi al GM di approvare</button>`}`}
 const MICP='<path d="M12 4a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V7a3 3 0 0 0-3-3z" fill="#fff"/>',MICX='<path d="M4 4l16 16" stroke="#fff" stroke-width="2.5"/>';
 function mbadge(p){const v=V.vs&&V.vs[p.id];if(!v)return "";const k=v.m===0?"on":v.m===2?"gm":"off";return `<i class="mb2 ${k}"><svg width="13" height="13" viewBox="0 0 24 24">${MICP}${k==="on"?"":MICX}</svg></i>`}
 const VICON='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px"><path d="M5 12h14l-1.2 8H6.2z"/><path d="M8 12V9.5h8V12"/><path d="M9 2.5h6v5.5H9z" fill="currentColor" fill-opacity=".25"/><path d="M10.6 5.2l1 1 1.9-2"/></svg>';
@@ -312,6 +314,7 @@ function bind(me){
   E("#flip",()=>{$("#flip").classList.toggle("on");const c=$("#cmp");if(c)c.hidden=!$("#flip").classList.contains("on")});
   E("#rvh",()=>{$("#flip").classList.remove("on")});E("#sgx",()=>{siglaClosed=true;render()});E("#rvo",()=>{sheet=null;render()});
   E("#tg",()=>{target=target===sheet.p?null:sheet.p;sheet=null;render()});
+  ["#at","#at2"].forEach(i=>{const e=$(i);if(e)e.onchange=pwSend});
   E("#as",async()=>{const g=x=>{const e=$(x);return e?e.value:""};const r=await post("/api/action",{token,target:g("#at"),target2:g("#at2"),variant:g("#pv"),note:g("#an")});target=g("#at")||null;msg=r.error||"Inviato al GM ✓ Attendi la sua conferma.";render()});
 }
 async function send(){const tx=$("#tx");if(!tx||!tx.value.trim())return;const text=tx.value;tx.value="";drafts[chan]="";const r=await post("/api/chat",{token,chan,text});if(r.error){msg=r.error;tx.value=text;drafts[chan]=text;alert(r.error)}}
