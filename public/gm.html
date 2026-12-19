@@ -160,6 +160,7 @@ function gmStrip(){const ph=V.phase,v=V.vote,ar=V.arr,lobby=ph==="lobby";
   const ln=lobby&&V.lnight;let h=b("🌙 Notte",'data-gnight="1"',ph==="night"||ln?"on":"")+b("☀️ Giorno",'data-gday="1"',ph==="day"||(lobby&&!ln)?"on":"")+(lobby?b("🗳 Voto",'disabled title="Distribuisci prima i ruoli"',"off"):b("🗳 Voto",`data-act="voteopen" data-stage="${sug?2:1}"`,ph==="vote"?"on":""));
   if(v&&v.open&&v.turnName)h+=b("⏭ Salta "+esc(v.turnName),'data-act="voteskip"')+b("Chiudi voto",'data-act="voteclose"');
   if(ph==="arringa"&&ar&&!ar.done){const cur=V.players.find(x=>x.id===ar.cur);h+=b("🎤 Prossima arringa"+(cur?" · ora "+esc(cur.name):""),'data-act="arringanext"',"pri")}
+  h+=V.sigla?b("⏹ Ferma sigla",'data-act="siglaoff"',"on"):b("🎵 Sigla",'data-act="sigla"');
   return `<div class="gstrip">${h}</div>`}
 function dayConfirm(){const pend=(V.reqs||[]).filter(r=>r.status==="pending");
   if(pend.length&&!confirm(pend.length+(pend.length>1?" richieste sono ancora in attesa":" richiesta è ancora in attesa")+": se passi al giorno adesso non verranno applicate. Vuoi passare al giorno lo stesso?"))return;
