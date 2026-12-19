@@ -132,7 +132,7 @@ const pub=p=>{const a=accOf(p);return{id:p.id,name:p.name,alive:p.alive,online:i
 
 function voteView(c,me){
   const v=G.vote;if(!v)return null;
-  const elig=G.players.filter(p=>v.stage===2||p.alive);
+  const elig=G.players.filter(p=>v.stage===2?!(v.suspects||[]).includes(p.id):p.alive);
   const t=tally(),counts={};t.forEach(x=>{counts[x.target]=x.voters.length});
   const o={stage:v.stage,open:v.open,suspects:v.suspects||null,voted:Object.keys(v.cast).length,total:elig.length,mine:me?(v.cast[me.id]||null):null,counts,
     can:!!me&&v.open&&(v.order?v.order[v.turn]===me.id:(v.stage===2?false:me.alive))};
@@ -382,7 +382,7 @@ const SRV=http.createServer(async(req,res)=>{
         changed();return json(res,200,{ok:1});
       }
       if(u.pathname==="/api/vote"){const p=who(b.token);const v=G.vote;if(!p||!v||!v.open)throw "Votazione chiusa.";
-        if(!(v.stage===2||p.alive))throw "Non puoi votare.";
+        if(!(v.stage===2||p.alive))throw "Non puoi votare.";if(v.stage===2&&(v.suspects||[]).includes(p.id))throw "Chi è in arringa non può votare.";
         if(b.target&&!(v.suspects?v.suspects.includes(b.target):(P(b.target)&&P(b.target).alive)))throw "Bersaglio non valido.";
         if(v.order){if(v.order[v.turn]!==p.id)throw "Non è il tuo turno.";if(!b.target)throw "Scegli chi votare.";v.cast[p.id]=b.target;v.turn++;if(v.turn>=v.order.length)closeVote();}
         else if(b.target)v.cast[p.id]=b.target;else delete v.cast[p.id];
@@ -450,7 +450,7 @@ const SRV=http.createServer(async(req,res)=>{
           case "siglaoff":G.siglaOn=false;break;
           case "nsus":G.nSus=Math.max(1,Math.min(5,+b.n||2));break;
           case "voteopen":{const st=+b.stage===2?2:1;
-            if(st===2){const sus=G.vote&&G.vote.next;if(!sus||!sus.length)throw "Chiudi prima la prima votazione.";G.phase="vote";G.arr=null;G.vote={stage:2,open:true,cast:{},suspects:sus,order:[...G.players.filter(p=>!p.alive),...G.players.filter(p=>p.alive)].map(p=>p.id),turn:0}}
+            if(st===2){const sus=G.vote&&G.vote.next;if(!sus||!sus.length)throw "Chiudi prima la prima votazione.";G.phase="vote";G.arr=null;G.vote={stage:2,open:true,cast:{},suspects:sus,order:[...G.players.filter(p=>!p.alive&&!sus.includes(p.id)),...G.players.filter(p=>p.alive&&!sus.includes(p.id))].map(p=>p.id),turn:0}}
             else{G.phase="vote";G.arr=null;G.vote={stage:1,open:true,cast:{},order:G.players.filter(p=>p.alive).map(p=>p.id),turn:0}}
             log("Votazione "+st+" aperta");break}
           case "voteclose":closeVote();break;
