@@ -1,8 +1,8 @@
 /* Pannello GM: stile gotico come le carte (pergamena scura, bordo rosso a sinistra, blu a destra, oro) */
 :root{--gold:#c9a24a;--gold2:#f3c26a;--ink:#e8d9b4}
-html,body{background:#0c0709;color:var(--ink);font-family:"Cardo","Crimson Text",Georgia,serif}
+html{height:100%;background:#0c0709 url(img/giorno.jpg) center bottom/cover no-repeat fixed}body{background:#0c0709;color:var(--ink);font-family:"Cardo","Crimson Text",Georgia,serif}
 body{background:radial-gradient(ellipse at 50% 0,#2a1620,#120a14 60%,#0a0710) fixed;position:relative}
-body::before,body::after{content:"";position:fixed;top:0;bottom:0;width:6px;z-index:60;pointer-events:none}
+body::before,body::after{content:"";position:fixed;top:0;bottom:-200px;width:6px;z-index:60;pointer-events:none}
 body::before{left:0;background:linear-gradient(#e0451f,#9a1a1a 50%,#e0451f);box-shadow:0 0 16px #e0451f88}
 body::after{right:0;background:linear-gradient(#4aa0ff,#2a6cc0 50%,#4aa0ff);box-shadow:0 0 16px #4aa0ff77}
 h1,h2{font-family:"Cinzel","Cardo",serif;letter-spacing:1.5px;color:#f6ecd0}

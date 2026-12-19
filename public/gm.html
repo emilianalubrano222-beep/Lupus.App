@@ -175,6 +175,7 @@ function viewStanza(){
   const phone=innerWidth<1000,phs=V.post?"Partita finita":lobby?"Sala d'attesa":night?"Notte "+(V.day+1):"Giorno "+(V.day+1);
   return `${inV||phone?"":`<button class="gvban" id="gv2">🎙 Non sei in stanza: i giocatori non ti vedono né ti sentono. Tocca per entrare in voce</button>`}<div class="gmr2 ${night?"night":""} ${phone?"gfs":""}"><div class="gmr2in">
    ${phone?`<div class="gtop"><button class="gbk" id="gback" aria-label="Indietro">‹</button><div class="gtt"><b>Lupus in Tabula</b><small>${phs} · ${pl.length} giocatori</small></div>${inV?`<span class="gvon">● in voce</span>`:`<button class="gvpill" id="gv2">🎙 Entra in voce</button>`}</div>`:""}
+   ${gmStrip()}
    <div class="gmf"><span class="gmav" ${V.gmp&&V.gmp.photo?`style="background:url(${V.gmp.photo}) center/cover"`:""}>${V.gmp&&V.gmp.photo?"":"♛"}</span><img src="img/cornice.png" alt=""></div><div class="gmlab">Game Master · ${inV?"in stanza":"non ancora in stanza"}</div>
    <div class="g5">${alive.map(p=>`<button class="gs" data-st="${p.id}"><span class="gav" style="background:${bg(p)}">${tx(p)}${badge(p)}</span><span class="gn">${esc(p.name)}</span></button>`).join("")}</div>
    ${sel}
@@ -182,7 +183,7 @@ function viewStanza(){
    ${dawnBox()}
    <div class="gsys ${night?"n":"d"}">${V.post?"Partita finita · chat aperta a tutti":lobby?"Sala d'attesa · chat aperta a tutti":night?"È notte · I vivi non possono scrivere":"È giorno · I morti non possono scrivere"}</div>
    <div class="gmsgs">${pub.msgs.length?pub.msgs.slice(-40).map(msg).join(""):""}</div>
-   <div class="gft"><button class="vb" id="gspk" title="Audio">${Voice.deaf?"🔇":"🔈"}</button><button class="vb ${inV&&Voice.micOn?"live":""}" id="gv" title="Microfono">${inV?(Voice.micOn?"🎙":"🎙̸"):"🎙"}</button><input id="stx" placeholder="Scrivi nella Pubblica come GM…" autocomplete="off"><button class="send" id="ssd">➤</button></div>${gmStrip()}
+   <div class="gft"><button class="vb" id="gspk" title="Audio">${Voice.deaf?"🔇":"🔈"}</button><button class="vb ${inV&&Voice.micOn?"live":""}" id="gv" title="Microfono">${inV?(Voice.micOn?"🎙":"🎙̸"):"🎙"}</button><input id="stx" placeholder="Scrivi nella Pubblica come GM…" autocomplete="off"><button class="send" id="ssd">➤</button></div>
   </div></div>`}
 function viewAltro(){return `<div class="box"><h2>Altro</h2><div class="row"><button data-act="board" class="${V.board?"":"pri"}">📌 ${V.board?"Ripubblica":"Pubblica"} ruoli in bacheca</button><button data-tab="ruoli">Composizione del mazzo</button><button data-tab="log">Registro</button></div></div><div class="box"><h2>Gestione partita</h2><div class="row"><button data-act="reset" class="dng">Azzera partita (tieni i giocatori)</button><button data-act="wipe" class="dng">Cancella tutto</button></div></div>`}
 function viewRuoli(){
