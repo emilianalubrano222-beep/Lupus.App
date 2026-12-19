@@ -189,6 +189,7 @@ function deal(counts,fill){
   G.dealId++;G.corvi=(G.corvi||0)+1;G.phase="night";G.day=0;G.vote=null;G.reqs=[];G.ann=[];
   G.chat={pub:[],off:[],wolves:[],sat:[],ghost:[],spec:G.chat.spec,gm:{}};
   G.boardDraft=Object.entries(cnt).map(([id,n])=>({id:+id,n})).sort((a,b)=>a.id-b.id);
+  G.board={t:now(),roles:G.boardDraft,total:ps.length};
   log("Ruoli distribuiti a "+ps.length+" giocatori");
 }
 
