@@ -42,8 +42,8 @@
 .st *{box-sizing:border-box}
 .st button{-webkit-tap-highlight-color:transparent}
 .st{height:auto;bottom:0}
-html:has(.st),body:has(.st){background:#04060b!important}
-html:has(.login.pf),body:has(.login.pf){background:#04060b!important}
+html:has(.st){background:linear-gradient(#c8401d,#8a1a1a 50%,#c8401d) left top/6px 100% no-repeat,linear-gradient(#3f86d6,#244f8f 50%,#3f86d6) right top/6px 100% no-repeat,#0a060f!important;min-height:100%}body:has(.st){background:transparent!important}
+html:has(.login.pf){background:linear-gradient(#c8401d,#8a1a1a 50%,#c8401d) left top/6px 100% no-repeat,linear-gradient(#3f86d6,#244f8f 50%,#3f86d6) right top/6px 100% no-repeat,#0a060f!important;min-height:100%}body:has(.login.pf){background:transparent!important}
 .login.pf{position:fixed;inset:0;height:auto;bottom:0;z-index:30;overflow-y:auto;padding:calc(54px + env(safe-area-inset-top)) 28px calc(40px + env(safe-area-inset-bottom));align-items:stretch;gap:14px;background:radial-gradient(circle at 50% -8%,#3a2f55 0,#14081f 38%,#07040b 75%);color:#f1e6c8;font-family:Cardo,Georgia,serif;box-shadow:inset 7px 0 0 #c4381a,inset -7px 0 0 #2f78c8}
 .login.pf h1{font-family:Cinzel,Georgia,serif;font-weight:800;font-size:26px;text-align:center;color:#f6ecd0;text-shadow:0 0 22px #e9c46a66,0 2px 0 #000;margin:0 0 4px}
 .login.pf .pfp{margin:6px 0}
