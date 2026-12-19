@@ -7,7 +7,7 @@ const rnd=n=>crypto.randomInt(n), shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;
 const uid=()=>crypto.randomBytes(8).toString("hex");
 const now=()=>{const d=new Date();return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")};
 
-const fresh=()=>({phase:"lobby",day:0,corvi:0,sirena:0,siglaOn:false,siglaId:"lxBEsEJpiL0",nSus:2,dealId:0,players:[],specs:[],log:[],ann:[],vote:null,reqs:[],board:null,
+const fresh=()=>({phase:"lobby",lnight:true,day:0,corvi:0,sirena:0,siglaOn:false,siglaId:"lxBEsEJpiL0",nSus:2,dealId:0,players:[],specs:[],log:[],ann:[],vote:null,reqs:[],board:null,
   chat:{pub:[],off:[],wolves:[],sat:[],ghost:[],spec:[],gm:{}}});
 let G=fresh();
 try{G=Object.assign(G,JSON.parse(fs.readFileSync(SAVE,"utf8")))}catch(e){}
@@ -152,7 +152,7 @@ function voiceState(){const o={},ph=G.phase,vm=G.vmute||{};
   if(voice.has("gm"))o.gm={m:micOff.has("gm")?1:0};
   return o}
 function viewFor(c){
-  const base={arr:G.arr?{ids:G.arr.order,turn:G.arr.turn,done:!!G.arr.done,cur:G.arr.order[G.arr.turn]||null}:null,gmp:G.gmp||null,voice:[...voice],vs:voiceState(),room:ROOM,phase:G.phase,lnight:G.phase==="lobby"&&!!G.lnight,corvi:G.corvi||0,sirena:G.sirena||0,sigla:G.siglaOn?G.siglaId:null,nSus:G.nSus||2,day:G.day,dealId:G.dealId,players:G.players.map(pub),specs:G.specs.map(s=>({id:s.id,name:s.name,online:isOn(s.token),color:s.color||null,photo:s.photo||null})),
+  const base={arr:G.arr?{ids:G.arr.order,turn:G.arr.turn,done:!!G.arr.done,cur:G.arr.order[G.arr.turn]||null}:null,gmp:G.gmp||null,voice:[...voice],vs:voiceState(),room:ROOM,phase:G.phase,lnight:G.phase==="lobby"&&G.lnight!==false,corvi:G.corvi||0,sirena:G.sirena||0,sigla:G.siglaOn?G.siglaId:null,nSus:G.nSus||2,day:G.day,dealId:G.dealId,players:G.players.map(pub),specs:G.specs.map(s=>({id:s.id,name:s.name,online:isOn(s.token),color:s.color||null,photo:s.photo||null})),
     ver:VER,post:G.post||null,cards:G.players.some(p=>p.roleId)&&!G.post?shownCards():null,ann:G.ann.slice(0,30),board:G.board,fx:(G.fx||[]).slice(-5),chans:slim(chansFor(c))};
   if(c.gm){
     return Object.assign(base,{gm:true,pin:PIN,rows:G.players.map(p=>({id:p.id,name:p.name,alive:p.alive,photo:p.photo||null,online:isOn(p.token),roleId:p.roleId||null,sat:!!p.sat,extra:p.extra||"",lvl:accOf(p)?lvlOf(accOf(p).xp):null,acc:!!accOf(p),coins:accOf(p)?accOf(p).coins:null})),gmCoins:(gmAcc()||{}).coins||0,gmGifts:(gmAcc()||{}).gifts||{},accs:Object.values(A.accs).map(a=>({name:a.name,lvl:lvlOf(a.xp),games:a.games,wins:a.wins,last:a.last||null,pinReset:!!a.pinReset})),

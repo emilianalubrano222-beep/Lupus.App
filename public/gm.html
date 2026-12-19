@@ -167,7 +167,7 @@ function dayConfirm(){const pend=(V.reqs||[]).filter(r=>r.status==="pending");
 function dawnBox(){const d=V.dawnPend||[];if(!d.length)return"";
   return `<div class="dawnb"><div class="dawnh">☀️ Da annunciare a voce</div>${d.map((x,i)=>`<div class="dawnr ${x.kind}"><span class="dawnn"><b>${esc(x.name)}</b><small>${x.kind==="death"?"muore":"torna in vita"} · ${esc(x.why)}</small></span><button class="${x.kind==="death"?"dng":"pri"}" data-dok="${i}">${x.kind==="death"?"☠ Annuncia morte":"✚ Annuncia resurrezione"}</button><button class="dawnx" data-dno="${i}" title="Non applicare">✕</button></div>`).join("")}</div>`}
 function viewStanza(){
-  const night=V.phase==="night",lobby=V.phase==="lobby",pl=V.players||[],alive=pl.filter(p=>p.alive),dead=pl.filter(p=>!p.alive),vs=V.vs||{},inV=(V.voice||[]).includes("gm");
+  const lobby=V.phase==="lobby",night=V.phase==="night"||(lobby&&!!V.lnight),pl=V.players||[],alive=pl.filter(p=>p.alive),dead=pl.filter(p=>!p.alive),vs=V.vs||{},inV=(V.voice||[]).includes("gm");
   const bg=p=>p.photo?`url(${p.photo}) center/cover`:(p.color||"#7a4fd0"),tx=p=>p.photo?"":esc((p.name||"?").trim()[0].toUpperCase());
   const badge=p=>{const v=vs[p.id];if(!v)return "";const k=v.m===0?"on":v.m===2?"gm":"off";return `<i class="mb2 ${k}"><svg width="13" height="13" viewBox="0 0 24 24"><path d="M12 4a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V7a3 3 0 0 0-3-3z" fill="#fff"/>${k==="on"?"":'<path d="M4 4l16 16" stroke="#fff" stroke-width="2.5"/>'}</svg></i>`};
   const pub=(V.chans||[]).find(c=>c.id==="pub")||{msgs:[]};
