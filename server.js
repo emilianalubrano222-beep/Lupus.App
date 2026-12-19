@@ -174,17 +174,24 @@ function push(){for(const c of clients){try{c.res.write("data:"+JSON.stringify(v
 const changed=()=>{save();push()};
 
 // ---- distribuzione ruoli ----
-function deal(counts,fill){
+function deal(counts,fill,fixed){
   const ps=G.players;if(!ps.length)throw "Nessun giocatore.";
   let deck=[];for(const[id,n]of Object.entries(counts||{}))for(let i=0;i<n;i++)if(BY[id])deck.push(+id);
-  if(fill)while(deck.length<ps.length)deck.push(9);
-  if(deck.length<ps.length)throw `Mazzo troppo corto: ${deck.length} carte per ${ps.length} giocatori.`;
+  const fx=[];for(const[pid,rid]of Object.entries(fixed||{})){const q=ps.find(x=>x.id===pid);if(q&&BY[rid])fx.push([q,+rid])}
+  const pinned=new Set(fx.map(x=>x[0].id));
+  fx.forEach(([q,rid])=>{const k=deck.indexOf(rid);if(k>=0)deck.splice(k,1)});
+  const free=ps.filter(x=>!pinned.has(x.id));
+  if(fill)while(deck.length<free.length)deck.push(9);
+  if(deck.length<free.length)throw `Mazzo troppo corto: ${deck.length+fx.length} carte per ${ps.length} giocatori.`;
   deck=shuffle(deck);
-  if(deck.length>ps.length){let pick=deck.slice(0,ps.length),rest=deck.slice(ps.length);
-    if(!pick.some(id=>BY[id].wolf)){const wi=rest.findIndex(id=>BY[id].wolf);if(wi>=0){const bi=pick.findIndex(id=>BY[id].fac==="buono");const k=bi>=0?bi:0;[pick[k],rest[wi]]=[rest[wi],pick[k]]}}
+  if(deck.length>free.length){let pick=deck.slice(0,free.length),rest=deck.slice(free.length);
+    if(!pick.some(id=>BY[id].wolf)&&!fx.some(x=>BY[x[1]].wolf)){const wi=rest.findIndex(id=>BY[id].wolf);if(wi>=0){const bi=pick.findIndex(id=>BY[id].fac==="buono");const k=bi>=0?bi:0;[pick[k],rest[wi]]=[rest[wi],pick[k]]}}
     deck=shuffle(pick)}
-  ps.forEach((p,i)=>{p.roleId=deck[i];p.alive=true;p.sat=false;p.extra="";
+  fx.forEach(([q,rid])=>{q.roleId=rid});
+  free.forEach((p,i)=>{p.roleId=deck[i]});
+  ps.forEach(p=>{p.alive=true;p.sat=false;p.extra="";
     if(p.roleId===55)p.extra="Moneta iniziale: "+(rnd(2)?"Testa → vince con i Buoni":"Croce → vince con i Cattivi")});
+  const all=ps.map(p=>p.roleId);deck=all;
   const cnt={};deck.forEach(id=>cnt[id]=(cnt[id]||0)+1);
   G.dealId++;G.corvi=(G.corvi||0)+1;G.phase="night";G.day=0;G.vote=null;G.reqs=[];G.ann=[];
   G.chat={pub:[],off:[],wolves:[],sat:[],ghost:[],spec:G.chat.spec,gm:{}};
@@ -415,7 +422,7 @@ const SRV=http.createServer(async(req,res)=>{
         if(b.pin!==PIN)return json(res,403,{error:"PIN errato"});
         const p=P(b.pid);
         switch(b.action){
-          case "deal":deal(b.counts,b.fill);G.lnight=false;G.post=null;G.cshow=[];break;
+          case "deal":deal(b.counts,b.fill,b.fixed);G.lnight=false;G.post=null;G.cshow=[];break;
           case "board":{const d=G.boardDraft;if(!d)throw "Distribuisci prima i ruoli.";G.board={t:now(),roles:d,total:G.players.length};log("Ruoli pubblicati in bacheca");break}
           case "phase":{const ph=b.phase;if(!["night","day"].includes(ph))throw "Fase non valida.";
             if(G.phase==="lobby"){G.lnight=ph==="night";if(ph==="day")G.sirena=(G.sirena||0)+1;break}

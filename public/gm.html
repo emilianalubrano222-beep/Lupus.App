@@ -11,7 +11,7 @@ const EFL={none:"Solo risposta (nessun effetto)",kill:"Elimina il bersaglio",rev
 const rnd=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n};
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 let gp={};try{gp=JSON.parse(localStorage.getItem("lupus-gmp")||"{}")}catch(e){}
-let chatSel="pub",pin=null,V=null,es=null,counts={},opts={fill:true,sat:false,sol:true},err="",fil="all",tab="gioco",openReq=null;chatSel=null;
+let chatSel="pub",pin=null,V=null,es=null,fixedR={},gmMore=false,counts={},opts={fill:true,sat:false,sol:true},err="",fil="all",tab="stanza",openReq=null;chatSel=null;
 try{pin=sessionStorage.getItem("lupus-pin")}catch(e){}
 try{const s=JSON.parse(localStorage.getItem("lupus-gm")||"{}");counts=s.counts||{};Object.assign(opts,s.opts||{})}catch(e){}
 const saveLocal=()=>{try{localStorage.setItem("lupus-gm",JSON.stringify({counts,opts}))}catch(e){}};
@@ -77,7 +77,7 @@ function render0(){
   const ph=V.phase==="night"?`<span class="pill night">Notte ${V.day+1}</span>`:V.phase==="day"?`<span class="pill day">Giorno ${V.day+1}</span>`:V.phase==="lobby"?`<span class="pill">Sala d'attesa</span>`:`<span class="pill day">Giorno ${V.day+1} · ${V.phase==="vote"?"voto":"arringhe"}</span>`;
   let h=`<div class="row" style="justify-content:space-between"><h1>Pannello GM</h1><div class="row">${ph}<span class="pill">${V.rows.length}/20 giocatori</span></div></div>`;
   const np=V.reqs.filter(r=>r.status==="pending").length+(V.pend||[]).length;
-  h+=`<div class="tabbar">${[["gioco","Partita","M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10z"],["stanza","Stanza","M3 11l9-7 9 7v9H3zM9 20v-6h6v6"],["rich","Richieste"+(np?" · "+np:""),"M4 6h16M4 12h16M4 18h10"],["gioc","Giocatori","M3 20a6 6 0 0 1 12 0M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"],["chat","Chat","M4 5h16v11H9l-5 4z"],["altro","Altro","M5 12h.01M12 12h.01M19 12h.01M5 12h2M11 12h2M17 12h2"]].map(([k,t,d])=>`<button class="tb ${(tab===k||(k==="altro"&&(tab==="ruoli"||tab==="log")))?"on":""}" data-tab="${k}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="${d}"/></svg><span>${t}</span></button>`).join("")}</div>`;
+  h+=`<div class="tabbar">${[["stanza","Stanza","M3 11l9-7 9 7v9H3zM9 20v-6h6v6"],["rich","Richieste"+(np?" · "+np:""),"M4 6h16M4 12h16M4 18h10"],["gioc","Giocatori","M3 20a6 6 0 0 1 12 0M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"],["chat","Chat","M4 5h16v11H9l-5 4z"],["altro","Altro","M5 12h.01M12 12h.01M19 12h.01M5 12h2M11 12h2M17 12h2"]].map(([k,t,d])=>`<button class="tb ${(tab===k||(k==="altro"&&(tab==="ruoli"||tab==="log")))?"on":""}" data-tab="${k}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="${d}"/></svg><span>${t}</span></button>`).join("")}</div>`;
   if(err)h+=`<div class="err">${esc(err)}</div>`;
   if(tab==="ruoli")h+=viewRuoli();else if(tab==="log")h+=viewLog();else if(tab==="stanza")h+=(innerWidth>=1000?`<div class="dsk2"><div>${viewStanza()}</div><aside><div class="dskh">Richieste</div>${viewRich()}</aside></div>`:viewStanza());else if(tab==="rich")h+=viewRich();else if(tab==="chat")h+=viewChat();else if(tab==="gioc")h+=viewGiocatori();else if(tab==="altro")h+=viewAltro();else h+=viewGioco();
   if(tab==="stanza")gbHide=false;
@@ -155,13 +155,18 @@ h+=`<p class="sub" style="margin:6px 4px">Indirizzo per i giocatori: <b>${esc(lo
   return h}
 let stSel=null;
 function gmStrip(){const ph=V.phase,v=V.vote,ar=V.arr,lobby=ph==="lobby";
-  const sug=ph==="arringa"&&v&&v.result&&v.result.suspects;
   const b=(t,at,cls)=>`<button class="gsb ${cls||""}" ${at}>${t}</button>`;
-  const ln=lobby&&V.lnight;let h=b("🌙 Notte",'data-gnight="1"',ph==="night"||ln?"on":"")+b("☀️ Giorno",'data-gday="1"',ph==="day"||(lobby&&!ln)?"on":"")+(lobby?b("🗳 Voto",'disabled title="Distribuisci prima i ruoli"',"off"):(sug?b("👻 Voto finale · prima i Fantasmi",'data-act="voteopen" data-stage="2"',ar&&ar.done?"pri":""):b("🗳 Voto",`data-act="voteopen" data-stage="1"`,ph==="vote"?"on":"")));
-  if(v&&v.open&&v.turnName)h+=b("⏭ Salta "+esc(v.turnName),'data-act="voteskip"')+b("Chiudi voto",'data-act="voteclose"');
-  if(ph==="arringa"&&ar&&!ar.done){const cur=V.players.find(x=>x.id===ar.cur);h+=b("🎤 Prossima arringa"+(cur?" · ora "+esc(cur.name):""),'data-act="arringanext"',"pri")}
-  h+=V.sigla?b("⏹ Ferma sigla",'data-act="siglaoff"',"on"):b("🎵 Sigla",'data-act="sigla"');
-  return `<div class="gstrip">${h}</div>`}
+  let main;
+  if(lobby)main=b("🎴 Distribuisci i ruoli",'data-gdeck="1"',"pri");
+  else if(ph==="night")main=b("☀️ Fai sorgere il giorno",'data-gday="1"',"pri");
+  else if(ph==="day")main=b("🗳 Voto",'data-act="voteopen" data-stage="1"',"pri");
+  else if(ph==="arringa"){if(ar&&!ar.done){const cur=V.players.find(x=>x.id===ar.cur);main=b("🎤 Prossima arringa"+(cur?" · ora "+esc(cur.name):""),'data-act="arringanext"',"pri")}
+    else main=b("👻 Voto finale · prima i Fantasmi",'data-act="voteopen" data-stage="2"',"pri")}
+  else if(v&&v.open)main=(v.turnName?b("⏭ Salta "+esc(v.turnName),'data-act="voteskip"'):"")+b("Chiudi voto",'data-act="voteclose"',"pri");
+  else main=b("🌙 Fai calare la notte",'data-gnight="1"',"pri");
+  let h=main+(V.sigla?b("⏹ Sigla",'data-act="siglaoff"',"on"):b("🎵 Sigla",'data-act="sigla"'))+b("⋯",'data-gmore="1"',gmMore?"on":"");
+  let x="";if(gmMore){const ln=lobby&&V.lnight;x=`<div class="gstrip gmore">`+b("🌙 Notte",'data-gnight="1"',ph==="night"||ln?"on":"")+b("☀️ Giorno",'data-gday="1"',ph==="day"||(lobby&&!ln)?"on":"")+(lobby?"":b("🗳 Voto",'data-act="voteopen" data-stage="1"',ph==="vote"?"on":""))+`</div>`}
+  return `<div class="gstrip">${h}</div>${x}`}
 function dayConfirm(){const pend=(V.reqs||[]).filter(r=>r.status==="pending");
   if(pend.length&&!confirm(pend.length+(pend.length>1?" richieste sono ancora in attesa":" richiesta è ancora in attesa")+": se passi al giorno adesso non verranno applicate. Vuoi passare al giorno lo stesso?"))return;
   siren();api("dawn",{})}
@@ -189,7 +194,7 @@ function viewStanza(){
    <div class="gmsgs">${pub.msgs.length?pub.msgs.slice(-40).map(msg).join(""):""}</div>
    <div class="gft"><button class="vb" id="gspk" title="Audio">${Voice.deaf?"🔇":"🔈"}</button><button class="vb ${inV&&Voice.micOn?"live":""}" id="gv" title="Microfono">${inV?(Voice.micOn?"🎙":"🎙̸"):"🎙"}</button><input id="stx" placeholder="Scrivi nella Pubblica come GM…" autocomplete="off"><button class="send" id="ssd">➤</button></div>
   </div></div>`}
-function viewAltro(){return `<div class="box"><h2>Altro</h2><div class="row"><button data-tab="ruoli">Composizione del mazzo</button><button data-tab="log">Registro</button></div></div><div class="box"><h2>Gestione partita</h2><div class="row"><button data-act="reset" class="dng">Azzera partita (tieni i giocatori)</button><button data-act="wipe" class="dng">Cancella tutto</button></div></div>`}
+function viewAltro(){return `<div class="box"><h2>Impostazioni</h2><div class="row" style="justify-content:space-between"><span>Accusati in arringa</span><select id="nsus">${[1,2,3,4,5].map(n=>`<option ${n===(V.nSus||2)?"selected":""}>${n}</option>`).join("")}</select></div><p class="sub" style="margin-top:6px">Sono i più votati al primo voto: parlano e poi si fa il voto finale. L'arringa dura quanto vuoi tu: la fai proseguire dal pulsante in Stanza.</p></div>${endBox()}<div class="box"><h2>Altro</h2><div class="row"><button data-tab="ruoli">Composizione del mazzo</button><button data-tab="log">Registro</button></div></div><div class="box"><h2>Gestione partita</h2><div class="row"><button data-act="reset" class="dng">Azzera partita (tieni i giocatori)</button><button data-act="wipe" class="dng">Cancella tutto</button></div></div>`}
 function viewRuoli(){
   const n=V.rows.length,d=deck(),sc=score(counts,n),[bl,bc]=balanceLabel(sc);
   const sel=Object.keys(counts).length;
@@ -201,6 +206,11 @@ function viewRuoli(){
    <p style="margin:10px 0 0"><b>${d}</b> carte per <b>${n}</b> giocatori — <b class="${bc}">${bl}</b> <span class="sub">(indice ${sc>0?"+":""}${sc})</span>
    ${n&&d<n&&!opts.fill?`<span class="bad"> · mancano ${n-d} carte</span>`:""}${d>n?`<span class="warn"> · ${d-n} carte in più, ne verranno scartate a caso</span>`:""}</p>
    <div class="row" style="margin-top:10px"><button class="pri" id="deal" ${n<3?"disabled":""}>🎴 Distribuisci i ruoli a ${n} giocatori</button><span class="sub">${(V.phase!=="lobby")?"Attenzione: ridistribuisce e azzera la partita in corso.":""}</span></div></div>`;
+  {const used=new Set(Object.keys(fixedR)),free=V.rows.filter(r=>!used.has(r.id));
+   h+=`<div class="box"><h2>Ruoli riservati (in segreto)</h2><p class="sub">Assegna una carta a un giocatore preciso, per esempio se l'ha comprata. Gli altri ruoli vanno a caso.</p>
+   <div class="row"><select id="fxp" style="flex:1"><option value="">Giocatore…</option>${free.map(r=>`<option value="${r.id}">${esc(r.name)}</option>`).join("")}</select><select id="fxr" style="flex:1"><option value="">Ruolo…</option>${ROLES.map(r=>`<option value="${r.id}">${esc(r.name)}</option>`).join("")}</select><button class="pri" id="fxadd">＋</button></div>
+   ${Object.entries(fixedR).filter(([pid])=>V.rows.some(r=>r.id===pid)).map(([pid,rid])=>`<div class="row" style="justify-content:space-between;margin-top:8px"><span><b>${esc(V.rows.find(r=>r.id===pid).name)}</b> → ${esc((BY[rid]||{}).name||"?")}</span><button class="dng" data-fxdel="${pid}">✕</button></div>`).join("")}
+   ${Object.keys(fixedR).length?`<p class="sub" style="margin-top:8px">Le carte riservate fanno parte del mazzo: se non ci sono già, vengono aggiunte. Solo tu vedi questa lista.</p>`:""}</div>`}
   h+=`<div class="row">${["all",...Object.keys(FACP)].map(k=>`<button class="${fil===k?"pri":""}" data-fil="${k}">${k==="all"?"Tutti":FACP[k]}</button>`).join("")}</div><div class="rc">`;
   for(const r of ROLES.filter(r=>fil==="all"||r.fac===fil)){const q=counts[r.id]||0;
     h+=`<div class="rrow ${q?"on":""}"><span class="nm"><a href="#" class="f-${r.fac}" data-card="${r.id}">${esc(r.name)}</a></span><button data-m="${r.id}">−</button><b style="min-width:1.2em;text-align:center">${q}</b><button data-p="${r.id}">+</button></div>`}
@@ -269,7 +279,7 @@ function gdmThreadHTML(w){const o=(gdmData&&gdmData.other&&gdmData.other.name.to
    <div class="gmsgs gcmsgs dmmsgs" id="gcm">${body}</div><div class="gft"><input id="gdmt" placeholder="Scrivi a ${esc(o.name)}…" maxlength="500" autocomplete="off"><button class="send" id="gdms" aria-label="Invia">➤</button></div></div></div>`}
 function wireAdm(){document.querySelectorAll("[data-cshow]").forEach(b=>b.onclick=()=>api("cshow",{id:b.dataset.cshow}));document.querySelectorAll("[data-cun]").forEach(b=>b.onclick=()=>api("cunshow",{id:b.dataset.cun}));{const a=$("#cshowall");if(a)a.onclick=()=>{if(confirm("Presentare tutte le carte rimaste?"))api("cshow",{all:true})}}
     const c=$("#pgclose");if(c)c.onclick=()=>{if(confirm("Chiudere la stanza? Tutti tornano alla sala d'attesa."))api("closeroom",{})}}
-function wireGDM(){wireAdm();{const b=$("#gback");if(b)b.onclick=()=>{tab="gioco";render()}}document.querySelectorAll("[data-gdm]").forEach(b=>b.onclick=()=>{chatSel="dm:"+b.dataset.gdm;gdmData=null;render();gLoadDM()});
+function wireGDM(){wireAdm();{const b=$("#gback");if(b)b.onclick=()=>{tab="rich";render()}}document.querySelectorAll("[data-gdm]").forEach(b=>b.onclick=()=>{chatSel="dm:"+b.dataset.gdm;gdmData=null;render();gLoadDM()});
   const bk=$("#gdmback");if(bk)bk.onclick=()=>{chatSel=null;gdmData=null;render();gLoadDM()};const gb=$("#gcback");if(gb)gb.onclick=()=>{chatSel=null;render()};
   const q=$("#gdmq");if(q)q.oninput=()=>{gdmQ=q.value;clearTimeout(q._t);q._t=setTimeout(()=>{if(!gdmQ.trim()||!gatok){gdmRes=null;render();const e=$("#gdmq");if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}return}gpost("/api/dm/search",{atok:gatok,q:gdmQ}).then(r=>{gdmRes=r.list||[];render();const e=$("#gdmq");if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}})},300)};
   const t=$("#gdmt");if(t){const w=chatSel.slice(3);t.value=window._gdmDraft||"";t.oninput=()=>window._gdmDraft=t.value;if(window._gdmFocus){t.focus();window._gdmFocus=false}
@@ -319,9 +329,13 @@ function wire(){
   document.querySelectorAll("[data-fil]").forEach(b=>b.onclick=()=>{fil=b.dataset.fil;render()});
   document.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{const r=BY[b.dataset.p],n=(counts[r.id]||0)+1;if(r.rep?n<=20:n<=1){counts[r.id]=n;saveLocal();render()}});
   document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{const id=b.dataset.m,n=(counts[id]||0)-1;if(n>0)counts[id]=n;else delete counts[id];saveLocal();render()});
+  {const fa=$("#fxadd");if(fa)fa.onclick=()=>{const pid=$("#fxp").value,rid=+$("#fxr").value;if(!pid||!rid)return;fixedR[pid]=rid;render()};
+   document.querySelectorAll("[data-fxdel]").forEach(b=>b.onclick=()=>{delete fixedR[b.dataset.fxdel];render()})}
+  document.querySelectorAll("[data-gdeck]").forEach(b=>b.onclick=()=>{tab="ruoli";render()});
+  document.querySelectorAll("[data-gmore]").forEach(b=>b.onclick=()=>{gmMore=!gmMore;render()});
   const sg=$("#sg");if(sg){sg.onclick=suggest;$("#clr").onclick=()=>{counts={};saveLocal();render()};
     for(const [id,k] of [["osat","sat"],["osol","sol"],["ofill","fill"]])$("#"+id).onchange=e=>{opts[k]=e.target.checked;saveLocal();render()};
-    $("#deal").onclick=()=>{if((V.phase!=="lobby")&&!confirm("Ridistribuire i ruoli? La partita in corso verrà azzerata."))return;api("deal",{counts,fill:opts.fill}).then(r=>{if(!r.error){tab="gioco";chatSel=null;render()}})}}
+    $("#deal").onclick=()=>{if((V.phase!=="lobby")&&!confirm("Ridistribuire i ruoli? La partita in corso verrà azzerata."))return;api("deal",{counts,fill:opts.fill,fixed:fixedR}).then(r=>{if(!r.error){fixedR={};tab="stanza";chatSel=null;render()}})}}
 }
 document.fonts&&document.fonts.ready.then(()=>{});
 if(pin)connect();else render();
