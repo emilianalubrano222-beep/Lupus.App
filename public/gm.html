@@ -189,7 +189,7 @@ function viewStanza(){
    <div class="gmsgs">${pub.msgs.length?pub.msgs.slice(-40).map(msg).join(""):""}</div>
    <div class="gft"><button class="vb" id="gspk" title="Audio">${Voice.deaf?"🔇":"🔈"}</button><button class="vb ${inV&&Voice.micOn?"live":""}" id="gv" title="Microfono">${inV?(Voice.micOn?"🎙":"🎙̸"):"🎙"}</button><input id="stx" placeholder="Scrivi nella Pubblica come GM…" autocomplete="off"><button class="send" id="ssd">➤</button></div>
   </div></div>`}
-function viewAltro(){return `<div class="box"><h2>Altro</h2><div class="row"><button data-act="board" class="${V.board?"":"pri"}">📌 ${V.board?"Ripubblica":"Pubblica"} ruoli in bacheca</button><button data-tab="ruoli">Composizione del mazzo</button><button data-tab="log">Registro</button></div></div><div class="box"><h2>Gestione partita</h2><div class="row"><button data-act="reset" class="dng">Azzera partita (tieni i giocatori)</button><button data-act="wipe" class="dng">Cancella tutto</button></div></div>`}
+function viewAltro(){return `<div class="box"><h2>Altro</h2><div class="row"><button data-tab="ruoli">Composizione del mazzo</button><button data-tab="log">Registro</button></div></div><div class="box"><h2>Gestione partita</h2><div class="row"><button data-act="reset" class="dng">Azzera partita (tieni i giocatori)</button><button data-act="wipe" class="dng">Cancella tutto</button></div></div>`}
 function viewRuoli(){
   const n=V.rows.length,d=deck(),sc=score(counts,n),[bl,bc]=balanceLabel(sc);
   const sel=Object.keys(counts).length;
