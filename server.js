@@ -40,6 +40,7 @@ const pinHash=(pin,salt)=>crypto.scryptSync(String(pin),salt,32).toString("hex")
 const lvlOf=xp=>1+Math.floor((xp||0)/100);
 const accByTok=t=>{const k=t&&A.toks[t];return k?A.accs[k]:null};
 const accOf=p=>p&&p.acc?A.accs[p.acc]:null;
+const frs=a=>a.friends||(a.friends=[]);
 const cashback=cost=>{const lucky=Math.random()<.05;return{lucky,cb:lucky?cost*2:Math.max(1,Math.round(cost*(.1+Math.random()*.2)))}};
 const newAcc=(name,pin,color,photo)=>{const salt=uid();return{name,salt,pin:pinHash(pin,salt),color,photo,created:Date.now(),xp:0,coins:500,games:0,wins:0,losses:0,byRole:{},byFac:{},recent:[],gifts:{},giftsSent:0}};
 const pubAcc=a=>a&&{name:a.name,color:a.color,photo:a.photo,lvl:lvlOf(a.xp),xp:a.xp%100,games:a.games,wins:a.wins,losses:a.losses,byRole:a.byRole,byFac:a.byFac,recent:a.recent.slice(0,8),gifts:a.gifts};
@@ -314,7 +315,8 @@ const SRV=http.createServer(async(req,res)=>{
         const key=o=>[me,o].sort().join("|"),card=x=>({name:x.name,color:x.color,photo:x.photo,lvl:lvlOf(x.xp)});
         if(u.pathname==="/api/dm/list"){const out=[];for(const k in A.dms){const pr=k.split("|");if(!pr.includes(me))continue;const o=pr[0]===me?pr[1]:pr[0],ox=A.accs[o];if(!ox)continue;
             const ms=A.dms[k];if(!ms.length)continue;const l=ms[ms.length-1];out.push(Object.assign(card(ox),{last:l.g?"🎁 "+(l.f===me?"Hai regalato ":"Ti ha regalato ")+((GIFTS[l.g]||{}).n||"un regalo"):(l.f===me?"Tu: ":"")+l.t,at:l.at,unread:ms.slice(seen[o]||0).filter(m=>m.f!==me).length}))}
-          out.sort((x,y)=>y.at-x.at);return json(res,200,{list:out})}
+          out.sort((x,y)=>y.at-x.at);const onl=k=>G.players.some(p=>p.name.toLowerCase()===k&&isOn(p.token))||(!!G.gmp&&G.gmp.acc===k&&voice.has("gm")),mk=x=>A.accs[x]&&Object.assign(card(A.accs[x]),{online:onl(x)});
+          return json(res,200,{list:out,friends:frs(a).map(mk).filter(Boolean),reqs:(a.reqIn||[]).map(mk).filter(Boolean)})}
         if(u.pathname==="/api/dm/search"){const q=String(b.q||"").trim().toLowerCase();const r=Object.values(A.accs).filter(x=>x.name.toLowerCase()!==me&&(!q||x.name.toLowerCase().includes(q))).sort((x,y)=>(y.last||0)-(x.last||0)).slice(0,12).map(card);return json(res,200,{list:r})}
         const o=String(b.with||b.to||"").toLowerCase(),ox=A.accs[o];if(!ox)throw "Questo giocatore non ha un profilo.";if(o===me)throw "Non puoi scrivere a te stesso.";
         const k=key(o),ms=A.dms[k]=A.dms[k]||[];
@@ -322,7 +324,13 @@ const SRV=http.createServer(async(req,res)=>{
         if(u.pathname==="/api/dm/thread"||u.pathname==="/api/dm/send"){const ch=seen[o]!==ms.length;seen[o]=ms.length;if(ch)saveA();
           return json(res,200,{other:card(ox),online:!!(ox.last&&Date.now()-ox.last<5*60e3),msgs:ms.slice(-100).map(m=>({mine:m.f===me,t:m.t,g:m.g,q:m.q,at:m.at}))})}
         throw "Richiesta sconosciuta."}
-      if(u.pathname==="/api/acc/view"){const a=A.accs[String(b.name||"").toLowerCase()];if(!a)throw "Questo giocatore non ha ancora un profilo.";return json(res,200,{acc:pubAcc(a)})}
+      if(u.pathname==="/api/acc/view"){const a=A.accs[String(b.name||"").toLowerCase()];if(!a)throw "Questo giocatore non ha ancora un profilo.";const v=accByTok(b.atok);let rel="none";if(v&&v!==a){const vk=v.name.toLowerCase(),ak=a.name.toLowerCase();if(frs(v).includes(ak))rel="friends";else if((v.reqOut||[]).includes(ak))rel="sent";else if((v.reqIn||[]).includes(ak))rel="recv"}return json(res,200,{acc:pubAcc(a),rel})}
+      if(u.pathname.startsWith("/api/friend/")){const me=accByTok(b.atok);if(!me)throw "Accedi con il tuo profilo per le amicizie.";const mk=me.name.toLowerCase(),ok=String(b.to||b.from||"").toLowerCase(),o=A.accs[ok];if(!o)throw "Questo giocatore non ha un profilo.";if(o===me)throw "Non puoi essere amico di te stesso.";
+        me.friends=frs(me);me.reqIn=me.reqIn||[];me.reqOut=me.reqOut||[];o.friends=frs(o);o.reqIn=o.reqIn||[];o.reqOut=o.reqOut||[];
+        const link=()=>{if(!me.friends.includes(ok))me.friends.push(ok);if(!o.friends.includes(mk))o.friends.push(mk)},clean=()=>{me.reqIn=me.reqIn.filter(x=>x!==ok);me.reqOut=me.reqOut.filter(x=>x!==ok);o.reqIn=o.reqIn.filter(x=>x!==mk);o.reqOut=o.reqOut.filter(x=>x!==mk)};
+        if(u.pathname==="/api/friend/send"){if(me.friends.includes(ok))throw "Siete già amici.";if(me.reqIn.includes(ok)){clean();link()}else if(!me.reqOut.includes(ok)){me.reqOut.push(ok);if(!o.reqIn.includes(mk))o.reqIn.push(mk)}saveA();return json(res,200,{ok:1})}
+        if(u.pathname==="/api/friend/answer"){if(!me.reqIn.includes(ok))throw "Nessuna richiesta da questo giocatore.";clean();if(b.ok)link();saveA();return json(res,200,{ok:1})}
+        if(u.pathname==="/api/friend/remove"){me.friends=me.friends.filter(x=>x!==ok);o.friends=o.friends.filter(x=>x!==mk);saveA();return json(res,200,{ok:1})}}
       if(u.pathname==="/api/gift"){const a=accByTok(b.atok);if(!a)throw "Accedi per fare regali.";const g=GIFTS[b.gift];if(!g)throw "Regalo sconosciuto.";const q=[1,3,5,10].includes(+b.qty)?+b.qty:1;
         const to=A.accs[String(b.to||"").toLowerCase()];if(!to)throw "Questo giocatore non ha un profilo.";if(a.coins<g.c*q)throw "Non hai abbastanza monete.";
         a.coins-=g.c*q;a.giftsSent+=q;to.gifts[b.gift]=(to.gifts[b.gift]||0)+q;to.xp+=g.xp*q;const cbk=cashback(g.c*q);to.coins+=cbk.cb;{A.dms=A.dms||{};const k=[a.name.toLowerCase(),to.name.toLowerCase()].sort().join("|"),ms=A.dms[k]=A.dms[k]||[];ms.push({f:a.name.toLowerCase(),g:b.gift,q,at:Date.now()});if(ms.length>200)ms.splice(0,ms.length-200)}saveA();

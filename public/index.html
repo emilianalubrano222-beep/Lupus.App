@@ -191,7 +191,7 @@ const GIFTS={rosa:{n:"Rosa",c:10,s:'<circle cx="20" cy="15" r="10" fill="#d8402a
 const gsvg=(k,z)=>`<svg viewBox="0 0 40 40" width="${z}" height="${z}" aria-hidden="true">${GIFTS[k].s}</svg>`;
 const FACN={buono:["Buoni","#7da8ff"],cattivo:["Cattivi","#ff7d7d"],solitario:["Solitari","#e0c36a"],satanista:["Satanisti","#c79bff"],variabile:["Variabili","#c79bff"]};
 function lvlBadge(){if(!ACC)return;const b=$("#pfe");const av=b&&b.parentElement.querySelector("span");if(av&&!av.querySelector(".lvb")){av.style.position="relative";av.insertAdjacentHTML("beforeend",`<b class="lvb">${ACC.lvl}</b>`)}}
-function openProf(n){if(!n){profName=null;return loadAcc().then(render)}post("/api/acc/view",{name:n}).then(r=>{PV[n.toLowerCase()]=r.acc||{err:r.error||"Profilo non trovato."};render()});render()}
+function openProf(n){if(!n){profName=null;return loadAcc().then(render)}post("/api/acc/view",{name:n,atok}).then(r=>{PV[n.toLowerCase()]=r.acc?Object.assign(r.acc,{rel:r.rel}):{err:r.error||"Profilo non trovato."};render()});render()}
 function profileHTML(me){const mine=!profName,a=mine?ACC:PV[(profName||"").toLowerCase()];
   if(!a)return `<div class="pp"><p class="dim">Carico il profilo…</p></div>`;if(a.err)return `<div class="pp"><p class="dim">${esc(a.err)}</p></div>`;
   const wr=a.games?Math.round(a.wins*100/a.games):0,bg=a.photo?`url(${a.photo}) center/cover`:(a.color||"#7a4fd0");
@@ -200,11 +200,11 @@ function profileHTML(me){const mine=!profName,a=mine?ACC:PV[(profName||"").toLow
   const rec=a.recent.map(r=>`<div class="rg"><span class="${r.won?"w":"l"}">${r.won?"VINTA":"PERSA"}</span><span>${esc((BY[r.roleId]||{}).name||"")}${r.mvp?" ★":""}</span><small>${r.d.slice(8,10)}/${r.d.slice(5,7)}</small></div>`).join("")||`<p class="dim">Le partite giocate compariranno qui.</p>`;
   const gifts=Object.keys(GIFTS).filter(k=>a.gifts[k]).map(k=>`<div class="gw">${gsvg(k,36)}<small>${GIFTS[k].n}</small><b>×${a.gifts[k]}</b></div>`).join("")||`<p class="dim">Nessun regalo ancora.</p>`;
   return `<div class="pp"><div class="pphead"><span class="ppav" style="background:${bg}">${a.photo?"":esc((a.name[0]||"?").toUpperCase())}<b class="lvb">${a.lvl}</b></span><div class="ppn"><h1>${esc(a.name)}</h1><small>Livello ${a.lvl}</small><i class="xp"><b style="width:${a.xp}%"></b></i></div></div>
-  ${mine?`<div class="ppcoin">${CI(18)} ${a.coins} monete</div>${ACC?`<button class="pri" id="ppgift">🎁 Regala a te stesso</button>`:""}`:(ACC?`<span class="ppact"><button class="pri" id="ppgift">Regala</button><button id="ppdm">Scrivi</button></span>`:"")}
+  ${mine?`<div class="ppcoin">${CI(18)} ${a.coins} monete</div>${ACC?`<button class="pri" id="ppgift">🎁 Regala a te stesso</button>`:""}`:(ACC?`<span class="ppact"><button class="pri" id="ppgift">Regala</button><button id="ppdm">Scrivi</button></span>${a.rel==="friends"?`<div class="ppfr ok">✓ Siete amici</div>`:a.rel==="sent"?`<div class="ppfr">⏳ Richiesta inviata</div>`:a.rel==="recv"?`<button class="pri ppfr" id="ppfa">Accetta la richiesta di amicizia</button>`:`<button class="ppfr" id="ppfs">➕ Aggiungi agli amici</button>`}`:"")}
   <div class="ppst"><div><b>${a.games}</b><small>Partite</small></div><div><b class="g">${wr}%</b><small>Vittorie</small></div><div><b class="v">${a.wins}</b><small>Vinte</small></div><div><b class="r">${a.losses}</b><small>Perse</small></div></div>
   <section><h2>Fazioni</h2>${facs}</section><section><h2>Ruoli giocati</h2>${roles}</section><section><h2>Ultime partite</h2>${rec}</section><section><h2>Regali ricevuti</h2><div class="gwall">${gifts}</div></section>
   ${mine?`<button class="lnk" id="ppedit">Modifica foto e colore</button><button class="lnk" id="ppout">Esci dall'account</button>`:`<button class="lnk" id="ppme">Torna al mio profilo</button>`}</div>`}
-function bindProfile(me){const E=(i,f)=>{const e=$(i);if(e)e.onclick=f};E("#ppgift",()=>{giftSel.to=profName||(ACC&&ACC.name)||"";giftSel.err="";popup="gift";render()});E("#ppdm",()=>openDM(profName));E("#ppme",()=>{profName=null;loadAcc().then(render)});
+function bindProfile(me){const E=(i,f)=>{const e=$(i);if(e)e.onclick=f};E("#ppgift",()=>{giftSel.to=profName||(ACC&&ACC.name)||"";giftSel.err="";popup="gift";render()});E("#ppdm",()=>openDM(profName));E("#ppfs",()=>post("/api/friend/send",{atok,to:profName}).then(r=>{if(r.error)alert(r.error);openProf(profName);loadDM()}));E("#ppfa",()=>post("/api/friend/answer",{atok,from:profName,ok:true}).then(()=>{openProf(profName);loadDM()}));E("#ppme",()=>{profName=null;loadAcc().then(render)});
   E("#ppedit",()=>{pf={name:me.name,color:(prof&&prof.color)||COLS[0],photo:(prof&&prof.photo)||null};render()});
   E("#ppout",()=>{if(!confirm("Uscire dall'account su questo dispositivo?"))return;try{localStorage.removeItem("lupus-atok");localStorage.removeItem("lupus-token")}catch(e){}atok=null;ACC=null;token=null;V=null;if(es)es.close();scr="room";render()});
   if(!profName&&!ACC)loadAcc().then(render)}
@@ -245,24 +245,29 @@ function bindCards(){const g=(i,f)=>{const e=$(i);if(e)e.onclick=f};g("#ocards",
 const FACC={buono:"#7da8ff",cattivo:"#ff7d7d",solitario:"#e0c36a",satanista:"#c79bff",variabile:"#c79bff"};
 function postBox(){return `<div class="postw"><span>Nuova partita: aspetta che il GM distribuisca i ruoli</span><i>in attesa</i></div>`}
 // ===== Messaggi privati tra profili =====
-let dmList=[],dmWith=null,dmData=null,dmQ="",dmRes=null,dmDraft="",dmBusy=false;
-const dmUnread=()=>dmList.reduce((n,c)=>n+(c.unread||0),0);
+let frList=[],frReqs=[],dmList=[],dmWith=null,dmData=null,dmQ="",dmRes=null,dmDraft="",dmBusy=false;
+const dmUnread=()=>dmList.reduce((n,c)=>n+(c.unread||0),0)+frReqs.length;
 const dmAv=(c,z)=>`<span class="dmav" style="width:${z}px;height:${z}px;background:${c.photo?`url(${c.photo}) center/cover`:(c.color||"#7a4fd0")}">${c.photo?"":esc(((c.name||"?")[0]).toUpperCase())}</span>`;
 const dmTime=t=>{const d=new Date(t),n=new Date();return d.toDateString()===n.toDateString()?String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"):(n-d<6*864e5?["dom","lun","mar","mer","gio","ven","sab"][d.getDay()]:d.getDate()+"/"+(d.getMonth()+1))};
 function loadDM(){if(!atok||dmBusy)return;dmBusy=true;const done=()=>{dmBusy=false};
   if(scr==="dm"&&dmWith)post("/api/dm/thread",{atok,with:dmWith}).then(r=>{done();if(r.error)return;const ch=!dmData||JSON.stringify(dmData.msgs)!==JSON.stringify(r.msgs);dmData=r;const c=dmList.find(x=>x.name.toLowerCase()===dmWith.toLowerCase());if(c)c.unread=0;if(ch&&!document.querySelector(".modal"))render()}).catch(done);
-  else post("/api/dm/list",{atok}).then(r=>{done();if(r.error)return;const ch=JSON.stringify(r.list)!==JSON.stringify(dmList);dmList=r.list||[];if(ch&&!document.querySelector(".modal")&&document.activeElement?.id!=="dmq")render()}).catch(done)}
+  else post("/api/dm/list",{atok}).then(r=>{done();if(r.error)return;const ch=JSON.stringify([r.list,r.friends,r.reqs])!==JSON.stringify([dmList,frList,frReqs]);dmList=r.list||[];frList=r.friends||[];frReqs=r.reqs||[];if(ch&&!document.querySelector(".modal")&&document.activeElement?.id!=="dmq")render()}).catch(done)}
 setInterval(loadDM,5000);setTimeout(loadDM,1500);
 function openDM(n){if(!n)return;dmWith=n;dmData=null;dmDraft="";popup=null;sheet=null;scr="dm";render();loadDM()}
 function dmSection(){if(!ACC)return `<h2 class="dmh">Messaggi</h2><p class="dmhint">Crea il tuo profilo per scrivere agli altri giocatori.</p>`;
   const rows=(dmRes||dmList).map(c=>`<button class="crow dmrow" data-dm="${esc(c.name)}">${dmAv(c,44)}<span class="cmid"><b>${esc(c.name)} <i class="dmlv">Liv. ${c.lvl}</i></b><small>${c.last?esc(c.last):"Scrivi un messaggio"}</small></span><span class="cr"><i>${c.at?dmTime(c.at):""}</i>${c.unread?`<u>${c.unread}</u>`:""}</span></button>`).join("");
-  return `<h2 class="dmh">Messaggi</h2><input class="dmq" id="dmq" placeholder="Cerca un giocatore…" value="${esc(dmQ)}" autocomplete="off">${rows||`<p class="dmhint">${dmRes?"Nessun giocatore trovato.":"Ancora nessun messaggio. Cerca un giocatore o tocca il suo profilo e premi Scrivi."}</p>`}`}
+  const reqs=frReqs.length?`<h2 class="dmh">Richieste di amicizia <u class="frn">${frReqs.length}</u></h2>`+frReqs.map(c=>`<div class="crow frrow">${dmAv(c,44)}<span class="cmid"><b>${esc(c.name)}</b><small>vuole essere tuo amico</small></span><span class="frb"><button class="pri" data-frok="${esc(c.name)}">Accetta</button><button data-frno="${esc(c.name)}">Rifiuta</button></span></div>`).join(""):"";
+  const fr=frList.length?`<h2 class="dmh">Amici</h2>`+frList.map(c=>`<button class="crow dmrow" data-frp="${esc(c.name)}">${dmAv(c,44)}<span class="cmid"><b>${esc(c.name)} <i class="dmlv">Liv. ${c.lvl}</i></b><small><i class="frdot ${c.online?"on":""}"></i>${c.online?"online":"offline"}</small></span><span class="cr">›</span></button>`).join(""):"";
+  return reqs+fr+`<h2 class="dmh">Messaggi</h2><input class="dmq" id="dmq" placeholder="Cerca un giocatore…" value="${esc(dmQ)}" autocomplete="off">${rows||`<p class="dmhint">${dmRes?"Nessun giocatore trovato.":"Ancora nessun messaggio. Cerca un giocatore o tocca il suo profilo e premi Scrivi."}</p>`}`}
 function dmThreadHTML(){const o=(dmData&&dmData.other)||{name:dmWith,color:"#7a4fd0",lvl:1};
   const ms=dmData?dmData.msgs:null;
   const body=!ms?`<div class="empty">Carico…</div>`:ms.length?ms.map(m=>m.g&&GIFTS[m.g]?`<div class="dmgift">${gsvg(m.g,30)}<span>${m.mine?"Hai regalato":esc(o.name)+" ti ha regalato"} ${m.q>1?m.q+" × ":""}<b>${GIFTS[m.g].n}</b></span></div>`:`<div class="dmm ${m.mine?"me":""}"><span class="bub">${esc(m.t)}</span><small>${dmTime(m.at)}</small></div>`).join(""):`<div class="empty">Scrivi il primo messaggio a ${esc(o.name)}.</div>`;
   return `<div class="thbar dmbar"><button id="dmback" aria-label="Torna ai messaggi">‹</button>${dmAv(o,40)}<span class="dmwho"><b>${esc(o.name)}</b><small class="${dmData&&dmData.online?"on":""}">${dmData&&dmData.online?"online · ":""}livello ${o.lvl||1}</small></span><button class="lnk" id="dmprof">Profilo</button></div><div class="msgs dmmsgs" id="msgs">${body}</div>`}
 function bindDM(){const g=(i,f)=>{const e=$(i);if(e)e.onclick=f};
   document.querySelectorAll("[data-dm]").forEach(b=>b.onclick=()=>openDM(b.dataset.dm));
+  document.querySelectorAll("[data-frp]").forEach(b=>b.onclick=()=>{profName=b.dataset.frp;scr="profile";openProf(profName)});
+  document.querySelectorAll("[data-frok]").forEach(b=>b.onclick=()=>post("/api/friend/answer",{atok,from:b.dataset.frok,ok:true}).then(()=>loadDM()));
+  document.querySelectorAll("[data-frno]").forEach(b=>b.onclick=()=>post("/api/friend/answer",{atok,from:b.dataset.frno,ok:false}).then(()=>loadDM()));
   const q=$("#dmq");if(q){q.oninput=()=>{dmQ=q.value;clearTimeout(q._t);q._t=setTimeout(()=>{if(!dmQ.trim()){dmRes=null;render();$("#dmq")&&$("#dmq").focus();return}post("/api/dm/search",{atok,q:dmQ}).then(r=>{dmRes=r.list||[];render();const e=$("#dmq");if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}})},300)}}
   g("#dmback",()=>{scr="list";dmWith=null;dmData=null;render();loadDM()});
   g("#dmprof",()=>{profName=dmWith;scr="profile";openProf(dmWith)});
