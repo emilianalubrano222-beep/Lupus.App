@@ -153,7 +153,7 @@ function voiceState(){const o={},ph=G.phase,vm=G.vmute||{};
   return o}
 function viewFor(c){
   const base={arr:G.arr?{ids:G.arr.order,turn:G.arr.turn,done:!!G.arr.done,cur:G.arr.order[G.arr.turn]||null}:null,gmp:G.gmp||null,voice:[...voice],vs:voiceState(),room:ROOM,phase:G.phase,lnight:G.phase==="lobby"&&G.lnight!==false,corvi:G.corvi||0,sirena:G.sirena||0,sigla:G.siglaOn?G.siglaId:null,nSus:G.nSus||2,day:G.day,dealId:G.dealId,players:G.players.map(pub),specs:G.specs.map(s=>({id:s.id,name:s.name,online:isOn(s.token),color:s.color||null,photo:s.photo||null})),
-    ver:VER,post:G.post||null,cards:G.players.some(p=>p.roleId)&&!G.post?shownCards():null,ann:G.ann.slice(0,30),board:G.board,fx:(G.fx||[]).slice(-5),chans:slim(chansFor(c))};
+    ver:VER,post:G.post||null,storia:!!G.storia,cards:G.players.some(p=>p.roleId)&&!G.post?shownCards():null,ann:G.ann.slice(0,30),board:G.board,fx:(G.fx||[]).slice(-5),chans:slim(chansFor(c))};
   if(c.gm){
     return Object.assign(base,{gm:true,pin:PIN,rows:G.players.map(p=>({id:p.id,name:p.name,alive:p.alive,photo:p.photo||null,online:isOn(p.token),roleId:p.roleId||null,sat:!!p.sat,extra:p.extra||"",lvl:accOf(p)?lvlOf(accOf(p).xp):null,acc:!!accOf(p),coins:accOf(p)?accOf(p).coins:null})),gmCoins:(gmAcc()||{}).coins||0,gmGifts:(gmAcc()||{}).gifts||{},accs:Object.values(A.accs).map(a=>({name:a.name,lvl:lvlOf(a.xp),games:a.games,wins:a.wins,last:a.last||null,pinReset:!!a.pinReset})),
       dawnPend:G.dawnPend||[],allCards:G.players.some(p=>p.roleId)&&!G.post?inPlay():null,gmThreads:Object.fromEntries(Object.entries(G.chat.gm).map(([k,v])=>[k,v.slice(-60)])),
@@ -163,13 +163,14 @@ function viewFor(c){
   if(sp)return Object.assign(base,{me:{id:sp.id,name:sp.name,spec:true},vote:voteView(c,null)});
   const me=G.players.find(p=>p.token===c.token);
   if(!me)return Object.assign(base,{me:null});
-  base.me={id:me.id,name:me.name,alive:me.alive,roleId:me.roleId?shownId(me):null,companions:me.roleId?companions(me):[],extra:me.extra||"",pw:me.roleId?pwOf(me):null};
+  base.me={id:me.id,name:me.name,alive:me.alive,roleId:me.roleId?shownId(me):null,companions:me.roleId?companions(me):[],extra:me.extra||"",pw:me.roleId?pwOf(me):null,pack:(me.roleId&&BY[me.roleId].wolf)?(()=>{const r=G.reqs.find(x=>x.kind==="wolfkill"&&x.day===G.day&&x.status!=="refused");return r?{target:r.targetName,by:r.name,ok:r.status==="approved"}:null})():undefined};
   base.reqs=G.reqs.filter(r=>r.pid===me.id).slice(-10);
   base.vote=voteView(c,me);
   return base;
 }
 function tally(){const v=G.vote;if(!v)return[];const t={};for(const[voter,x]of Object.entries(v.cast)){(t[x]=t[x]||[]).push(voter)}
   return Object.entries(t).map(([target,vs])=>({target,name:(P(target)||{}).name,voters:vs.map(i=>(P(i)||{}).name)})).sort((a,b)=>b.voters.length-a.voters.length)}
+function arringaNext(){if(!G.arr||G.arr.done)throw "Nessuna arringa in corso.";G.arr.turn++;if(G.arr.turn>=G.arr.order.length){G.arr.done=true;G.ann.unshift({t:now(),text:"Le arringhe sono finite. Ora si vota."})}}
 function push(){for(const c of [...clients]){let d;try{d=JSON.stringify(viewFor(c))}catch(e){console.error("[push] viewFor ha fallito per",c.gm?"GM":"client",e&&e.stack||e);continue}
     try{c.res.write("data:"+d+"\n\n")}catch(e){clients.delete(c)}}}
 const changed=()=>{save();push()};
@@ -407,23 +408,26 @@ const SRV=http.createServer(async(req,res)=>{
         if(nn>=1&&!t)throw "Scegli un bersaglio.";if(nn>=2&&!t2)throw "Scegli due bersagli.";
         if(kind==="protect"&&t&&t.id===p.id)throw "Il Bodyguard deve scegliere un altro giocatore.";
         if(p.roleId===12&&t&&G.reqs.some(r=>r.pid===p.id&&r.kind==="power"&&r.status!=="refused"&&r.when==="N"&&r.day<G.day&&G.day-r.day<=2&&r.target===t.id))throw "Non puoi proteggere lo stesso giocatore in due notti consecutive.";
-        for(const x of [t,t2])if(x){if(pw.dt&&x.alive)throw "Scegli un giocatore morto.";if(!pw.dt&&!x.alive)throw "Scegli un giocatore vivo."}
+        for(const x of [t,t2])if(x){if(pw.dt&&x.alive)throw "Scegli un giocatore morto.";if(!pw.dt&&!x.alive&&!(d&&d.potion))throw "Scegli un giocatore vivo."}
         let variant=null,eff=null,effs=null;
         if(kind==="power"){const eo=d.ef;effs=eo;
           if(alch){variant=av;if(av==="elimina"&&used(p,"elimina"))throw "Hai già usato l'eliminazione (una volta per partita).";if(av==="domanda"&&used(p,"domanda"))throw "Hai già usato la domanda Sì/No (una volta per partita).";eff=av==="elimina"?"kill":"none"}
           else if(d.potion){variant=b.variant==="vita"?"vita":"morte";if(used(p,variant))throw "Hai già usato la pozione di "+(variant==="vita"?"resurrezione":"morte")+".";eff=variant==="vita"?"revive":"kill"}
           else{eff=eo[0];if(d.once&&used(p)>=d.once)throw "Hai già usato questo potere "+(d.once===1?"(una volta sola)":d.once+" volte")+".";
             if(d.ev&&G.reqs.some(r=>r.pid===p.id&&r.kind==="power"&&r.status!=="refused"&&G.day-r.day<d.ev*2))throw "Questo potere si usa una notte ogni "+d.ev+"."}
+          if(d.potion&&variant==="vita"&&!G.players.some(x=>!x.alive))throw "Non ci sono morti: la pozione di resurrezione si usa solo se c'è almeno un morto.";
           if(d.potion&&t&&((variant==="vita")===!!t.alive))throw variant==="vita"?"La pozione di vita si usa su un morto.":"La pozione di morte si usa su un vivo."}
+        if(kind==="wolfkill"){if(G.reqs.some(r=>r.kind==="wolfkill"&&r.day===G.day&&r.status==="approved"))throw "Il branco ha già scelto stanotte: il GM ha approvato.";G.reqs=G.reqs.filter(a=>!(a.kind==="wolfkill"&&a.day===G.day&&a.status==="pending"))}
         G.reqs=G.reqs.filter(a=>!(a.pid===p.id&&a.day===G.day&&a.status==="pending"&&a.kind===kind&&a.variant===variant&&!(d&&d.once)));
         G.reqs.push({id:uid(),day:G.day,when:night||p.roleId===22?"N":"D",pend:!night&&p.roleId===22,pid:p.id,name:p.name,role:BY[shownId(p)].name,real:BY[p.roleId].name,target:t?t.id:null,targetName:t?t.name:"—",target2:t2?t2.id:null,target2name:t2?t2.name:"",variant,eff,effs,
           note:String(b.note||"").slice(0,200),status:"pending",answer:"",t:now(),kind,suggest:suggestFor(p,t,kind)});
         changed();return json(res,200,{ok:1})}
+      if(u.pathname==="/api/arringaend"){const p=who(b.token);if(!p||G.phase!=="arringa"||!G.arr||G.arr.done||G.arr.order[G.arr.turn]!==p.id)throw "Non è il tuo turno di arringa.";arringaNext();changed();return json(res,200,{ok:1})}
       if(u.pathname==="/api/gm"){
         if(b.pin!==PIN)return json(res,403,{error:"PIN errato"});
         const p=P(b.pid);
         switch(b.action){
-          case "deal":deal(b.counts,b.fill,b.fixed);G.lnight=false;G.post=null;G.cshow=[];break;
+          case "deal":G.storia=false;deal(b.counts,b.fill,b.fixed);G.lnight=false;G.post=null;G.cshow=[];break;
           case "board":{const d=G.boardDraft;if(!d)throw "Distribuisci prima i ruoli.";G.board={t:now(),roles:d,total:G.players.length};log("Ruoli pubblicati in bacheca");break}
           case "phase":{const ph=b.phase;if(!["night","day"].includes(ph))throw "Fase non valida.";
             if(G.phase==="lobby"){G.lnight=ph==="night";if(ph==="day")G.sirena=(G.sirena||0)+1;break}
@@ -463,7 +467,7 @@ const SRV=http.createServer(async(req,res)=>{
             else{G.phase="vote";G.arr=null;G.vote={stage:1,open:true,cast:{},order:G.players.filter(p=>p.alive).map(p=>p.id),turn:0}}
             log("Votazione "+st+" aperta");break}
           case "voteclose":closeVote();break;
-          case "arringanext":{if(!G.arr||G.arr.done)throw "Nessuna arringa in corso.";G.arr.turn++;if(G.arr.turn>=G.arr.order.length){G.arr.done=true;G.ann.unshift({t:now(),text:"Le arringhe sono finite. Ora si vota."})}break}
+          case "arringanext":arringaNext();break
           case "voteskip":{const v=G.vote;if(!v||!v.open||!v.order)throw "Nessun turno da saltare.";v.turn++;if(v.turn>=v.order.length)closeVote();break}
           case "req":{const r=G.reqs.find(x=>x.id===b.rid);if(!r)throw "Richiesta non trovata.";
             if(b.decision==="approve")r.status="approved";else if(b.decision==="refuse")r.status="refused";else throw "?";
@@ -487,7 +491,8 @@ const SRV=http.createServer(async(req,res)=>{
           case "cunshow":G.cshow=(G.cshow||[]).filter(x=>String(x)!==String(b.id));break;
           case "closeroom":closeRoom("dal GM");break;
           case "delmsg":{const ch=G.chat[b.chan];if(Array.isArray(ch)){const i=ch.findIndex(m=>m.id===b.mid);if(i>=0)ch.splice(i,1)}break}
-          case "endgame":{const fac=String(b.win||"");if(!["buono","cattivo","solitario","satanista","nessuno"].includes(fac))throw "Scegli chi ha vinto.";const names=endGame(fac,b.mvp||null);G.post={t:Date.now(),win:fac,roles:postRoles()};G.ann.unshift({t:now(),text:"Partita finita. Punti assegnati a "+names.length+" giocatori."});log("Fine partita: vince "+fac);break}
+          case "storia":G.storia=!!b.on;break
+          case "endgame":{G.storia=false;const fac=String(b.win||"");if(!["buono","cattivo","solitario","satanista","nessuno"].includes(fac))throw "Scegli chi ha vinto.";const names=endGame(fac,b.mvp||null);G.post={t:Date.now(),win:fac,roles:postRoles()};G.ann.unshift({t:now(),text:"Partita finita. Punti assegnati a "+names.length+" giocatori."});log("Fine partita: vince "+fac);break}
           case "resetpin":{const a=A.accs[String(b.name||"").toLowerCase()];if(!a)throw "Account non trovato.";a.pinReset=true;saveA();log("PIN di "+a.name+" azzerato");break}
           default:throw "Azione sconosciuta.";
         }

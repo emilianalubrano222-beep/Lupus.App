@@ -11,7 +11,7 @@ const EFL={none:"Solo risposta (nessun effetto)",kill:"Elimina il bersaglio",rev
 const rnd=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n};
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 let gp={};try{gp=JSON.parse(localStorage.getItem("lupus-gmp")||"{}")}catch(e){}
-let rqSeen=new Set(),gUnread={},gCnt={},gInit=false,gPend=0,gSigX=false,lastGSig=null,gTT=null,chatSel="pub",pin=null,V=null,es=null,fixedR={},gmMore=false,counts={},opts={fill:true,sat:false,sol:true},err="",fil="all",tab="stanza",openReq=null;chatSel=null;
+let gWin=null,gwv="",rqSeen=new Set(),gUnread={},gCnt={},gInit=false,gPend=0,gSigX=false,lastGSig=null,gTT=null,chatSel="pub",pin=null,V=null,es=null,fixedR={},gmMore=false,counts={},opts={fill:true,sat:false,sol:true},err="",fil="all",tab="stanza",openReq=null;chatSel=null;
 try{pin=sessionStorage.getItem("lupus-pin")}catch(e){}
 try{const s=JSON.parse(localStorage.getItem("lupus-gm")||"{}");counts=s.counts||{};Object.assign(opts,s.opts||{})}catch(e){}
 const saveLocal=()=>{try{localStorage.setItem("lupus-gm",JSON.stringify({counts,opts}))}catch(e){}};
@@ -83,7 +83,8 @@ function render0(){
   if(tab==="stanza")gbHide=false;
   if(tab!=="stanza"&&V.phase!=="lobby"&&!gbHide)h+=`<div class="gbub" id="gbub" role="button" aria-label="Torna alla stanza"><span class="bubav">♛</span><span class="bubt"><b>Stanza · ${V.phase==="night"?"Notte":"Giorno"} ${V.day+1}</b><small>${Voice.on?"sei in voce · tocca per tornare":"tocca per tornare"}</small></span><button class="bubx" id="gbubx" aria-label="Esci dalla stanza">×</button></div>`;
   h+=gmGiftHTML();
-  h+=gOverlays();a.innerHTML=h;wire();wireGift();document.querySelectorAll("[data-rqx]").forEach(b=>b.onclick=()=>{rqSeen.add(b.dataset.rqx);render()});dragBub(document.getElementById("gbub"),"lupus-gbub",()=>{tab="stanza";render()});{const x=document.getElementById("gbubx");if(x)x.onclick=e=>{e.stopPropagation();if(Voice.on&&Voice.leave)Voice.leave();gbHide=true;render()}}
+  h+=gOverlays();a.innerHTML=h;wire();wireGift();document.querySelectorAll("[data-storia]").forEach(b=>b.onclick=()=>api("storia",{on:+b.dataset.storia}));{const sl=$("#gwsel");if(sl)sl.onchange=()=>{gwv=sl.value};const go=$("#gwgo");if(go)go.onclick=()=>{const v=$("#gwsel").value;if(!v){alert("Scegli chi ha vinto.");return}api("endgame",{win:v}).then(r=>{if(!r.error)gwv=""})}}
+  document.querySelectorAll("[data-rqx]").forEach(b=>b.onclick=()=>{rqSeen.add(b.dataset.rqx);render()});dragBub(document.getElementById("gbub"),"lupus-gbub",()=>{tab="stanza";render()});{const x=document.getElementById("gbubx");if(x)x.onclick=e=>{e.stopPropagation();if(Voice.on&&Voice.leave)Voice.leave();gbHide=true;render()}}
   if(keep&&$("#"+keep)){const el=$("#"+keep);el.focus();if(kv!==null&&"value"in el)el.value=kv}
 }
 function nightRows(){const nr=V.reqs.filter(r=>r.day===V.day).slice().reverse(),pend=nr.filter(r=>r.status==="pending");
@@ -173,9 +174,13 @@ function gScan(){const cur={};const add=(k,l,label)=>{const a=(l||[]).filter(m=>
   const pend=(V.reqs||[]).filter(r=>r.status==="pending").length;
   if(gInit){let t=null;for(const k in cur){const o=(gCnt[k]||{n:0}).n;if(cur[k].n>o){if(tab==="chat"&&chatSel===k)continue;gUnread[k]=(gUnread[k]||0)+cur[k].n-o;if(k!=="pub")t={k,c:cur[k]}}}
     if(t){gBeep();gToast(t.k,"💬 "+t.c.label+" · "+(t.c.last?t.c.last.from+": "+t.c.last.text:""))}else if(pend>gPend)gBeep()}
+  const w=V.win||null;if(gInit&&w&&w!==gWin)gBeep();gWin=w;
   gCnt=cur;gPend=pend;gInit=true}
 function gToast(k,txt){let e=document.getElementById("gtoast");if(!e){e=document.createElement("button");e.id="gtoast";document.body.appendChild(e)}
   e.textContent=txt.length>90?txt.slice(0,90)+"…":txt;e.style.display="block";e.onclick=()=>{e.style.display="none";tab="chat";chatSel=k;render()};clearTimeout(gTT);gTT=setTimeout(()=>{e.style.display="none"},6000)}
+function winBanner(){if(!V.win||V.post||V.phase==="lobby")return"";
+  const g=gwv||(/SATANISTI/.test(V.win)?"satanista":/LUPI potrebbero/.test(V.win)?"cattivo":/Nessun Lupo/.test(V.win)?"buono":"");
+  return `<div class="gwin"><b>🏁 ${esc(V.win)}</b>${V.storia?`<div class="row"><select id="gwsel">${[["","Chi ha vinto?"],["buono","Buoni"],["cattivo","Cattivi"],["solitario","Solitari"],["satanista","Satanisti"],["nessuno","Nessuno"]].map(([v,t])=>`<option value="${v}" ${v===g?"selected":""}>${t}</option>`).join("")}</select><button class="pri" id="gwgo">🏆 Annuncia i vincitori</button></div><button data-storia="0">Annulla</button>`:`<button class="pri" data-storia="1">📖 Racconta la storia</button><p class="sub">I giocatori vedranno «Il GM sta per raccontare una storia». Poi annunci i vincitori.</p>`}</div>`}
 function gSigla(){const id=V.sigla||null;if(id!==lastGSig){gSigX=false;lastGSig=id}let e=document.getElementById("gsig");
   if(id&&!gSigX){if(!e||e.dataset.id!==id){if(e)e.remove();e=document.createElement("div");e.id="gsig";e.dataset.id=id;e.innerHTML=`<div class="gmcard"><h2>🎵 Sigla in corso</h2><div class="yt"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&playsinline=1&rel=0" allow="autoplay; encrypted-media" allowfullscreen title="Sigla"></iframe></div><div class="row"><button id="gsgx">Chiudi</button><button class="dng" data-act="siglaoff">⏹ Ferma per tutti</button></div></div>`;document.body.appendChild(e);
     e.querySelector("#gsgx").onclick=()=>{gSigX=true;e.remove()};e.querySelector("[data-act=siglaoff]").onclick=()=>api("siglaoff",{})}}
@@ -199,7 +204,7 @@ function viewStanza(){
   const phone=innerWidth<1000,phs=V.post?"Partita finita":lobby?"Sala d'attesa":night?"Notte "+(V.day+1):"Giorno "+(V.day+1);
   return `${inV||phone?"":`<button class="gvban" id="gv2">🎙 Non sei in stanza: i giocatori non ti vedono né ti sentono. Tocca per entrare in voce</button>`}<div class="gmr2 ${night?"night":""} ${phone?"gfs":""}"><div class="gmr2in">
    ${phone?`<div class="gtop"><button class="gbk" id="gback" aria-label="Indietro">‹</button><div class="gtt"><b>Lupus in Tabula</b><small>${phs} · ${pl.length} giocatori</small></div>${inV?`<span class="gvon">● in voce</span>`:`<button class="gvpill" id="gv2">🎙 Entra in voce</button>`}</div>`:""}
-   ${gmStrip()}
+   ${gmStrip()}${winBanner()}
    <div class="gmf"><span class="gmav" ${V.gmp&&V.gmp.photo?`style="background:url(${V.gmp.photo}) center/cover"`:""}>${V.gmp&&V.gmp.photo?"":"♛"}</span><img src="img/cornice.png" alt=""></div><div class="gmlab">Game Master · ${inV?"in stanza":"non ancora in stanza"}</div>
    <div class="g5">${alive.map(p=>`<button class="gs" data-st="${p.id}"><span class="gav" style="background:${bg(p)}">${tx(p)}${badge(p)}</span><span class="gn">${esc(p.name)}</span></button>`).join("")}</div>
    ${sel}

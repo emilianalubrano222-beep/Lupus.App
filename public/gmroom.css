@@ -61,3 +61,6 @@
 .turnb .tnm{display:flex;flex-direction:column;gap:2px;min-width:0}.turnb small{letter-spacing:3px;font:600 11px Cinzel,Georgia,serif;color:#e8c46a}
 .turnb b{font:700 26px Cardo,serif;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.turnb em{font:italic 14px Cardo,serif;color:#c7b58a}
 @keyframes tpulse{50%{box-shadow:0 0 0 4px #f2d37a,0 0 34px 12px rgba(242,211,122,.95)}}
+
+.gwin{margin:8px 12px;padding:12px;background:#2a1418;border:1px solid #e5484d;border-radius:14px;position:relative;z-index:3}
+.gwin b{display:block;color:#f6d6d6;font:600 14px Cardo,serif;margin-bottom:8px}.gwin .row{display:flex;gap:8px;margin:6px 0}.gwin .row select{flex:1}.gwin button{width:100%}.gwin .row button{width:auto}
