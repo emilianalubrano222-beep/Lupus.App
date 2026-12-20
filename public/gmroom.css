@@ -47,3 +47,10 @@
 .gmr2 .gbgw{position:absolute;inset:0;z-index:-1;pointer-events:none}
 .gmr2 .gbgw video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center bottom;transition:opacity .35s}
 .gsb.off{opacity:.45;cursor:not-allowed}
+
+#gtoast{position:fixed;top:12px;left:12px;right:12px;z-index:9999;display:none;background:#1b1320;border:1px solid #f5c24b;color:#f3dfae;border-radius:14px;padding:12px 14px;font:600 14px Cardo,serif;text-align:left;box-shadow:0 6px 24px #000a}
+#gsig,.gmodal{position:fixed;inset:0;z-index:9000;background:rgba(5,3,10,.82);display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto}
+.gmcard{width:100%;max-width:460px;max-height:92vh;overflow:auto;background:#1b1320;border:1px solid #c9a24a;border-radius:16px;padding:14px}
+.gmcard h2{font-family:Cinzel,Georgia,serif;font-size:14px;letter-spacing:2px;color:#e8c46a;margin:0 0 8px}
+.gmcard .yt{position:relative;padding-top:56%;margin:8px 0}.gmcard .yt iframe{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:10px}
+.gmcard>button{width:100%;margin-top:8px}

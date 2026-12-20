@@ -11,7 +11,7 @@ const EFL={none:"Solo risposta (nessun effetto)",kill:"Elimina il bersaglio",rev
 const rnd=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n};
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 let gp={};try{gp=JSON.parse(localStorage.getItem("lupus-gmp")||"{}")}catch(e){}
-let chatSel="pub",pin=null,V=null,es=null,fixedR={},gmMore=false,counts={},opts={fill:true,sat:false,sol:true},err="",fil="all",tab="stanza",openReq=null;chatSel=null;
+let rqSeen=new Set(),gUnread={},gCnt={},gInit=false,gPend=0,gSigX=false,lastGSig=null,gTT=null,chatSel="pub",pin=null,V=null,es=null,fixedR={},gmMore=false,counts={},opts={fill:true,sat:false,sol:true},err="",fil="all",tab="stanza",openReq=null;chatSel=null;
 try{pin=sessionStorage.getItem("lupus-pin")}catch(e){}
 try{const s=JSON.parse(localStorage.getItem("lupus-gm")||"{}");counts=s.counts||{};Object.assign(opts,s.opts||{})}catch(e){}
 const saveLocal=()=>{try{localStorage.setItem("lupus-gm",JSON.stringify({counts,opts}))}catch(e){}};
@@ -45,7 +45,7 @@ $("#modal").onclick=()=>$("#modal").hidden=true;
 
 function connect(){if(es)es.close();es=new EventSource("/api/stream?pin="+encodeURIComponent(pin));
   Voice.onUi=()=>{if(V)render()};es.addEventListener("rtc",e=>Voice.signal(JSON.parse(e.data)));
-  es.onmessage=e=>{const first=!V;V=JSON.parse(e.data);checkVer();checkFx();gPhase();if(first&&(gp.name||gp.photo||gatok))api("gmprofile",{name:gp.name,photo:gp.photo,atok:gatok});Voice.update(V.voice,true);render()};es.onerror=()=>{if(!V){try{sessionStorage.removeItem("lupus-pin")}catch(x){}pin=null;es.close();err="PIN errato.";render()}}}
+  es.onmessage=e=>{const first=!V;V=JSON.parse(e.data);gScan();gSigla();checkVer();checkFx();gPhase();if(first&&(gp.name||gp.photo||gatok))api("gmprofile",{name:gp.name,photo:gp.photo,atok:gatok});Voice.update(V.voice,true);render()};es.onerror=()=>{if(!V){try{sessionStorage.removeItem("lupus-pin")}catch(x){}pin=null;es.close();err="PIN errato.";render()}}}
 
 const VOICE_OFF=true; // microfoni spenti per ora
 let gbHide=false;
@@ -77,13 +77,13 @@ function render0(){
   const ph=V.phase==="night"?`<span class="pill night">Notte ${V.day+1}</span>`:V.phase==="day"?`<span class="pill day">Giorno ${V.day+1}</span>`:V.phase==="lobby"?`<span class="pill">Sala d'attesa</span>`:`<span class="pill day">Giorno ${V.day+1} · ${V.phase==="vote"?"voto":"arringhe"}</span>`;
   let h=`<div class="row" style="justify-content:space-between"><h1>Pannello GM</h1><div class="row">${ph}<span class="pill">${V.rows.length}/20 giocatori</span></div></div>`;
   const np=V.reqs.filter(r=>r.status==="pending").length+(V.pend||[]).length;
-  h+=`<div class="tabbar">${[["stanza","Stanza","M3 11l9-7 9 7v9H3zM9 20v-6h6v6"],["rich","Richieste"+(np?" · "+np:""),"M4 6h16M4 12h16M4 18h10"],["gioc","Giocatori","M3 20a6 6 0 0 1 12 0M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"],["chat","Chat","M4 5h16v11H9l-5 4z"],["altro","Altro","M5 12h.01M12 12h.01M19 12h.01M5 12h2M11 12h2M17 12h2"]].map(([k,t,d])=>`<button class="tb ${(tab===k||(k==="altro"&&(tab==="ruoli"||tab==="log")))?"on":""}" data-tab="${k}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="${d}"/></svg><span>${t}</span></button>`).join("")}</div>`;
+  h+=`<div class="tabbar">${[["stanza","Stanza","M3 11l9-7 9 7v9H3zM9 20v-6h6v6"],["rich","Richieste"+(np?" · "+np:""),"M4 6h16M4 12h16M4 18h10"],["gioc","Giocatori","M3 20a6 6 0 0 1 12 0M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"],["chat","Chat"+(Object.values(gUnread).reduce((a,b)=>a+b,0)?" · "+Object.values(gUnread).reduce((a,b)=>a+b,0):""),"M4 5h16v11H9l-5 4z"],["altro","Altro","M5 12h.01M12 12h.01M19 12h.01M5 12h2M11 12h2M17 12h2"]].map(([k,t,d])=>`<button class="tb ${(tab===k||(k==="altro"&&(tab==="ruoli"||tab==="log")))?"on":""}" data-tab="${k}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="${d}"/></svg><span>${t}</span></button>`).join("")}</div>`;
   if(err)h+=`<div class="err">${esc(err)}</div>`;
   if(tab==="ruoli")h+=viewRuoli();else if(tab==="log")h+=viewLog();else if(tab==="stanza")h+=(innerWidth>=1000?`<div class="dsk2"><div>${viewStanza()}</div><aside><div class="dskh">Richieste</div>${viewRich()}</aside></div>`:viewStanza());else if(tab==="rich")h+=viewRich();else if(tab==="chat")h+=viewChat();else if(tab==="gioc")h+=viewGiocatori();else if(tab==="altro")h+=viewAltro();else h+=viewGioco();
   if(tab==="stanza")gbHide=false;
   if(tab!=="stanza"&&V.phase!=="lobby"&&!gbHide)h+=`<div class="gbub" id="gbub" role="button" aria-label="Torna alla stanza"><span class="bubav">♛</span><span class="bubt"><b>Stanza · ${V.phase==="night"?"Notte":"Giorno"} ${V.day+1}</b><small>${Voice.on?"sei in voce · tocca per tornare":"tocca per tornare"}</small></span><button class="bubx" id="gbubx" aria-label="Esci dalla stanza">×</button></div>`;
   h+=gmGiftHTML();
-  a.innerHTML=h;wire();wireGift();dragBub(document.getElementById("gbub"),"lupus-gbub",()=>{tab="stanza";render()});{const x=document.getElementById("gbubx");if(x)x.onclick=e=>{e.stopPropagation();if(Voice.on&&Voice.leave)Voice.leave();gbHide=true;render()}}
+  h+=gOverlays();a.innerHTML=h;wire();wireGift();document.querySelectorAll("[data-rqx]").forEach(b=>b.onclick=()=>{rqSeen.add(b.dataset.rqx);render()});dragBub(document.getElementById("gbub"),"lupus-gbub",()=>{tab="stanza";render()});{const x=document.getElementById("gbubx");if(x)x.onclick=e=>{e.stopPropagation();if(Voice.on&&Voice.leave)Voice.leave();gbHide=true;render()}}
   if(keep&&$("#"+keep)){const el=$("#"+keep);el.focus();if(kv!==null&&"value"in el)el.value=kv}
 }
 function nightRows(){const nr=V.reqs.filter(r=>r.day===V.day).slice().reverse(),pend=nr.filter(r=>r.status==="pending");
@@ -167,6 +167,21 @@ function gmStrip(){const ph=V.phase,v=V.vote,ar=V.arr,lobby=ph==="lobby";
   let h=main+(V.sigla?b("⏹ Sigla",'data-act="siglaoff"',"on"):b("🎵 Sigla",'data-act="sigla"'))+b("⋯",'data-gmore="1"',gmMore?"on":"");
   let x="";if(gmMore){const ln=lobby&&V.lnight;x=`<div class="gstrip gmore">`+b("🌙 Notte",'data-gnight="1"',ph==="night"||ln?"on":"")+b("☀️ Giorno",'data-gday="1"',ph==="day"||(lobby&&!ln)?"on":"")+(lobby?"":b("🗳 Voto",'data-act="voteopen" data-stage="1"',ph==="vote"?"on":""))+`</div>`}
   return `<div class="gstrip">${h}</div>${x}`}
+function gBeep(){try{const c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.frequency.value=880;g.gain.value=.08;o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.18)}catch(e){}}
+function gScan(){const cur={};const add=(k,l,label)=>{const a=(l||[]).filter(m=>!m.gm&&!m.sys);cur[k]={n:a.length,label,last:a[a.length-1]}};
+  (V.chans||[]).forEach(c=>add(c.id,c.msgs,c.label));(V.rows||[]).forEach(r=>add("p:"+r.id,(V.gmThreads||{})[r.id],r.name));
+  const pend=(V.reqs||[]).filter(r=>r.status==="pending").length;
+  if(gInit){let t=null;for(const k in cur){const o=(gCnt[k]||{n:0}).n;if(cur[k].n>o){if(tab==="chat"&&chatSel===k)continue;gUnread[k]=(gUnread[k]||0)+cur[k].n-o;if(k!=="pub")t={k,c:cur[k]}}}
+    if(t){gBeep();gToast(t.k,"💬 "+t.c.label+" · "+(t.c.last?t.c.last.from+": "+t.c.last.text:""))}else if(pend>gPend)gBeep()}
+  gCnt=cur;gPend=pend;gInit=true}
+function gToast(k,txt){let e=document.getElementById("gtoast");if(!e){e=document.createElement("button");e.id="gtoast";document.body.appendChild(e)}
+  e.textContent=txt.length>90?txt.slice(0,90)+"…":txt;e.style.display="block";e.onclick=()=>{e.style.display="none";tab="chat";chatSel=k;render()};clearTimeout(gTT);gTT=setTimeout(()=>{e.style.display="none"},6000)}
+function gSigla(){const id=V.sigla||null;if(id!==lastGSig){gSigX=false;lastGSig=id}let e=document.getElementById("gsig");
+  if(id&&!gSigX){if(!e||e.dataset.id!==id){if(e)e.remove();e=document.createElement("div");e.id="gsig";e.dataset.id=id;e.innerHTML=`<div class="gmcard"><h2>🎵 Sigla in corso</h2><div class="yt"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&playsinline=1&rel=0" allow="autoplay; encrypted-media" allowfullscreen title="Sigla"></iframe></div><div class="row"><button id="gsgx">Chiudi</button><button class="dng" data-act="siglaoff">⏹ Ferma per tutti</button></div></div>`;document.body.appendChild(e);
+    e.querySelector("#gsgx").onclick=()=>{gSigX=true;e.remove()};e.querySelector("[data-act=siglaoff]").onclick=()=>api("siglaoff",{})}}
+  else if(e)e.remove()}
+function gOverlays(){if(tab!=="stanza"||innerWidth>=1000)return"";const r=(V.reqs||[]).find(x=>x.status==="pending"&&!rqSeen.has(x.id));
+  return r?`<div class="gmodal"><div class="gmcard"><h2>⚡ Nuova richiesta</h2>${reqCard(r)}<button data-rqx="${r.id}">Più tardi</button></div></div>`:""}
 function dayConfirm(){const pend=(V.reqs||[]).filter(r=>r.status==="pending");
   if(pend.length&&!confirm(pend.length+(pend.length>1?" richieste sono ancora in attesa":" richiesta è ancora in attesa")+": se passi al giorno adesso non verranno applicate. Vuoi passare al giorno lo stesso?"))return;
   siren();api("dawn",{})}
@@ -180,7 +195,7 @@ function viewStanza(){
   const msg=m=>{const pp=pl.find(x=>x.name===m.from);return `<div class="gmsg ${m.gm?"gmm":""}"><span class="ma" style="background:${m.gm?"#251a4a":pp?bg(pp):"#666"};${m.gm?"color:#f3c26a":""}">${m.gm?"♛":pp?tx(pp):esc((m.from||"?")[0])}</span><span class="mb"><span class="mn">${esc(m.from)}</span><span class="bub">${esc(m.text)}</span></span></div>`};
   const lit=V.vote&&V.vote.open;
   let sel="";if(stSel){const p=pl.find(x=>x.id===stSel);if(p){const v=vs[p.id];const t=!v?"Non è in voce":["Microfono acceso","Si è mutato da solo","Muto dal Game Master","Muto automatico"][v.m];
-    sel=`<div class="gsel"><b>${esc(p.name)}</b> · ${p.alive?"vivo":"Fantasma"}<br>🎙 ${t}${v&&v.m===2?`<br>Quando: ${esc(v.t||"")} · Perché: ${esc(v.w||"—")}`:v&&v.m===3?`<br>${esc(v.w||"")}`:""}${v?`<div style="margin-top:8px"><button data-vmute="${p.id}">${v.m===2?"🎙 Riattiva":"🔇 Muta"}</button></div>`:""}</div>`}}
+    sel=`<div class="gsel"><b>${esc(p.name)}</b> · ${p.alive?"vivo":"Fantasma"}${(()=>{const rr=V.rows.find(x=>x.id===p.id),ro=rr&&rr.roleId&&BY[rr.roleId];return ro?`<br>🃏 <a href="#" class="f-${ro.fac}" data-card="${ro.id}"><b>${esc(ro.name)}</b></a>${rr.extra?" · "+esc(rr.extra):""}`:""})()}<br>🎙 ${t}${v&&v.m===2?`<br>Quando: ${esc(v.t||"")} · Perché: ${esc(v.w||"—")}`:v&&v.m===3?`<br>${esc(v.w||"")}`:""}${v?`<div style="margin-top:8px"><button data-vmute="${p.id}">${v.m===2?"🎙 Riattiva":"🔇 Muta"}</button></div>`:""}</div>`}}
   const phone=innerWidth<1000,phs=V.post?"Partita finita":lobby?"Sala d'attesa":night?"Notte "+(V.day+1):"Giorno "+(V.day+1);
   return `${inV||phone?"":`<button class="gvban" id="gv2">🎙 Non sei in stanza: i giocatori non ti vedono né ti sentono. Tocca per entrare in voce</button>`}<div class="gmr2 ${night?"night":""} ${phone?"gfs":""}"><div class="gmr2in">
    ${phone?`<div class="gtop"><button class="gbk" id="gback" aria-label="Indietro">‹</button><div class="gtt"><b>Lupus in Tabula</b><small>${phs} · ${pl.length} giocatori</small></div>${inV?`<span class="gvon">● in voce</span>`:`<button class="gvpill" id="gv2">🎙 Entra in voce</button>`}</div>`:""}
@@ -227,7 +242,7 @@ function viewRich(){
   if(V.phase==="night")h+=planBox()+`<div class="box"><div class="row"><select id="kq" style="flex:1"><option value="">Elimina a mano…</option>${live.map(r=>`<option value="${r.id}">${esc(r.name)}</option>`).join("")}</select><button class="dng" id="kb">Elimina</button></div></div>`;
   return h+(L.length?L.map(reqCard).join(""):'<div class="box"><p class="sub">Nessuna richiesta.</p></div>')}
 const GCI={pub:"💬",off:"☀️",wolves:"🐺",sat:"🔥",ghost:"👻",ghosts:"👻",spec:"👁",dead:"👻"};
-function viewChat(){
+function viewChat(){if(chatSel&&gUnread[chatSel])delete gUnread[chatSel];
   const game=V.chans.map(c=>({id:c.id,label:c.label,tag:c.tag||"",msgs:c.msgs,w:true,ic:GCI[c.id]||"💬"}));
   const th=V.rows.map(r=>({id:"p:"+r.id,label:r.name,tag:"Privata con il GM",msgs:V.gmThreads[r.id]||[],w:true,p:r}));
   if(chatSel==="cards"){if(V.allCards)return gCardsHTML();chatSel=null}
@@ -248,8 +263,8 @@ function gCardsHTML(){const sh=V.cards||[],all=V.allCards||[],rest=all.filter(c=
   <div class="ctray">${rest.length?`<div class="ctrh"><span>Da presentare (${rest.length})</span><button id="cshowall">Presenta tutte</button></div><div class="ctrr">${rest.map(c=>`<button class="ctc" data-cshow="${c.id}"><img src="carte/${c.id}.jpg" alt="${esc(nm(c))}">${c.n>1?`<u>×${c.n}</u>`:""}<small>${esc(nm(c))}</small></button>`).join("")}</div>`:'<div class="ctrh"><span>Tutte le carte sono state presentate.</span></div>'}</div></div></div>`}
 function gChatList(game,th){const q=gdmQ.trim().toLowerCase(),last=c=>c.msgs[c.msgs.length-1];
   const row=(id,avh,name,lv,sub,time,un)=>`<button class="crow2" data-cs="${esc(id)}">${avh}<span class="cm"><b>${esc(name)}${lv?` <i>${lv}</i>`:""}</b><small>${esc(sub)}</small></span><span class="cr"><i>${esc(time||"")}</i>${un?`<u>${un}</u>`:""}</span></button>`;
-  const gRow=c=>{const l=last(c);return row(c.id,`<span class="gcic">${c.ic}</span>`,c.label,"",l?l.from+": "+l.text:c.tag||"Nessun messaggio",l&&l.t,0)};
-  const pRow=c=>{const l=last(c);return row(c.id,gdmAv({name:c.p.name,color:c.p.color,photo:c.p.photo},44),c.label,"In partita",l?(l.gm?"Tu: ":"")+l.text:"Scrivi in privato",l&&l.t,0)};
+  const gRow=c=>{const l=last(c);return row(c.id,`<span class="gcic">${c.ic}</span>`,c.label,"",l?l.from+": "+l.text:c.tag||"Nessun messaggio",l&&l.t,gUnread[c.id]||0)};
+  const pRow=c=>{const l=last(c);return row(c.id,gdmAv({name:c.p.name,color:c.p.color,photo:c.p.photo},44),c.label,"In partita",l?(l.gm?"Tu: ":"")+l.text:"Scrivi in privato",l&&l.t,gUnread[c.id]||0)};
   const dRow=c=>row("dm:"+c.name,gdmAv(c,44),c.name,"Liv. "+c.lvl,c.last||"Scrivi un messaggio",c.at?gdmTime(c.at):"",c.unread);
   let h=`<div class="gcl"><h2 class="gclh">Chat</h2><input id="gdmq" class="gclq" placeholder="Cerca una chat o un giocatore…" value="${esc(gdmQ)}" autocomplete="off">`;
   if(q){const gm=game.filter(c=>c.label.toLowerCase().includes(q)),pm=th.filter(c=>c.label.toLowerCase().includes(q)),dm=(gdmRes||[]).filter(c=>!pm.some(p=>p.label.toLowerCase()===c.name.toLowerCase()));

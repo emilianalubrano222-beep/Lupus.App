@@ -241,3 +241,9 @@ body.nightvid .bgvx{display:block}
 .frn{text-decoration:none;background:#e0451f;color:#fff;border-radius:10px;padding:1px 8px;font-size:12px;margin-left:6px}.frdot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#777;margin-right:6px}.frdot.on{background:#2fc06a}
 
 .stc.clk{cursor:pointer;-webkit-tap-highlight-color:transparent}.stc.clk:active .av{transform:scale(.96)}
+
+.rchips{display:flex;gap:6px;padding:6px 10px 2px;overflow-x:auto;position:relative;z-index:3}
+.rchips button{flex:none;border:1px solid #b99a5a;background:rgba(20,14,28,.82);color:#f1dfae;border-radius:999px;padding:7px 14px;font:600 13px Cardo,serif;position:relative}
+.rchips button.on{background:linear-gradient(#f2d37a,#c9a24a);color:#2b1d10}
+.rchips button.rs:not(.on){border-color:#e5484d}
+.rchips u{text-decoration:none;background:#e5484d;color:#fff;border-radius:9px;padding:0 6px;margin-left:6px;font-size:11px}
