@@ -75,6 +75,8 @@ function pwBox(me,sr){const pw=V.me.pw,ph=V.phase,night=ph==="night";
 const MICP='<path d="M12 4a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V7a3 3 0 0 0-3-3z" fill="#fff"/>',MICX='<path d="M4 4l16 16" stroke="#fff" stroke-width="2.5"/>';
 function mbadge(p){const v=V.vs&&V.vs[p.id];if(!v)return "";const k=v.m===0?"on":v.m===2?"gm":"off";return `<i class="mb2 ${k}"><svg width="13" height="13" viewBox="0 0 24 24">${MICP}${k==="on"?"":MICX}</svg></i>`}
 const VICON='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px"><path d="M5 12h14l-1.2 8H6.2z"/><path d="M8 12V9.5h8V12"/><path d="M9 2.5h6v5.5H9z" fill="currentColor" fill-opacity=".25"/><path d="M10.6 5.2l1 1 1.9-2"/></svg>';
+function turnBox(){const v=V.vote;if(!(v&&v.open&&v.turnId))return "";const p=V.players.find(x=>x.id===v.turnId);if(!p)return "";
+  return `<div class="turnb ${p.alive?"":"gh"}"><span class="tav" style="background:${avBg(p)}">${avTx(p)}${p.alive?"":'<img class="gimg" src="img/fantasma.png" alt="">'}</span><span class="tnm"><small>STA VOTANDO</small><b>${esc(p.name)}</b><em>${v.done+1} di ${v.total}</em></span></div>`}
 function stageBox(){const v=V.vote,ar=V.arr,byId=id=>V.players.find(x=>x.id===id);let ids=[],title="",cur=null;const counts=(v&&v.counts)||{};
   if(V.phase==="arringa"&&ar){ids=ar.ids;cur=ar.done?null:ar.cur;const cp=byId(cur);title=ar.done?"Sono in arringa":"Arringa · parla "+(cp?cp.name:"")}
   else if(v&&v.open){ids=v.stage===2&&v.suspects?v.suspects:Object.keys(counts).sort((a,b)=>counts[b]-counts[a]);title=v.stage===2?"In ballottaggio":"Votati finora"}
@@ -173,7 +175,7 @@ function render(){
     h+=`<div class="gmseat" data-p="gm"><span class="gmf"><span class="gmav" ${V.gmp&&V.gmp.photo?`style="background:url(${V.gmp.photo}) center/cover"`:""}>${V.gmp&&V.gmp.photo?"":"♛"}</span><img src="img/cornice.png" alt=""></span><small>${V.gmp&&V.gmp.name?esc(V.gmp.name)+" · GM":"Game Master"}${(V.voice||[]).includes("gm")?" · in stanza":" · non ancora in stanza"}</small>${(V.voice||[]).includes("gm")?mbadge({id:"gm"}).replace("mb2","mb2 gmb"):""}</div>`;
     h+=`<div class="grid">${alive.map((p,i)=>seat(p,i,me)).join("")}</div>`;
     h+=`<div class="ghosts ${V.vote&&V.vote.open?"lit":""}"><div class="gl"><img src="img/fantasma.png" alt="Fantasmi">${dead.length}</div><div class="gr">${dead.map(ghost).join("")}</div></div>`;
-    h+=stageBox();
+    h+=turnBox()+stageBox();
     if(V.post)h+=postBox();
     if(!spec&&V.vote&&V.vote.open&&V.vote.can)h+=`<button class="votebtn inline" id="vb">${VICON} Vota ${V.vote.stage===2?"(finale)":""}</button>`;
     if(V.ann.length)h+=`<div class="annbar">📣 ${esc(V.ann[0].text)}</div>`;

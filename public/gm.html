@@ -204,6 +204,7 @@ function viewStanza(){
    <div class="g5">${alive.map(p=>`<button class="gs" data-st="${p.id}"><span class="gav" style="background:${bg(p)}">${tx(p)}${badge(p)}</span><span class="gn">${esc(p.name)}</span></button>`).join("")}</div>
    ${sel}
    <div class="gghosts ${lit?"lit":""}"><span class="gl"><img src="img/fantasma.png" alt="">${dead.length}</span><span class="gr">${dead.map(p=>`<button class="gs" data-st="${p.id}"><span class="gav gh" style="background:${bg(p)}">${tx(p)}<img class="gimg" src="img/fantasma.png" alt=""></span><span class="gn">${esc(p.name)}</span></button>`).join("")}</span></div>
+   ${(()=>{const v=V.vote;if(!(v&&v.open&&v.turnId))return"";const p=pl.find(x=>x.id===v.turnId);return p?`<div class="turnb ${p.alive?"":"gh"}"><span class="tav" style="background:${bg(p)}">${tx(p)}${p.alive?"":'<img class="gimg" src="img/fantasma.png" alt="">'}</span><span class="tnm"><small>STA VOTANDO</small><b>${esc(p.name)}</b><em>${v.done+1} di ${v.total}</em></span></div>`:""})()}
    ${dawnBox()}
    <div class="gsys ${night?"n":"d"}">${V.post?"Partita finita · chat aperta a tutti":lobby?"Sala d'attesa · chat aperta a tutti":night?"È notte · I vivi non possono scrivere":"È giorno · I morti non possono scrivere"}</div>
    <div class="gmsgs">${pub.msgs.length?pub.msgs.slice(-40).map(msg).join(""):""}</div>
