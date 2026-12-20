@@ -170,7 +170,8 @@ function viewFor(c){
 }
 function tally(){const v=G.vote;if(!v)return[];const t={};for(const[voter,x]of Object.entries(v.cast)){(t[x]=t[x]||[]).push(voter)}
   return Object.entries(t).map(([target,vs])=>({target,name:(P(target)||{}).name,voters:vs.map(i=>(P(i)||{}).name)})).sort((a,b)=>b.voters.length-a.voters.length)}
-function push(){for(const c of clients){try{c.res.write("data:"+JSON.stringify(viewFor(c))+"\n\n")}catch(e){clients.delete(c)}}}
+function push(){for(const c of [...clients]){let d;try{d=JSON.stringify(viewFor(c))}catch(e){console.error("[push] viewFor ha fallito per",c.gm?"GM":"client",e&&e.stack||e);continue}
+    try{c.res.write("data:"+d+"\n\n")}catch(e){clients.delete(c)}}}
 const changed=()=>{save();push()};
 
 // ---- distribuzione ruoli ----
