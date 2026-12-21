@@ -28,15 +28,15 @@ test("script delle pagine e moduli del browser validi",()=>{
     }
   }
 });
-test("sondaggio privato, niente Lupi, morti o autovoti",()=>{
+test("sondaggio privato, Lupi morti votanti ma mai bersagli",()=>{
   const g=game(45,48,9,9),[a,b,c,d]=g.players;d.alive=false;
   assert.equal(pack.view(g,c),null);
   assert.throws(()=>pack.act(g,c,cmd("open")));
   pack.act(g,a,cmd("open"));
   for(const i of [0,1,3])assert.throws(()=>vote(g,0,i));
-  b.alive=false;assert.throws(()=>vote(g,1,2));
+  b.alive=false;vote(g,1,2);assert.throws(()=>vote(g,0,1));
   vote(g,0,2);vote(g,0,2);
-  assert.equal(pack.view(g,a).rows[0].count,1);
+  assert.equal(pack.view(g,a).rows[0].count,2);
   assert.throws(()=>pack.act(g,a,cmd("close")));
   close(g);assert.throws(()=>vote(g,0,2));assert.throws(()=>close(g));
   c.roleId=45;assert.deepEqual(pack.attacks(g),[]);
@@ -47,16 +47,17 @@ test("parità sul secondo posto e tre bersagli su autorizzazione GM",()=>{
  vote(g,0,2);vote(g,1,2);vote(g,0,3);vote(g,1,4);
  assert.throws(()=>vote(g,0,5));
  const v=pack.view(g,null,true);
- assert.equal(v.tie,true);assert.deepEqual(v.winners,["p2"]);
+ assert.equal(v.tie,true);assert.deepEqual(v.winners,[]);assert.throws(()=>close(g),/Parità/);
  pack.act(g,null,{...v,op:"limit",limit:3},true);
  close(g);assert.deepEqual(pack.attacks(g).map(r=>r.target),["p2","p3","p4"]);
 });
-test("raddoppio approvato e voto modificabile, solo vivi contano",()=>{
+test("raddoppio approvato e voto modificabile, il voto resta valido dopo la morte",()=>{
  const g=game(45,45,9,9,18);
  pack.act(g,g.players[0],cmd("open"));vote(g,0,2);vote(g,0,3);
  assert.deepEqual(pack.view(g,g.players[0]).mine,["p3"]);
  g.reqs.push({day:0,eff:"double",target:"p0",status:"approved"});
  vote(g,0,2);vote(g,1,3);g.players[1].alive=false;
+ assert.equal(pack.view(g,null,true).rows[0].count,2);
  close(g);assert.equal(pack.attacks(g).length,2);
 });
 test("Regina e Maledetto: anteprima ripetibile, applicazione all’alba",()=>{
@@ -94,10 +95,12 @@ test("HTTP: voto, segretezza delle viste, approvazione GM, protezione e annuncio
  assert.ok((await send(0,"vote",{target:"p1",selected:true})).error);
  assert.equal(viewFor({token:"t3"}).poll,null);
  assert.ok((await gm("dawn")).error);
- await approve(5,0);await approve(2,3);
+ await approve(5,0);
  for(const target of ["p3","p4"])assert.ok((await send(0,"vote",{target,selected:true})).ok);
  const v=viewFor({gm:true}).poll;assert.equal(v.n,2);
  assert.ok((await gm("pack",{...v,op:"close"})).ok);
+ assert.equal(viewFor({gm:true}).plan.deaths.length,2);
+ await approve(2,3);
  assert.equal(viewFor({gm:true}).plan.deaths.length,1);
  assert.ok((await gm("dawn")).ok);
  assert.equal(G.dawnPend[0].id,"p4");
@@ -208,7 +211,8 @@ test("Parità, voto dell’ultimo istante e ripristino del sondaggio",()=>{
  assert.throws(()=>pack.act(g,null,{...before,op:"close"},true));
  const restored=JSON.parse(JSON.stringify(g));
  assert.deepEqual(pack.view(restored,restored.players[0]).mine,["p2"]);
- close(restored);assert.deepEqual(pack.attacks(restored),[]);
+ assert.throws(()=>close(restored),/Parità/);assert.deepEqual(pack.attacks(restored),[]);
+ vote(restored,1,2);close(restored);assert.equal(pack.attacks(restored)[0].target,"p2");
 });
 test("Distorto: nessun ruolo reale nelle richieste private",async t=>{
  const {viewFor,act,G}=await server(t,14,9,9);
@@ -232,4 +236,36 @@ test("Alchimista: attende la fine delle arringhe",async t=>{
  assert.ok((await act(0,1,{variant:"elimina"})).error);
  G.arr.done=true;assert.ok((await act(0,3,{variant:"elimina"})).error);
  await approve(0,1,{variant:"elimina"});assert.equal(G.players[1].alive,false);
+});
+
+test("HTTP: un Lupo morto apre e vota, il GM non può chiudere con zero voti o parità",async t=>{
+ const {G,post,gm,viewFor}=await server(t,45,45,9,9);
+ G.players[0].alive=false;
+ const send=(i,op,target)=>post("pack",{token:"t"+i,...cmd(op,{target,selected:true})});
+ const finish=()=>gm("pack",{...viewFor({gm:true}).poll,op:"close",reason:""});
+ assert.ok((await send(0,"open")).ok);
+ assert.match((await finish()).error,/almeno un voto/);
+ assert.equal(viewFor({token:"t0"}).poll.total,2);
+ assert.ok((await send(0,"vote","p2")).ok);
+ assert.ok((await send(1,"vote","p3")).ok);
+ assert.match((await finish()).error,/Parità/);
+ assert.ok((await gm("dawn")).error);
+ assert.ok((await send(0,"vote","p3")).ok);
+ assert.ok((await finish()).ok);
+ assert.equal(viewFor({gm:true}).plan.deaths[0].id,"p3");
+});
+test("Raddoppio a voto iniziato: due bersagli obbligatori, parità interna ammessa",()=>{
+ const g=game(45,45,9,9,9,18);
+ pack.act(g,g.players[0],cmd("open"));vote(g,0,2);
+ g.reqs.push({day:0,eff:"double",target:"p0",status:"approved"});
+ const panel=vm.runInNewContext(fs.readFileSync("public/branco.js","utf8")+"\npackPanel",{esc:String});
+ const html=()=>panel(pack.view(g,null,true),true);
+ assert.doesNotMatch(html(),/data-pack="close"/);assert.throws(()=>close(g),/2 bersagli/);
+ assert.throws(()=>pack.act(g,null,{...pack.view(g,null,true),op:"limit",limit:1},true),/due bersagli/);
+ vote(g,1,3);vote(g,1,4);
+ assert.match(html(),/Parità/);assert.doesNotMatch(html(),/data-pack="close"/);
+ assert.throws(()=>close(g),/Parità/);
+ pack.act(g,g.players[1],cmd("vote",{target:"p4",selected:false}));
+ assert.match(html(),/data-pack="close"/);
+ close(g);assert.deepEqual(pack.attacks(g).map(r=>r.target),["p2","p3"]);
 });

@@ -16,8 +16,8 @@ function packPanel(v,gm=false){
   }
   h+='</div>';
   if(!gm)h+='<small>Puoi cambiare voto fino alla chiusura.</small>';
-  if(v.tie)h+='<div>Parità decisiva. Se il GM chiude, i pari merito si salvano.</div>';
-  if(gm)h+='<button data-pack="close">Chiudi votazione</button> <span>'+esc(names.join(", ")||"Nessuna vittima")+'</span>';
+  if(v.reason)h+='<div role="status">'+(gm?'Chiusura bloccata. ':'')+esc(v.reason)+'</div>';
+  else if(gm)h+='<button data-pack="close">Chiudi votazione</button> <span>'+esc(names.join(", ")||"Nessuna vittima")+'</span>';
   return wrap(h);
 }
 function bindPack(v,gm=false){

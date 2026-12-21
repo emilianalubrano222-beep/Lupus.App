@@ -4,17 +4,17 @@ Questa guida descrive la versione del branch docs/analisi-carte. I due PDF e Lup
 
 ## Una notte di prova
 
-1. Distribuisci almeno due Lupi, un Bodyguard e tre Contadini. Apri **Lupi** nella stanza di un Lupo vivo e premi **Attiva votazione**.
+1. Distribuisci almeno due Lupi, un Bodyguard e tre Contadini. Apri **Lupi** nella stanza di un Lupo vivo o morto e premi **Attiva votazione**.
 2. Ogni Lupo può indicare fino a un numero di persone diverse pari alle vittime consentite. Con una scelta, selezionare un altro nome sposta il voto. Premere di nuovo un nome selezionato toglie la preferenza. La lista scorre e comprende solo vivi esterni al branco.
 3. Il GM apre **Voto Lupi** dalla stanza, **Richieste** oppure la chat Lupi. Solo il GM può modificare il limite. Ridurlo azzera le preferenze per evitare tagli arbitrari.
-4. Approva eventuali bonus prima della chiusura. **Chiudi votazione** conferma i più votati. A parità sul confine sono salvi tutti gli ex aequo. Con due vittime e punteggi 4, 3, 3 passa soltanto il primo. Un giocatore senza voti non viene mai scelto. Il GM può aspettare variazioni di voto.
-5. Il risultato rimane segreto al villaggio. Il GM verifica le protezioni nel piano notturno, preme **Giorno** e conferma le morti da annunciare a voce. Un bersaglio protetto non viene sostituito dal successivo. Non si può passare al giorno con il sondaggio aperto.
+4. Approva eventuali bonus prima della chiusura. **Chiudi votazione** conferma i più votati. La chiusura è bloccata finché non ci sono abbastanza bersagli votati e un risultato univoco. Con due vittime, 4, 3, 3 blocca il sondaggio, mentre 4, 4, 3 seleziona i primi due.
+5. Il risultato rimane segreto al villaggio. Il GM può approvare la protezione del Bodyguard anche dopo la chiusura del voto, prima dell’alba. Verifica le protezioni nel piano notturno, preme **Giorno** e conferma le morti da annunciare a voce. Un bersaglio protetto non viene sostituito dal successivo. Non si può passare al giorno con il sondaggio aperto.
 
 [Vista Lupo](bozze/voto-lupi.png) · [Vista GM](bozze/voto-gm.png)
 
 ## Decisioni adottate per le prove
 
-- Il branco normalmente ha una vittima. Giocatore d’Azzardo approvato su un Lupo vivo, Baby Lupo al rogo e Lupo Omega rimasto solo portano il limite a due. I bonus non si sommano automaticamente. Il GM può impostare fino a 20 per le eccezioni.
+- Il branco normalmente ha una vittima. Giocatore d’Azzardo approvato su un Lupo vivo, Baby Lupo al rogo e Lupo Omega rimasto solo portano il limite a due. I bonus non si sommano automaticamente. Il GM può aumentare il numero di vittime fino al numero di bersagli validi. Un bonus attivo impone due scelte se ci sono almeno due bersagli disponibili.
 - Il risultato numerico prevale sulle precedenze di Alfa e Minotauro. Il GM coordina con loro la scelta prima della chiusura. L’Alfa conta due per la vittoria, non per il sondaggio.
 - Cupido conserva l’ultimo legame approvato. L’immunità della coppia vale nella notte della scelta. Il Barbone segue il testo della carta dalla seconda notte. Il Mitomane considera il ruolo reale. Il Devoto consuma la vita extra nel piano notturno. Per il rogo decide il GM.
 - Il server calcola le proposte di vittoria. Il GM conferma la fazione o seleziona i singoli vincitori per una vittoria speciale. L’Usignolo esclude se stesso dal conteggio degli incantati.

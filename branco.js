@@ -1,16 +1,21 @@
-﻿// Il voto è riservato ai Lupi vivi. Il GM fissa il risultato prima dell'alba.
+﻿// Il voto è riservato a tutti i Lupi, anche morti. Il GM fissa il risultato prima dell'alba.
 const {BY}=require("./public/roles");
-const wolf=p=>!!(p?.alive && BY[p.roleId]?.wolf && !p.sat);
+const voter=p=>!!(BY[p?.roleId]?.wolf && !p.sat);
+const wolf=p=>!!p?.alive && voter(p);
 const prey=p=>!!(p?.alive && BY[p.roleId] && !BY[p.roleId].wolf);
 const current=g=>g.poll?.day===g.day ? g.poll : null;
 function limit(g) {
   const doubled=g.reqs.some(r=>r.day===g.day && r.status==="approved" && !r.applied &&
     r.eff==="double" && g.players.some(p=>wolf(p)&&p.id===r.target));
-  return current(g)?.limit ?? (g.doubleNight===g.day || doubled ? 2 : 1);
+  const poll=current(g);
+  if(poll?.closed)return poll.limit;
+  const bonus=g.doubleNight===g.day||doubled;
+  const available=g.players.filter(prey).length;
+  return Math.min(Math.max(1,available),Math.max(poll?.limit||1,bonus?2:1));
 }
 function view(g,me,gm=false){
-  if(g.phase!=="night"||g.post||(!gm&&!wolf(me)))return null;
-  const poll=current(g), wolves=g.players.filter(wolf);
+  if(g.phase!=="night"||g.post||(!gm&&!voter(me)))return null;
+  const poll=current(g), wolves=g.players.filter(voter);
   if(!wolves.length&&!poll)return null;
   const n=limit(g), rows=g.players.filter(prey).map(({id,name})=>({id,name,count:0}));
   let voted=0;
@@ -21,9 +26,12 @@ function view(g,me,gm=false){
   }
   rows.sort((a,b)=>b.count-a.count);
   const tie=!!rows[n]?.count && rows[n].count===rows[n-1].count;
-  const winners=rows.slice(0,n).filter(r=>r.count && (!tie || r.count>rows[n].count));
+  // Solo la parità tra l'ultimo posto utile e il primo escluso è decisiva.
+  const reason=tie ? "Parità sull’ultimo posto. Cambiate i voti prima di chiudere."
+    : !rows[n-1]?.count ? (n===1?"Serve almeno un voto.":"Servono "+n+" bersagli distinti con almeno un voto ciascuno.") : "";
+  const winners=reason?[]:rows.slice(0,n);
   return {day:g.day,deal:g.dealId,open:!!poll&&!poll.closed,closed:!!poll?.closed,
-    n,voted,total:wolves.length,rows,tie,mine:poll?.votes[me?.id]||[],
+    n,voted,total:wolves.length,rows,tie,reason:poll?.closed?"":reason,mine:poll?.votes[me?.id]||[],
     winners:poll?.result??winners.map(r=>r.id),version:poll?.version||0,...poll?.snapshot};
 }
 function act(g,me,b,gm=false){
@@ -38,9 +46,12 @@ function act(g,me,b,gm=false){
   if(gm){
     if(b.version!==poll.version||b.n!==v.n)throw "Voti cambiati. Ricontrolla il risultato.";
     if(b.op==="limit"&&Number.isInteger(b.limit)&&b.limit>=1&&b.limit<=20){
+      if(b.limit>v.rows.length)throw "Non ci sono abbastanza bersagli vivi.";
+      if(b.limit<limit({...g,poll:{...poll,limit:1}}))throw "Questa notte servono due bersagli.";
       if(b.limit<v.n)poll.votes={};
       poll.limit=b.limit;
     }else if(b.op==="close"){
+      if(v.reason)throw "Impossibile chiudere la votazione. "+v.reason;
       poll.closed=true;poll.result=v.winners;poll.limit=v.n;
       poll.snapshot={rows:v.rows,tie:v.tie,voted:v.voted,total:v.total};
     }else throw "Comando del GM non valido.";
