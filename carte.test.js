@@ -293,3 +293,28 @@ test("Solo il GM riapre nella stessa notte, conserva i voti e annulla lo sbrano 
  assert.ok((await gm("dawn")).ok);
  assert.ok((await gm("pack",latest)).error);
 });
+
+test("Autobersaglio escluso per default, anche nella seconda posizione",async t=>{
+ const {G,viewFor,act,gm}=await server(t,8,9,69,32,33,18);
+ for(const r of ROLES.filter(r=>r.power)){
+   G.players[0].roleId=r.id;
+   assert.equal(viewFor({token:"t0"}).me.pw.excludeSelf,![40,41,48].includes(r.id),r.name);
+ }
+ G.players[0].roleId=8;
+ for(const [i,j,extra] of [[0,0,{target2:"p1"}],[0,1,{target2:"p0"}],[2,1,{target2:"p2"}],[3,3,{variant:"morte"}],[4,4],[5,5]]){
+   assert.match((await act(i,j,extra)).error,/altra persona/);
+ }
+ assert.equal(G.reqs.length,0);
+ const req=await act(0,1,{target2:"p2"});
+ G.reqs[0].target2="p0";
+ assert.ok((await gm("req",{rid:req.id,decision:"approve"})).error);
+});
+test("Circe e Lupa possono scegliere se stesse, Cerbero attiva Furia su di sé",async t=>{
+ const {G,approve,nightPlan}=await server(t,41,48,40,9);
+ await approve(0,0);await approve(1,1);await approve(2,2,{variant:"Furia"});
+ const pl=nightPlan();
+ assert.ok(pl.prot.includes("p1"));
+ assert.ok(pl.changes.some(c=>c.id==="p0"&&c.data.silentUntil===0));
+ pack.act(G,G.players[2],cmd("open"));
+ assert.throws(()=>vote(G,2,2));assert.throws(()=>vote(G,1,1));
+});

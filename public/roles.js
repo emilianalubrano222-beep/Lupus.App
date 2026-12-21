@@ -1,5 +1,6 @@
 // Catalogo condiviso. I dati della partita restano sul server.
 // Gli ID sono persistenti. Un potere nullo indica che non esiste una richiesta individuale.
+// I poteri escludono chi li usa salvo allowSelf esplicito. Lo sbrano segue regole separate.
 const ROLES = [
   {
     "id": 1,
@@ -136,8 +137,7 @@ const ROLES = [
       "effects": [
         "protect"
       ],
-      "kind": "protect",
-      "excludeSelf": true
+      "kind": "protect"
     }
   },
   {
@@ -250,8 +250,7 @@ const ROLES = [
         "none"
       ],
       "kind": "power",
-      "uses": 1,
-      "excludeSelf": true
+      "uses": 1
     }
   },
   {
@@ -787,7 +786,8 @@ const ROLES = [
         "Fame",
         "Furia",
         "Inferi"
-      ]
+      ],
+      "allowSelf": true
     }
   },
   {
@@ -808,7 +808,8 @@ const ROLES = [
       "effects": [
         "none"
       ],
-      "kind": "power"
+      "kind": "power",
+      "allowSelf": true
     }
   },
   {
@@ -921,7 +922,8 @@ const ROLES = [
       "effects": [
         "protect"
       ],
-      "kind": "power"
+      "kind": "power",
+      "allowSelf": true
     }
   },
   {
@@ -1082,8 +1084,7 @@ const ROLES = [
         "none"
       ],
       "kind": "power",
-      "uses": 1,
-      "excludeSelf": true
+      "uses": 1
     }
   },
   {
@@ -1104,8 +1105,7 @@ const ROLES = [
       "effects": [
         "none"
       ],
-      "kind": "power",
-      "excludeSelf": true
+      "kind": "power"
     }
   },
   {

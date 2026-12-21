@@ -261,7 +261,7 @@ const POWERS=Object.fromEntries(ROLES.filter(r=>r.power).map(r=>[r.id,r.power]))
 const kindOf=p=>BY[p.roleId].power?.kind || (isWolf(p)?"wolfkill":"manual");
 const used=(p,key)=>G.reqs.filter(r=>r.pid===p.id&&r.kind==="power"&&(!r.real||r.real===BY[p.roleId].name)&&!["refused","replaced"].includes(r.status)&&(!key||r.variant===key)).length;
 function pwOf(p){if(p.state?.disabled)return null;if(p.sat&&BY[p.roleId].fac!=="satanista")return null;
-  const d=POWERS[p.roleId];if(!d)return null;const o={options:d.options,message:!!d.options||[10,26,55].includes(p.roleId),w:({night:"N",day:"D",both:"B"})[d.phase],n:d.targets,dt:d.deadTarget,x:d.allowDead,ded:d.onlyDead,excludeSelf:d.excludeSelf,potion:d.potion||0,alch:p.roleId===2?1:0,opt2:p.roleId===69?1:0};
+  const d=POWERS[p.roleId];if(!d)return null;const o={options:d.options,message:!!d.options||[10,26,55].includes(p.roleId),w:({night:"N",day:"D",both:"B"})[d.phase],n:d.targets,dt:d.deadTarget,x:d.allowDead,ded:d.onlyDead,excludeSelf:d.allowSelf!==true,potion:d.potion||0,alch:p.roleId===2?1:0,opt2:p.roleId===69?1:0};
   if(p.roleId===2)o.left={domanda:used(p,"domanda")?0:1,elimina:used(p,"elimina")?0:1};else if(d.potion){o.left={morte:used(p,"morte")?0:1,vita:used(p,"vita")?0:1}}else if(d.uses)o.left=Math.max(0,d.uses-used(p));return o}
 function suggestFor(p,t,kind){if(!t)return"";
   if(p.roleId===26)return "";
@@ -449,7 +449,7 @@ const SRV=http.createServer(async(req,res)=>{
         if(p.roleId===53&&isWolf(t))throw "Scegli un vivo fuori dal branco.";
         if(p.roleId===48&&!isWolf(t))throw "Proteggi un Lupo.";
         if(p.roleId===10&&(!String(b.note||"").trim()||String(b.note).trim().split(/\s+/).length>10))throw "Scrivi da una a dieci parole.";
-        if(pw.excludeSelf&&t===p)throw "Scegli un’altra persona.";
+        if(pw.excludeSelf&&(t===p||t2===p))throw "Scegli un’altra persona.";
         if(p.roleId===13&&G.day!==0)throw "Solo all’inizio della partita.";
         if(p.roleId===66&&G.day!==0)throw "Solo la prima notte.";
         if(p.roleId===55&&G.day<1)throw "Dalla seconda notte.";
@@ -558,6 +558,7 @@ const SRV=http.createServer(async(req,res)=>{
             if(b.decision==="approve"){
               const a=P(r.pid),w=pwOf(a),t=P(r.target);
               if((a.alive&&w.ded)||(!a.alive&&!w.x))throw "Il giocatore non può più agire.";
+              if(w.excludeSelf&&(r.target===a.id||r.target2===a.id))throw "Non puoi usare il potere su te stesso.";
               if(t&&t.alive===!!(w.dt||r.variant==="vita"||r.variant==="Inferi"))throw "Il bersaglio non è più valido.";
               if(r.target2&&!P(r.target2)?.alive)throw "Il secondo bersaglio non è più valido.";
               if(a.roleId===37&&!isWolf(t)||a.roleId===48&&!isWolf(t))throw "Il bersaglio deve essere un Lupo.";

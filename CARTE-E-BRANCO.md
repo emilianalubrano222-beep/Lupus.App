@@ -13,6 +13,10 @@ Questa guida descrive la versione del branch docs/analisi-carte. I due PDF e Lup
 
 [Vista Lupo](bozze/voto-lupi.png) · [Vista GM](bozze/voto-gm.png)
 
+## Bersagli dei poteri
+
+Chi usa un potere non può scegliere se stesso in nessuna delle due posizioni. Le eccezioni sono Circe, Lupa e Cerbero. Furia protegge automaticamente Cerbero, mentre Inferi richiede comunque un morto. Per lo sbrano, nessun Lupo può mai votare se stesso o un altro Lupo.
+
 ## Decisioni adottate per le prove
 
 - Il branco normalmente ha una vittima. Giocatore d’Azzardo approvato su un Lupo vivo, Baby Lupo al rogo e Lupo Omega rimasto solo portano il limite a due. I bonus non si sommano automaticamente. Il GM può aumentare il numero di vittime fino al numero di bersagli validi. Un bonus attivo impone due scelte se ci sono almeno due bersagli disponibili.
