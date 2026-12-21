@@ -83,7 +83,8 @@ async function server(t,...ids){
  async function approve(i,j,b){
   const res=await act(i,j,b);assert.ok(res.ok,res.error);
   const rid=env.G.reqs.at(-1).id;
-  const r=await gm("req",{rid,decision:"approve"});assert.ok(r.ok,r.error);return rid;
+  const fields=env.viewFor({gm:true}).reqs.find(x=>x.id===rid).fields;
+  const r=await gm("req",{rid,decision:"approve",answers:fields.map(f=>f.choices[0])});assert.ok(r.ok,r.error);return rid;
  }
  return {...env,gm,post,approve,act};
 }
@@ -137,8 +138,8 @@ test("HTTP: Baby Lupo e Omega concedono due bersagli solo la notte successiva",a
 });
 test("HTTP: Lupa, Bacco, Colibrì, Veggente e Criceto",async t=>{
  const {G,approve,nightPlan}=await server(t,48,39,8,33,11,50,9,62);
- await approve(0,0);await approve(1,7);await approve(7,6);
- await approve(2,5,{target2:"p6"});assert.equal(G.reqs.at(-1).suggest,"Uguali");
+ await approve(0,0);await approve(7,6);await approve(1,7);
+ await approve(2,5,{target2:"p6"});assert.equal(G.reqs.at(-1).answer,"Uguali");
  await approve(3,4);const plan=nightPlan();assert.deepEqual([...plan.deaths.map(x=>x.id)],["p4"]);
 });
 test("HTTP: lo sbrano del Maledetto cambia la carta solo all’alba",async t=>{
@@ -165,7 +166,7 @@ test("HTTP: Cerbero e Lilith, rinascita e scelta di fazione",async t=>{
 });
 test("HTTP: Morfeo sospende sbrano e poteri",async t=>{
  const {G,approve,nightPlan}=await server(t,45,25,9,62);
- await approve(1);await approve(3,2);pack.act(G,G.players[0],cmd("open"));vote(G,0,2);close(G);
+ await approve(3,2);await approve(1);pack.act(G,G.players[0],cmd("open"));vote(G,0,2);close(G);
  assert.equal(nightPlan().deaths.length,0);
 });
 test("HTTP: cambio carta del GM, vista privata e vittoria singola",async t=>{
@@ -232,7 +233,7 @@ test("HTTP: Medusa colpisce un solo Lupo, anche con due votanti",async t=>{
 test("Alchimista: attende la fine delle arringhe",async t=>{
  const {approve,act,G}=await server(t,2,9,9,9);
  await approve(0,1,{target2:"p2",variant:"domanda"});
- G.phase="arringa";G.arr={done:false};
+ G.phase="arringa";G.arr={done:false,order:["p1","p2"],turn:0};
  assert.ok((await act(0,1,{variant:"elimina"})).error);
  G.arr.done=true;assert.ok((await act(0,3,{variant:"elimina"})).error);
  await approve(0,1,{variant:"elimina"});assert.equal(G.players[1].alive,false);
@@ -339,4 +340,106 @@ test("Conferma dei poteri: scelta e annullamento non inviano, doppio clic invia 
  ok=true;
  await Promise.all([fields["#as"].onclick(),fields["#as"].onclick()]);
  assert.equal(sent.length,1);assert.equal(sent[0].target,"b");assert.equal(sent[0].target2,"c");
+});
+
+test("Conferma semplice: nessun campo, ricevuta privata, nessuna modifica dell'effetto",async t=>{
+ const {G,gm,act,viewFor,nightPlan}=await server(t,62,9,9);
+ const r=await act(0,1);
+ const info=viewFor({gm:true}).reqs[0];
+ assert.equal(info.fields.length,0);assert.equal(info.description,BY[62].desc);
+ assert.ok((await gm("req",{rid:r.id,decision:"approve",answer:"Buono",eff:"none"})).ok);
+ assert.equal(nightPlan().deaths[0].id,"p1");
+ const mine=viewFor({token:"t0"}).chans.find(c=>c.id==="gm").msgs;
+ assert.equal(mine.length,1);assert.match(mine[0].text,/approvata.*Serial Killer.*P1/);
+ assert.doesNotMatch(mine[0].text,/Buono/);
+ assert.equal(viewFor({token:"t1"}).chans.find(c=>c.id==="gm").msgs.length,0);
+ assert.ok((await gm("req",{rid:r.id,decision:"approve"})).error);
+ assert.equal(G.chat.gm.p0.length,1);
+});
+test("Veggente e Lupa: avviso prima del voto, aggiornamento del suggerimento e risposta privata",async t=>{
+ const {G,gm,act,viewFor}=await server(t,33,48,9);
+ const rid=(await act(0,1)).id;
+ const read=()=>viewFor({gm:true}).reqs.find(x=>x.id===rid);
+ const answer=b=>gm("req",{rid,decision:"approve",...b});
+ assert.match(read().checks[0],/Lupa/);assert.equal(read().suggest,"Cattivo");
+ assert.match((await answer({answer:"Cattivo"})).error,/Lupa/);
+ const id=(await act(1,1)).id;assert.equal(read().priority,id);
+ const old=read().context;
+ assert.ok((await gm("req",{rid:id,decision:"approve"})).ok);
+ assert.equal(read().checks.length,0);assert.equal(read().suggest,"Buono");
+ assert.match((await answer({answer:"Cattivo",context:old})).error,/cambiate/);
+ for(const bad of ["","Lupa","Uguali"])assert.ok((await answer({answer:bad})).error);
+ assert.ok((await answer({answers:["Buono"],context:read().context})).ok);
+ assert.match(G.chat.gm.p0[0].text,/Risposta del GM: Buono/);
+ assert.doesNotMatch(G.chat.gm.p0[0].text,/Lupa/);
+ assert.equal(viewFor({token:"t0"}).reqs[0].checks,undefined);
+});
+test("Colibrì: confronto di entrambi i bersagli dopo Lupa e Agnello Nero",async t=>{
+ const {gm,act,approve,viewFor}=await server(t,8,48,45,9,35);
+ const rid=(await act(0,3,{target2:"p2"})).id;
+ const read=()=>viewFor({gm:true}).reqs[0];
+ assert.equal(read().suggest,"Diversi");assert.equal(read().checks.length,1);
+ await approve(1,2);assert.equal(read().suggest,"Uguali");
+ await approve(4,2);assert.equal(read().suggest,"Diversi");
+ assert.ok((await gm("req",{rid,decision:"approve",answer:"Buono"})).error);
+ assert.ok((await gm("req",{rid,decision:"approve",answer:"Diversi"})).ok);
+});
+test("Veggente: Lupa morta, Bacco e visione bloccata",async t=>{
+ const {G,act,gm,approve,viewFor}=await server(t,33,48,45,39);
+ G.players[1].alive=false;const rid=(await act(0,2)).id;
+ assert.equal(viewFor({gm:true}).reqs[0].checks.length,0);
+ await approve(3,0);
+ assert.match((await gm("req",{rid,decision:"approve",answer:"Cattivo"})).error,/Bacco/);
+ assert.ok((await gm("req",{rid,decision:"refuse",answer:"Cattivo"})).ok);
+ assert.match(G.chat.gm.p0[0].text,/rifiutata/);assert.doesNotMatch(G.chat.gm.p0[0].text,/Cattivo/);
+});
+test("Alchimista e Necromante: risposte obbligatorie e distinte",async t=>{
+ const {G,gm,act}=await server(t,2,9,9,26,9);
+ const rid=(await act(0,1,{target2:"p2",variant:"domanda"})).id;
+ assert.ok((await gm("req",{rid,decision:"approve",answers:["Sì"]})).error);
+ assert.ok((await gm("req",{rid,decision:"approve",answers:["Sì","No"]})).ok);
+ assert.match(G.chat.gm.p0[0].text,/P1: Sì.*P2: No/);
+ G.players[4].alive=false;const id=(await act(3,4,{note:"Hai visto il Lupo?"})).id;
+ assert.ok((await gm("req",{rid:id,decision:"approve",answer:"Sì"})).ok);
+ assert.match(G.chat.gm.p3[0].text,/Sì/);
+});
+test("Distorto: nessun suggerimento e nessuna rivelazione della carta reale",async t=>{
+ const {G,act,gm,viewFor}=await server(t,14,9);
+ const rid=(await act(0,1)).id;
+ const info=viewFor({gm:true}).reqs[0];
+ assert.equal(info.suggest,"");assert.match(info.warnings[0],/Distorto/);
+ await gm("req",{rid,decision:"approve",answers:["Cattivo"]});
+ assert.doesNotMatch(G.chat.gm.p0[0].text,/Distorto/);assert.match(G.chat.gm.p0[0].text,/Veggente/);
+});
+test("Ogni potere ha una scheda GM e solo le richieste informative hanno menu",()=>{
+ const helper=require("./richieste");
+ const reqCard=vm.runInNewContext(fs.readFileSync("public/richieste-gm.js","utf8")+"\nreqCard",{esc:String});
+ for(const r of ROLES.filter(r=>r.power)){
+  const g=game(r.id,9,9);
+  const info=helper.gmView(g,{id:"a",pid:"p0",name:"A",role:r.name,real:r.name,target:"p1",targetName:"B",target2:"p2",target2name:"C",variant:r.id===2?"domanda":null,status:"pending",when:"N"});
+  const html=reqCard(info);
+  assert.ok(html.includes(r.desc),r.name);
+  assert.equal(html.includes("data-answer"),[2,8,14,23,26,31,33,52,65].includes(r.id),r.name);
+  assert.ok(!html.includes("<input"),r.name);
+ }
+});
+
+test("HTTP: invio, approvazione e messaggio per tutti i poteri individuali",async t=>{
+ const {G,act,gm,viewFor,nightPlan}=await server(t,9,45,9,9);
+ for(const role of ROLES.filter(r=>r.power)){
+   const d=role.power;
+   Object.assign(G,game(role.id,[37,48,52,54].includes(role.id)?45:9,9,9),{day:role.id===55?1:0,phase:d.phase==="day"?"day":"night"});
+   G.chat.gm={};G.pend=[];G.ann=[];
+   if(d.onlyDead)G.players[0].alive=false;
+   if(d.deadTarget)G.players[1].alive=false;
+   const body={target2:d.targets===2?"p2":undefined,note:"Hai visto il Lupo?",variant:d.options?.[0]};
+   const sent=await act(0,d.targets?1:undefined,body);
+   assert.ok(sent.ok,role.name+" "+sent.error);
+   const item=viewFor({gm:true}).reqs[0];
+   const response=await gm("req",{rid:item.id,decision:"approve",answers:item.fields.map(f=>f.choices[0]),context:item.context});
+   assert.ok(response.ok,role.name+" "+response.error);
+   assert.equal(G.chat.gm.p0.length,1,role.name);
+   assert.match(G.chat.gm.p0[0].text,/approvata/);
+   if(G.phase==="night")assert.doesNotThrow(()=>nightPlan(),role.name);
+ }
 });

@@ -1,5 +1,6 @@
 // Lupus in Tabula online — server senza dipendenze (versione 0.2). Avvio: node server.js
 const http=require("http"),fs=require("fs"),path=require("path"),crypto=require("crypto"),os=require("os");
+const requestsUI=require("./richieste");
 const cards=require("./carte");
 const pack=require("./branco");
 const {ROLES,BY}=require("./public/roles.js");
@@ -189,7 +190,7 @@ function viewFor(c){
   if(c.gm){
     return Object.assign(base,{gm:true,cardStates:G.players.map(p=>({id:p.id,original:p.originalRole,state:p.state||{}})),poll:pack.view(G,null,true),pin:PIN,rows:G.players.map(p=>({id:p.id,name:p.name,alive:p.alive,photo:p.photo||null,online:isOn(p.token),roleId:p.roleId||null,sat:!!p.sat,extra:p.extra||"",lvl:accOf(p)?lvlOf(accOf(p).xp):null,acc:!!accOf(p),coins:accOf(p)?accOf(p).coins:null})),gmCoins:(gmAcc()||{}).coins||0,gmGifts:(gmAcc()||{}).gifts||{},accs:Object.values(A.accs).map(a=>({name:a.name,lvl:lvlOf(a.xp),games:a.games,wins:a.wins,last:a.last||null,pinReset:!!a.pinReset})),
       dawnPend:G.dawnPend||[],allCards:G.players.some(p=>p.roleId)&&!G.post?inPlay():null,gmThreads:Object.fromEntries(Object.entries(G.chat.gm).map(([k,v])=>[k,v.slice(-60)])),
-      reqs:G.reqs.slice(-60),plan:nightPlan(),pend:(G.pend||[]).filter(x=>!x.done&&(!x.due||x.due<=G.day)),win:[winHint(),cards.hints(G)].filter(Boolean).join(" "),log:G.log.slice(0,60),vote:G.vote?Object.assign(voteView(c,null),{tally:tally()}):null});
+      reqs:G.reqs.filter((r,i)=>r.status==="pending"||i>=G.reqs.length-60).map(r=>requestsUI.gmView(G,r)),plan:nightPlan(),pend:(G.pend||[]).filter(x=>!x.done&&(!x.due||x.due<=G.day)),win:[winHint(),cards.hints(G)].filter(Boolean).join(" "),log:G.log.slice(0,60),vote:G.vote?Object.assign(voteView(c,null),{tally:tally()}):null});
   }
   const sp=G.specs.find(s=>s.token===c.token);
   if(sp)return Object.assign(base,{me:{id:sp.id,name:sp.name,spec:true},vote:voteView(c,null)});
@@ -197,7 +198,7 @@ function viewFor(c){
   if(!me)return Object.assign(base,{me:null});
   base.me={id:me.id,name:me.name,alive:me.alive,roleId:me.roleId?shownId(me):null,companions:me.roleId?companions(me):[],extra:me.extra||"",pw:me.roleId?pwOf(me):null};
   base.poll=pack.view(G,me);
-  base.reqs=G.reqs.filter(r=>r.pid===me.id).slice(-10).map(({id,day,status,targetName,target2name,answer})=>({id,day,status,targetName,target2name,answer}));
+  base.reqs=G.reqs.filter(r=>r.pid===me.id).slice(-10).map(r=>({id:r.id,day:r.day,status:r.status,summary:requestsUI.summary(r),targetName:r.targetName,target2name:r.target2name,answer:r.answer}));
   base.vote=voteView(c,me);
   return base;
 }
@@ -253,23 +254,12 @@ function closeVote(){const v=G.vote;if(!v||!v.open)throw "Nessuna votazione aper
   log("Votazione chiusa")}
 
 // ---- poteri automatici (il GM conferma sempre) ----
-function seenAs(p){if(p.roleId===61&&!p.state?.burnt)return "Buono";const R=BY[p.roleId];if(!R)return"";if(R.seenGood)return"Buono";
-  if(R.fac==="buono")return"Buono";if(R.fac==="cattivo")return"Cattivo";return""} // solitari/satanisti non codificati: decide il GM
-const EFL={none:"Solo risposta",kill:"Elimina il bersaglio",revive:"Rianima il bersaglio",sac:"Chi usa il potere muore e rianima il bersaglio",killself:"Elimina il bersaglio e muore anche chi usa il potere",
-  sat:"Recluta il bersaglio come Satanista",judge:"Elimina il bersaglio solo se è Satanista",mark:"Segna il bersaglio (nota visibile al GM)",msg:"Recapita il messaggio anonimo al bersaglio",ann:"Annuncia la risposta a tutti",protect:"Protegge il bersaglio",swarm:"Sciame: muoiono da 0 a 2 giocatori a caso (le protezioni li salvano)",judgment:"Giudizio Divino: i Cattivi bersagliati muoiono, i Buoni sono salvati",sleep:"Morfeo: nessun potere ha effetto questa notte",rewind:"Riporta indietro di 24 ore: risorgono i morti recenti e saltano le resurrezioni recenti",double:"Raddoppia il potere del bersaglio (se è un Lupo: 2 sbranamenti)",soul:"Protegge l'anima: se muore stanotte, torna in vita la notte dopo"};
 const POWERS=Object.fromEntries(ROLES.filter(r=>r.power).map(r=>[r.id,r.power]));
 const kindOf=p=>BY[p.roleId].power?.kind || (isWolf(p)?"wolfkill":"manual");
 const used=(p,key)=>G.reqs.filter(r=>r.pid===p.id&&r.kind==="power"&&(!r.real||r.real===BY[p.roleId].name)&&!["refused","replaced"].includes(r.status)&&(!key||r.variant===key)).length;
 function pwOf(p){if(p.state?.disabled)return null;if(p.sat&&BY[p.roleId].fac!=="satanista")return null;
   const d=POWERS[p.roleId];if(!d)return null;const o={options:d.options,message:!!d.options||[10,26,55].includes(p.roleId),w:({night:"N",day:"D",both:"B"})[d.phase],n:d.targets,dt:d.deadTarget,x:d.allowDead,ded:d.onlyDead,excludeSelf:d.allowSelf!==true,potion:d.potion||0,alch:p.roleId===2?1:0,opt2:p.roleId===69?1:0};
   if(p.roleId===2)o.left={domanda:used(p,"domanda")?0:1,elimina:used(p,"elimina")?0:1};else if(d.potion){o.left={morte:used(p,"morte")?0:1,vita:used(p,"vita")?0:1}}else if(d.uses)o.left=Math.max(0,d.uses-used(p));return o}
-function suggestFor(p,t,kind){if(!t)return"";
-  if(p.roleId===26)return "";
-  if(p.roleId===6)return t.name+" vince con la fazione "+cards.faction(t);
-  if(G.reqs.some(r=>r.day===G.day&&r.status==="approved"&&P(r.pid)?.roleId===48&&r.target===t.id))return seenAs(t)==="Buono"?"Cattivo":"Buono";
-  if(kind==="seer"){if(t.roleId===11)return seenAs(t)+" (attenzione: il Criceto Mannaro muore se visto dalla Veggente)";return seenAs(t)}
-  if(kind==="medium")return t.alive?"":seenAs(t);
-  if([52,65].includes(p.roleId))return seenAs(t);if(p.roleId===31)return BY[t.roleId].name;return""}
 function planFor(ap,pl){pl=pl||{souls:[],deaths:[],revives:[],sats:[],marks:[],msgs:[],anns:[],notes:[],prot:[]};
   const D=(id,why)=>{const t=P(id);if(G.phase==="night"&&t&&t.roleId===66&&t.id!==undefined&&why.indexOf("sacrific")<0&&why.indexOf("rimorso")<0){pl.notes.push(t.name+" (Lilith) è invincibile: può morire solo se votata in arringa.");return}if(t?.alive&&t.roleId===28){pl.hits??={};pl.hits[id]=(pl.hits[id]||0)+1}if(t&&t.alive&&!pl.deaths.some(x=>x.id===id))pl.deaths.push({id,name:t.name,why})};
   for(const r of ap)if(r.kind==="power"&&r.eff==="protect"&&r.target)pl.prot.push(r.target);
@@ -455,9 +445,9 @@ const SRV=http.createServer(async(req,res)=>{
         if(p.roleId===55&&G.day<1)throw "Dalla seconda notte.";
         if(p.roleId===12&&t&&G.reqs.some(r=>r.pid===p.id&&r.kind==="power"&&!["refused","replaced"].includes(r.status)&&r.when==="N"&&r.day<G.day&&G.day-r.day===1&&r.target===t.id))throw "Non puoi proteggere lo stesso giocatore in due notti consecutive.";
         for(const x of [t,t2])if(x){if(p.roleId===40&&b.variant==="Inferi"){if(x.alive)throw "Scegli un morto.";continue}if(pw.dt&&x.alive)throw "Scegli un giocatore morto.";if(!pw.dt&&!x.alive&&!(d&&d.potion))throw "Scegli un giocatore vivo."}
-        let variant=d?.options?b.variant:null,eff=null,effs=null;
+        let variant=d?.options?b.variant:null,eff=null;
         if(G.reqs.some(r=>r.pid===p.id&&r.day===G.day&&r.status==="approved"&&r.kind===kind&&r.when===(night?"N":"D")&&!alch&&!d?.potion&&p.roleId!==5))throw "Potere già approvato per questo turno.";
-        if(kind==="power"){const eo=d.effects;effs=eo;
+        if(kind==="power"){const eo=d.effects;
           if(alch){variant=av;if(av==="elimina"&&used(p,"elimina"))throw "Hai già usato l'eliminazione (una volta per partita).";if(av==="domanda"&&used(p,"domanda"))throw "Hai già usato la domanda Sì/No (una volta per partita).";eff=av==="elimina"?"kill":"none"}
           else if(d.potion){variant=b.variant==="vita"?"vita":"morte";if(used(p,variant))throw "Hai già usato la pozione di "+(variant==="vita"?"resurrezione":"morte")+".";eff=variant==="vita"?"revive":"kill"}
           else{eff=eo[0];if(d.uses&&used(p)>=d.uses)throw "Hai già usato questo potere "+(d.uses===1?"(una volta sola)":d.uses+" volte")+".";
@@ -465,8 +455,8 @@ const SRV=http.createServer(async(req,res)=>{
           if(d.potion&&variant==="vita"&&!G.players.some(x=>!x.alive))throw "Non ci sono morti: la pozione di resurrezione si usa solo se c'è almeno un morto.";
           if(d.potion&&t&&((variant==="vita")===!!t.alive))throw variant==="vita"?"La pozione di vita si usa su un morto.":"La pozione di morte si usa su un vivo."}
         for(const a of G.reqs)if(a.pid===p.id&&a.day===G.day&&a.status==="pending"&&a.kind===kind&&(a.variant===variant||d?.options)&&!d?.uses)a.status="replaced";
-        G.reqs.push({id:uid(),day:G.day,when:night||p.roleId===22?"N":"D",pend:!night&&p.roleId===22,pid:p.id,name:p.name,role:BY[shownId(p)].name,real:BY[p.roleId].name,target:t?t.id:null,targetName:t?t.name:"—",target2:t2?t2.id:null,target2name:t2?t2.name:"",variant,eff,effs,
-          note:String(b.note||"").slice(0,200),status:"pending",answer:"",t:now(),kind,suggest:p.roleId===8&&t2?(seenAs(t)&&seenAs(t2)?(seenAs(t)===seenAs(t2)?"Uguali":"Diversi"):""):suggestFor(p,t,kind)});
+        G.reqs.push({id:uid(),roleId:p.roleId,day:G.day,when:night||p.roleId===22?"N":"D",pend:!night&&p.roleId===22,pid:p.id,name:p.name,role:BY[shownId(p)].name,real:BY[p.roleId].name,target:t?t.id:null,targetName:t?t.name:"—",target2:t2?t2.id:null,target2name:t2?t2.name:"",variant,eff,
+          note:String(b.note||"").slice(0,200),status:"pending",answer:"",t:now(),kind});
         changed();return json(res,200,{ok:1,id:G.reqs.at(-1).id})}
       if(u.pathname==="/api/arringaend"){const p=who(b.token);if(!p||G.phase!=="arringa"||!G.arr||G.arr.done||G.arr.order[G.arr.turn]!==p.id)throw "Non è il tuo turno di arringa.";arringaNext();changed();return json(res,200,{ok:1})}
       if(u.pathname==="/api/gm"){
@@ -553,23 +543,26 @@ const SRV=http.createServer(async(req,res)=>{
           case "voteclose":closeVote();break;
           case "arringanext":arringaNext();break
           case "voteskip":{const v=G.vote;if(!v||!v.open||!v.order)throw "Nessun turno da saltare.";v.turn++;if(v.turn>=v.order.length)closeVote();break}
-          case "req":{const r=G.reqs.find(x=>x.id===b.rid);if(!r)throw "Richiesta non trovata.";if(r.status!=="pending"||r.applied||r.kind==="wolfkill"||(r.day!==G.day&&!r.pend)||(r.when==="N"&&G.phase!=="night"&&!r.pend))throw "Richiesta già decisa o scaduta.";
+          case "req":{const r=G.reqs.find(x=>x.id===b.rid);if(!r)throw "Richiesta non trovata.";if(G.post||r.status!=="pending"||r.applied||r.kind==="wolfkill"||(r.day!==G.day&&!r.pend)||(r.when==="N"&&G.phase!=="night"&&!r.pend))throw "Richiesta già decisa o scaduta.";
             if(b.decision==="approve"&&(!P(r.pid)||!pwOf(P(r.pid))||r.target&&!P(r.target)||r.target2&&!P(r.target2)))throw "Potere non disponibile.";
             if(b.decision==="approve"){
               const a=P(r.pid),w=pwOf(a),t=P(r.target);
+              if(r.roleId&&r.roleId!==a.roleId)throw "Ruolo cambiato. Richiedi una nuova azione.";
               if((a.alive&&w.ded)||(!a.alive&&!w.x))throw "Il giocatore non può più agire.";
               if(w.excludeSelf&&(r.target===a.id||r.target2===a.id))throw "Non puoi usare il potere su te stesso.";
               if(t&&t.alive===!!(w.dt||r.variant==="vita"||r.variant==="Inferi"))throw "Il bersaglio non è più valido.";
               if(r.target2&&!P(r.target2)?.alive)throw "Il secondo bersaglio non è più valido.";
-              if(a.roleId===37&&!isWolf(t)||a.roleId===48&&!isWolf(t))throw "Il bersaglio deve essere un Lupo.";
+              if([37,48].includes(a.roleId)&&!isWolf(t))throw "Il bersaglio deve essere un Lupo.";
               if(a.roleId===18&&isWolf(t)&&pack.current(G)?.closed)throw "Voto del branco già chiuso.";
             }
-            if(b.decision==="approve")r.status="approved";else if(b.decision==="refuse")r.status="refused";else throw "?";
+            if(b.decision==="approve"){
+              r.answer=requestsUI.decide(G,r,b);
+              r.status="approved";
+            }else if(b.decision==="refuse"){
+              r.answer="";r.status="refused";
+            }else throw "Decisione non valida.";
             if(r.status==="approved"&&P(r.pid)?.roleId===29){const a=P(r.pid);a.state??={};a.state.doubleVote=true}
-            r.answer=String(b.answer||"").slice(0,200);
-            if(r.status==="approved"&&P(r.pid)?.roleId===6)r.answer=suggestFor(P(r.pid),P(r.target),r.kind);
             if(r.status==="approved"&&P(r.pid)?.roleId===5&&G.reqs.filter(x=>x.pid===r.pid&&x.status==="approved").length===2)G.ann.unshift({t:now(),text:r.name+" dichiara il secondo colpo su "+r.targetName});
-            if(r.kind==="power"&&P(r.pid)?.roleId!==6&&b.eff&&!r.variant&&(r.effs||[]).includes(b.eff))r.eff=b.eff;
             if(r.status==="approved"&&P(r.target)?.roleId===60&&r.kind==="power")log("Visita a Medusa: controlla il piano notturno.");
             if(r.status==="approved"&&P(r.pid)?.roleId===55){
               r.coin=rnd(2)?"buono":"cattivo";
@@ -579,8 +572,7 @@ const SRV=http.createServer(async(req,res)=>{
             if(r.kind==="power"&&r.eff==="swarm"&&b.decision==="approve"&&!r.swarm){const pool=G.players.filter(q=>q.alive&&q.id!==r.pid&&q.roleId!==66).map(q=>q.id);const k=Math.floor(Math.random()*3),ids=[];while(ids.length<k&&pool.length){ids.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0])}r.swarm=ids}
             if(r.kind==="power"&&b.decision==="approve"&&r.when==="D"){const pl=planFor([r]);applyPlan(pl);r.applied=true;
               pl.deaths.forEach(x=>G.ann.unshift({t:now(),text:x.name+" è stato eliminato."}));pl.revives.forEach(x=>G.ann.unshift({t:now(),text:x.name+" è tornato in vita."}));pl.notes.forEach(n=>log(n))}
-            if(r.answer)pushMsg(G.chat.gm[r.pid]=G.chat.gm[r.pid]||[],{t:now(),from:"GM",text:r.answer,gm:true});
-            if(b.kill&&r.kind==="manual"&&r.target){const tp=P(r.target);if(tp){setAlive(tp,false);log(tp.name+" eliminato dal potere di "+r.name);G.ann.unshift({t:now(),text:tp.name+" è stato eliminato."})}}
+            pushMsg(G.chat.gm[r.pid]=G.chat.gm[r.pid]||[],{t:now(),from:"GM",text:requestsUI.receipt(r),gm:true});
             break}
           case "pend":{const e=(G.pend||[]).find(x=>x.id===b.id);if(!e||e.done)throw "Voce non trovata.";const t=b.pid2?P(b.pid2):null;
             if(e.redirect&&b.op!=="none"&&(!pack.prey(t)||t.id===e.pid))throw "Scegli un altro vivo fuori dal branco.";

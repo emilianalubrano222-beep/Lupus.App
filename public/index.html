@@ -15,9 +15,24 @@ try{token=localStorage.getItem("lupus-token")}catch(e){}
 let atok=null,ACC=null,profName=null,PV={},giftSel={g:"rosa",q:1},fxSeen=new Set(),fxInit=false;try{atok=localStorage.getItem("lupus-atok")}catch(e){}
 async function loadAcc(){if(!atok)return;const r=await post("/api/acc/me",{atok});if(r.error){atok=null;ACC=null;try{localStorage.removeItem("lupus-atok")}catch(e){}}else ACC=r.acc}
 const post=(u,b)=>fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}).then(r=>r.json());
+function notifyPowerDecision(before,now){
+  if(!before?.me||before.me.id!==now.me?.id||before.dealId!==now.dealId)return;
+  const decided=(now.reqs||[]).filter(r=>["approved","refused"].includes(r.status)&&before.reqs?.some(old=>old.id===r.id&&old.status==="pending"));
+  if(!decided.length)return;
+  const text=decided.map(r=>(r.status==="approved"?"Approvata":"Rifiutata")+" · "+r.summary+(r.answer?" · "+r.answer:"")).join("\n");
+  msg="";
+  let toast=document.getElementById("power-result");
+  if(!toast){
+    toast=document.createElement("button");toast.id="power-result";toast.type="button";
+    toast.style.cssText="position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(92vw,460px);background:#241920;color:#ffdf9a;border:1px solid #c39c53;padding:14px;border-radius:12px;z-index:20000;white-space:pre-line;font-size:16px;box-shadow:0 6px 25px #0009";
+    toast.setAttribute("aria-live","polite");toast.onclick=()=>toast.remove();document.body.append(toast);
+  }
+  toast.textContent=text+"\nDettagli nella chat con il GM";
+  clearTimeout(toast.timer);toast.timer=setTimeout(()=>toast.remove(),6500);
+}
 function connect(){if(es)es.close();es=new EventSource("/api/stream?token="+encodeURIComponent(token));
   es.addEventListener("rtc",e=>Voice.signal(JSON.parse(e.data)));
-  es.onmessage=e=>{V=JSON.parse(e.data);checkVer();checkFx();if(V.me){const tn=!!(V.vote&&V.vote.open&&V.vote.can)||!!(V.phase==="arringa"&&V.arr&&!V.arr.done&&V.arr.cur===V.me.id);if(tn&&!wasTurn&&Voice.on&&!Voice.micOn){Voice.setMic(true);post("/api/rtc",{token,mic:1})}wasTurn=tn;Voice.update(V.voice,canSpeak())}if(V.me===null){token=null;try{localStorage.removeItem("lupus-token")}catch(x){}es.close();V=null}
+  es.onmessage=e=>{const before=V;V=JSON.parse(e.data);notifyPowerDecision(before,V);checkVer();checkFx();if(V.me){const tn=!!(V.vote&&V.vote.open&&V.vote.can)||!!(V.phase==="arringa"&&V.arr&&!V.arr.done&&V.arr.cur===V.me.id);if(tn&&!wasTurn&&Voice.on&&!Voice.micOn){Voice.setMic(true);post("/api/rtc",{token,mic:1})}wasTurn=tn;Voice.update(V.voice,canSpeak())}if(V.me===null){token=null;try{localStorage.removeItem("lupus-token")}catch(x){}es.close();V=null}
     if(V&&V.me&&!V.me.spec&&V.me.roleId&&V.dealId&&seenDeal!==V.dealId&&sheet!=="reveal"){const k="lupus-deal";let s=null;try{s=localStorage.getItem(k)}catch(x){}
       if(s!==String(V.dealId)){sheet="reveal";try{localStorage.setItem(k,String(V.dealId))}catch(x){}}seenDeal=V.dealId}
     if(V&&V.corvi!=null){if(lastCorvi!==null&&V.corvi>lastCorvi){crow();if(V.me&&!V.me.spec&&V.vote&&V.vote.can)sheet="vote"}lastCorvi=V.corvi}
@@ -83,7 +98,7 @@ function bindPowerForm(){
     if(first&&first===second)return alert("Scegli due persone diverse.");
     const names=[first,second].filter(Boolean).map(id=>V.players.find(p=>p.id===id)?.name);
     if(names.some(n=>!n))return alert("Controlla i bersagli.");
-    const summary=[BY[me.roleId].name,$("#pv")?.selectedOptions[0]?.textContent,names.join(" e "),note.trim()].filter(Boolean);
+    const summary=[BY[me.roleId].name,BY[me.roleId].desc,$("#pv")?.selectedOptions[0]?.textContent,names.join(" e "),note.trim()].filter(Boolean);
     if(!confirm("Inviare questa richiesta al GM?\n\n"+summary.join("\n")))return;
     powerSending=true;button.disabled=true;
     try{
@@ -339,7 +354,7 @@ function overlay(me){
   if(sheet==="power"&&me.roleId){const R=BY[me.roleId],sr=BY[V.me.roleId];const mine=(V.reqs||[]).filter(r=>r.day===V.day).slice(-1)[0];
     return `<div class="modal" id="bg"><div class="pop"><h3>${esc(sr.name)} <small>${FAC[sr.fac]||""}</small></h3><p class="pw">${esc(sr.desc)}</p>
     ${pwBox(me,sr)}
-    ${mine?`<div class="req ${mine.status}">La tua richiesta: ${esc(mine.targetName)}${mine.target2name?" e "+esc(mine.target2name):""} — <b>${mine.status==="pending"?"in attesa del GM":mine.status==="approved"?"approvata":"rifiutata"}</b>${mine.answer?`<br>GM: ${esc(mine.answer)}`:""}</div>`:""}
+    ${mine?`<div class="req ${mine.status}">${esc(mine.summary||mine.targetName)} — <b>${mine.status==="pending"?"in attesa del GM":mine.status==="approved"?"approvata":mine.status==="replaced"?"sostituita":"rifiutata"}</b>${mine.answer?`<br>GM: ${esc(mine.answer)}`:""}</div>`:""}
     <div class="err" id="er">${esc(msg)}</div></div></div>`}
   if(sheet&&sheet.conf){const pp=V.players.find(x=>x.id===sheet.conf);if(pp)return `<div class="modal"><div class="pop"><h3>Voti ${esc(pp.name)}?</h3><p class="dim">Il voto non si cambia.</p><button class="pri" id="cfok">${VICON} Conferma il voto</button><button id="cfno">Annulla</button></div></div>`}
   if(sheet==="vote"&&V.vote){const v=V.vote,list=(v.suspects?V.players.filter(p=>v.suspects.includes(p.id)):V.players.filter(p=>p.alive));

@@ -25,6 +25,15 @@ Chi usa un potere non può scegliere se stesso in nessuna delle due posizioni. L
 - Il server calcola le proposte di vittoria. Il GM conferma la fazione o seleziona i singoli vincitori per una vittoria speciale. L’Usignolo esclude se stesso dal conteggio degli incantati.
 - Un potere annullato dopo l’approvazione resta conteggiato fra gli usi. La Regina conta i colpi arrivati dopo le protezioni. Le resurrezioni dell’Agnello sono disponibili a turni successivi, a partire dalla morte.
 
+## Come rispondere alle richieste
+
+- Le azioni dirette richiedono un clic su **Conferma** o **Rifiuta**. L’approvazione registra l’azione, mentre il piano della notte tiene conto delle difese e delle immunità.
+- Veggente, Distorto, Medium, Mitomane e Zingara hanno il menu Buono/Cattivo. Per il Colibrì scegli Uguali/Diversi, per il Sensitivo il ruolo, per il Necromante Sì/No. Per la domanda dell’Alchimista scegli una risposta per ciascun interrogato. Atena produce un annuncio pubblico sulla fazione.
+- Quando la Lupa può ancora alterare una visione, apri prima la sua eventuale richiesta. Se decidi di anticipare la risposta, conferma l’avviso. Un cambiamento delle condizioni invalida la scelta precedente. Le informazioni già comunicate richiedono una correzione manuale in chat.
+- Il giocatore riceve l’esito nella chat privata del GM e, se connesso, in un avviso temporaneo. I suggerimenti e i controlli del GM restano privati.
+
+[Conferma semplice](bozze/conferma-potere.png) · [Avviso Lupa](bozze/avviso-lupa.png) · [Risposta alla Veggente](bozze/risposta-veggente.png)
+
 ## Cosa resta al GM
 
 **Giocatori → Gestisci carta** mostra ruolo iniziale, legami, bersagli memorizzati e dati pertinenti. Il GM può scegliere un nuovo ruolo, correggere la fazione di vittoria, registrare la nomina di Maddalena e tenere note private. Un cambiamento di ruolo azzera effetti e reclutamento. La bacheca di distribuzione resta quella iniziale.

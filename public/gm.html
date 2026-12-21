@@ -6,10 +6,10 @@
 <div class="modal" id="modal" hidden><div id="mcard"></div></div>
 <script src="uscita.js"></script>
 <script src="roles.js"></script>
-<link rel="stylesheet" href="branco.css"><script src="branco.js"></script><script src="gestione-carte.js"></script>
+<link rel="stylesheet" href="branco.css"><script src="branco.js"></script><script src="gestione-carte.js"></script><script src="richieste-gm.js"></script>
 <script src="voice.js"></script>
 <script>
-const EFL={none:"Solo risposta (nessun effetto)",kill:"Elimina il bersaglio",revive:"Rianima il bersaglio",sac:"Chi usa il potere muore e rianima il bersaglio",killself:"Elimina il bersaglio e muore anche chi usa il potere",sat:"Recluta come Satanista",judge:"Elimina il bersaglio solo se è Satanista",mark:"Segna il bersaglio (nota)",msg:"Recapita il messaggio anonimo",ann:"Annuncia la risposta a tutti",protect:"Proteggi il bersaglio",swarm:"Sciame: muoiono da 0 a 2 giocatori a caso",judgment:"Giudizio Divino: i Cattivi bersagliati muoiono, i Buoni sono salvati",sleep:"Morfeo: nessun potere ha effetto questa notte",rewind:"Riporta indietro di 24 ore",double:"Raddoppia il potere del bersaglio",soul:"Protegge l'anima: se muore stanotte, torna in vita la notte dopo"};const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));const $=s=>document.querySelector(s),FACN={buono:"Buono",cattivo:"Cattivo",solitario:"Solitario",variabile:"Variabile",satanista:"Satanista"},FACP={buono:"Buoni",cattivo:"Cattivi",solitario:"Solitari",variabile:"Variabili",satanista:"Satanisti"};
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));const $=s=>document.querySelector(s),FACN={buono:"Buono",cattivo:"Cattivo",solitario:"Solitario",variabile:"Variabile",satanista:"Satanista"},FACP={buono:"Buoni",cattivo:"Cattivi",solitario:"Solitari",variabile:"Variabili",satanista:"Satanisti"};
 const rnd=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n};
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 let gp={};try{gp=JSON.parse(localStorage.getItem("lupus-gmp")||"{}")}catch(e){}
@@ -253,13 +253,8 @@ function viewRuoli(){
   return h+`</div>`;
 }
 function viewLog(){return `<div class="box"><h2>Registro</h2>${V.log.map(l=>`<div class="sub">${esc(l)}</div>`).join("")||'<p class="sub">Vuoto.</p>'}</div>`}
-function reqCard(r){return `<div class="box" style="margin:8px 0;${r.status==="pending"?"border-color:#f5c24b":""}">
-   <div class="row"><b>${esc(r.name)}</b> <span class="sub">${esc(r.role)}${r.real!==r.role?" (in realtà "+esc(r.real)+")":""} · Notte ${r.day+1} · ${r.t}</span><span class="pill">${r.status==="pending"?"in attesa":r.status==="approved"?"approvata":r.status==="replaced"?"sostituita":"rifiutata"}</span></div>
-   <p style="margin:6px 0">Bersaglio: <b>${esc(r.targetName)}</b>${r.target2name?" e <b>"+esc(r.target2name)+"</b>":""}${r.variant?" · "+esc(r.variant):""}${r.note?" — "+esc(r.note):""}</p>${r.kind&&r.kind!=="manual"?`<p class="sub" style="margin:4px 0">${{seer:"Veggente: il sistema suggerisce la risposta, tu confermi.",medium:"Medium: il sistema suggerisce la risposta, tu confermi.",protect:"Bodyguard: la protezione vale per questa notte se approvi.",wolfkill:"Lupi: lo sbranamento lo annunci tu quando premi Giorno."}[r.kind]||"Potere della carta."}${r.suggest?" Suggerimento: <b>"+esc(r.suggest)+"</b>":""}</p>`:`<p class="sub" style="margin:4px 0">Effetto non automatico: lo applichi tu.</p>`}
-   ${r.status==="pending"&&r.kind==="power"&&!r.variant?`<div class="row" style="margin:6px 0"><span class="sub">Effetto se approvi:</span><select class="eff" data-r="${r.id}">${(r.effs||[]).map(e=>`<option value="${e}" ${e===r.eff?"selected":""}>${esc(EFL[e]||e)}</option>`).join("")}</select></div>`:""}${r.status==="pending"?`<div class="row"><input class="ans" data-r="${r.id}" value="${esc((r.suggest||"").split(" (")[0])}" placeholder="Risposta al giocatore (es. Buono / Cattivo)" style="flex:1"><button class="pri" data-ok="${r.id}">Conferma</button>${r.kind==="manual"?`<button data-ok="${r.id}" data-kill="1" ${r.target?"":"disabled"}>Conferma ed elimina bersaglio</button>`:""}<button class="dng" data-no="${r.id}">Rifiuta</button></div>
-   <div class="row" style="margin-top:6px"><button data-q="${r.id}" data-a="Buono">Buono</button><button data-q="${r.id}" data-a="Cattivo">Cattivo</button><button data-q="${r.id}" data-a="Sì">Sì</button><button data-q="${r.id}" data-a="No">No</button></div>`:(r.answer?`<p class="sub">Risposta: ${esc(r.answer)}</p>`:"")}</div>`}
 function viewRich(){
-  const L=V.reqs.slice().reverse(),live=V.rows.filter(r=>r.alive);let h=dawnBox()+pendBox();
+  const L=V.reqs.slice().reverse().sort((a,b)=>Number(b.status==="pending")-Number(a.status==="pending")),live=V.rows.filter(r=>r.alive);let h=dawnBox()+pendBox();
   if(V.phase==="night")h+=packPanel(V.poll,true)+(V.poll?.open?"":planBox())+`<div class="box"><div class="row"><select id="kq" style="flex:1"><option value="">Elimina a mano…</option>${live.map(r=>`<option value="${r.id}">${esc(r.name)}</option>`).join("")}</select><button class="dng" id="kb">Elimina</button></div></div>`;
   return h+(L.length?L.map(reqCard).join(""):'<div class="box"><p class="sub">Nessuna richiesta.</p></div>')}
 const GCI={pub:"💬",off:"☀️",wolves:"🐺",sat:"🔥",ghost:"👻",ghosts:"👻",spec:"👁",dead:"👻"};
@@ -339,9 +334,7 @@ function wire(){
   document.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>{openReq=b.dataset.open;render()});
   const ns=$("#nsus");if(ns)ns.onchange=()=>api("nsus",{n:+ns.value});
   document.querySelectorAll("[data-vmute]").forEach(b=>b.onclick=()=>{const id=b.dataset.vmute,on=!(V.vs&&V.vs[id]&&V.vs[id].m===2);const why=on?prompt("Perché lo muti? (resta visibile al giocatore)","Parla sopra gli altri"):"";if(on&&why===null)return;api("vmute",{pid:id,on,why})});document.querySelectorAll("[data-sat]").forEach(b=>b.onclick=()=>{const r=V.rows.find(x=>x.id===b.dataset.sat);api("sat",{pid:r.id,sat:!r.sat})});
-  document.querySelectorAll("[data-ok]").forEach(b=>b.onclick=()=>{const rid=b.dataset.ok,i=document.querySelector('.ans[data-r="'+rid+'"]');{const ef=document.querySelector('.eff[data-r="'+rid+'"]');api("req",{rid,decision:"approve",answer:i?i.value:"",kill:!!b.dataset.kill,eff:ef?ef.value:undefined})}});
-  document.querySelectorAll("[data-no]").forEach(b=>b.onclick=()=>{const rid=b.dataset.no,i=document.querySelector('.ans[data-r="'+rid+'"]');api("req",{rid,decision:"refuse",answer:i?i.value:""})});
-  document.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>{const i=document.querySelector('.ans[data-r="'+b.dataset.q+'"]');if(i)i.value=b.dataset.a});
+  wireRequests();
   document.querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>{stSel=stSel===b.dataset.st?null:b.dataset.st;render()});
   {const sp=$("#gspk");if(sp)sp.onclick=()=>VOICE_OFF?alert("La voce dell'app è in pausa per ora: usate la chiamata su Discord. Il pulsante resta qui per quando la riattiviamo."):Voice.toggleDeaf();const ss=$("#ssd");if(ss){const go=()=>{const x=$("#stx").value;if(!x.trim())return;fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({pin,text:x,chan:"pub"})}).then(r=>r.json()).then(r=>{if(r.error)alert(r.error)});$("#stx").value=""};ss.onclick=go;$("#stx").onkeydown=e=>{if(e.key==="Enter")go()}}}
   document.querySelectorAll("[data-cs]").forEach(b=>b.onclick=()=>{chatSel=b.dataset.cs;if(chatSel.startsWith("dm:")){gdmData=null;gLoadDM()}render()});

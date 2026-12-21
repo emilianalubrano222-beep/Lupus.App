@@ -35,7 +35,8 @@ const ROLES = [
         "none",
         "kill"
       ],
-      "kind": "power"
+      "kind": "power",
+      "reply": "pair"
     }
   },
   {
@@ -158,7 +159,8 @@ const ROLES = [
       "effects": [
         "none"
       ],
-      "kind": "power"
+      "kind": "power",
+      "reply": "comparison"
     }
   },
   {
@@ -271,7 +273,8 @@ const ROLES = [
       "effects": [
         "none"
       ],
-      "kind": "power"
+      "kind": "power",
+      "reply": "vision"
     }
   },
   {
@@ -431,7 +434,8 @@ const ROLES = [
         "none"
       ],
       "kind": "medium",
-      "deadTarget": true
+      "deadTarget": true,
+      "reply": "vision"
     }
   },
   {
@@ -499,7 +503,8 @@ const ROLES = [
       ],
       "kind": "power",
       "deadTarget": true,
-      "uses": 1
+      "uses": 1,
+      "reply": "yesNo"
     }
   },
   {
@@ -600,7 +605,8 @@ const ROLES = [
         "none"
       ],
       "kind": "power",
-      "uses": 1
+      "uses": 1,
+      "reply": "role"
     }
   },
   {
@@ -644,7 +650,8 @@ const ROLES = [
       "effects": [
         "none"
       ],
-      "kind": "seer"
+      "kind": "seer",
+      "reply": "vision"
     }
   },
   {
@@ -996,7 +1003,8 @@ const ROLES = [
       "effects": [
         "none"
       ],
-      "kind": "power"
+      "kind": "power",
+      "reply": "vision"
     }
   },
   {
@@ -1257,7 +1265,8 @@ const ROLES = [
       "effects": [
         "none"
       ],
-      "kind": "power"
+      "kind": "power",
+      "reply": "vision"
     }
   },
   {
