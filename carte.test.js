@@ -318,3 +318,25 @@ test("Circe e Lupa possono scegliere se stesse, Cerbero attiva Furia su di sé",
  pack.act(G,G.players[2],cmd("open"));
  assert.throws(()=>vote(G,2,2));assert.throws(()=>vote(G,1,1));
 });
+
+test("Conferma dei poteri: scelta e annullamento non inviano, doppio clic invia una sola volta",async()=>{
+ const html=fs.readFileSync("public/index.html","utf8");
+ const code=html.slice(html.indexOf("let powerDraft="),html.indexOf("function pwBox("));
+ const fields={"#as":{},"#at":{value:""},"#at2":{value:""},"#an":{value:"nota"}};
+ const sent=[],dialogs=[];
+ let ok=false;
+ const V={me:{id:"a",roleId:8,pw:{n:2}},players:[{id:"b",name:"Mia"},{id:"c",name:"Leo"}]};
+ const bind=vm.runInNewContext(code+"\nbindPowerForm",{V,BY,$:id=>fields[id],token:"test",
+   confirm:text=>{dialogs.push(text);return ok},render(){},post:async(path,b)=>{sent.push(b);return {ok:true}}});
+ bind();
+ for(const [id,value] of [["#at","b"],["#at2","c"]]){
+   fields[id].value=value;fields[id].onchange();
+ }
+ assert.equal(sent.length,0);
+ await fields["#as"].onclick();
+ assert.match(dialogs[0],/Colibrì/);assert.match(dialogs[0],/Mia e Leo/);assert.equal(sent.length,0);
+ fields["#at"].value="";bind();assert.equal(fields["#at"].value,"b");
+ ok=true;
+ await Promise.all([fields["#as"].onclick(),fields["#as"].onclick()]);
+ assert.equal(sent.length,1);assert.equal(sent[0].target,"b");assert.equal(sent[0].target2,"c");
+});

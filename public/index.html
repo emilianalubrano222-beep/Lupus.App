@@ -57,8 +57,44 @@ let pf=null; // modulo profilo in modifica
 const avBg=(p,i)=>p.photo?`url(${p.photo}) center/cover`:(p.color||tint(p.id,i||0));
 const avTx=p=>p.photo?"":esc(ini(p.name));
 const ghostSvg='<svg width="14" height="14" viewBox="0 0 24 24" fill="#fff" stroke="#120a2a" stroke-width="1.5"><path d="M5 21V11a7 7 0 0 1 14 0v10l-3-2-2 2-2-2-2 2-2-2-3 2z"/></svg>';
-const pwAuto=pw=>pw&&!pw.message&&!pw.alch&&!pw.potion&&!pw.opt2&&pw.n>=1&&pw.n<=2;
-async function pwSend(){const pw=V.me&&V.me.pw;const g=x=>{const e=$(x);return e?e.value:""};if(!pwAuto(pw))return;const t1=g("#at"),t2=g("#at2");if(!t1||(pw.n>=2&&!t2))return;const r=await post("/api/action",{token,target:t1,target2:t2,variant:g("#pv"),note:""});target=t1;msg=r.error||"Inviato al GM ✓ Attendi la sua conferma.";render()}
+let powerDraft=null,powerSending=false;
+function bindPowerForm(){
+  const button=$("#as");
+  if(!button){powerDraft=null;return}
+  const {me,phase,day,dealId}=V,pw=me.pw;
+  const key=[me.id,me.roleId,phase,day,dealId].join("/");
+  if(powerDraft?.key!==key)powerDraft={key};
+  const draft=powerDraft;
+  for(const id of ["pv","at","at2","an"]){
+    const field=$("#"+id);
+    if(!field)continue;
+    if(id in draft&&(!field.options||[...field.options].some(o=>!o.disabled&&o.value===draft[id])))field.value=draft[id];
+    field.oninput=field.onchange=()=>{draft[id]=field.value};
+  }
+  button.disabled=powerSending;
+  button.onclick=async()=>{
+    if(powerSending)return;
+    const variant=$("#pv")?.value||"",note=$("#an")?.value||"";
+    if($("#pv")&&!variant)return alert("Nessuna azione disponibile.");
+    const count=me.roleId===40?Number(variant==="Inferi"):variant==="Incendia"?0:variant==="elimina"?1:pw.n;
+    const first=count?$("#at")?.value:"",second=count>1||pw.opt2?$("#at2")?.value:"";
+    if((count&&!first)||(count>1&&!second))return alert("Seleziona tutti i bersagli richiesti.");
+    if(first&&first===second)return alert("Scegli due persone diverse.");
+    const names=[first,second].filter(Boolean).map(id=>V.players.find(p=>p.id===id)?.name);
+    if(names.some(n=>!n))return alert("Controlla i bersagli.");
+    const summary=[BY[me.roleId].name,$("#pv")?.selectedOptions[0]?.textContent,names.join(" e "),note.trim()].filter(Boolean);
+    if(!confirm("Inviare questa richiesta al GM?\n\n"+summary.join("\n")))return;
+    powerSending=true;button.disabled=true;
+    try{
+      const r=await post("/api/action",{token,target:first,target2:second,variant,note});
+      if(powerDraft===draft){
+        msg=r.error||"Richiesta inviata. Attendi la conferma del GM.";
+        if(!r.error){target=first||null;powerDraft=null}
+      }
+    }catch{if(powerDraft===draft)msg="Connessione interrotta. Verifica la richiesta prima di riprovare."}
+    finally{powerSending=false;render()}
+  };
+}
 function pwBox(me,sr){const pw=V.me.pw,ph=V.phase,night=ph==="night";
   if(!pw&&V.poll)return `<p class="dim">Apri la chat Lupi per votare lo sbrano.</p>`;
   if(!pw)return `<p class="dim">Questa carta non ha un potere da attivare: il GM la gestisce da solo.</p>`;
@@ -68,12 +104,12 @@ function pwBox(me,sr){const pw=V.me.pw,ph=V.phase,night=ph==="night";
   if(pw.w==="N"&&!night)return `<p class="dim">Questo potere si usa di notte. Quando il GM dice «notte», torna qui.</p>`;
   if(pw.w==="D"&&night)return `<p class="dim">Questo potere si usa di giorno.</p>`;
   if(pw.left===0)return `<p class="dim">Hai già usato questo potere.</p>`;
-  const opts=V.players.filter(p=>!pw.excludeSelf||p.id!==me.id).filter(p=>me.roleId===40?!p.alive:pw.potion?true:(pw.dt?!p.alive:p.alive)).map(p=>`<option value="${p.id}" ${target===p.id?"selected":""}>${esc(p.name)}${p.id===me.id?" (tu)":""}${pw.potion&&!p.alive?" (morto)":""}</option>`).join("");
-  const sel=(id)=>`<select id="${id}"><option value="">— scegli —</option>${opts}</select>`;
+  const opts=id=>V.players.filter(p=>!pw.excludeSelf||p.id!==me.id).filter(p=>me.roleId===40?!p.alive:pw.potion?true:(pw.dt?!p.alive:p.alive)).map(p=>`<option value="${p.id}" ${id==="at"&&target===p.id?"selected":""}>${esc(p.name)}${p.id===me.id?" (tu)":""}${pw.potion&&!p.alive?" (morto)":""}</option>`).join("");
+  const sel=(id)=>`<select id="${id}"><option value="">— scegli —</option>${opts(id)}</select>`;
   return `${pw.options?`<label>${me.roleId===66?"Fazione":"Azione"}</label><select id="pv">${pw.options.map(o=>`<option>${esc(o)}</option>`).join("")}</select>${me.roleId===40?`<label>Morto da rianimare (solo Inferi)</label>${sel("at")}`:""}`:""}${pw.alch?`<label>Cosa fai?</label><select id="pv"><option value="domanda" ${pw.left.domanda?"":"disabled"}>Domanda Sì/No a due giocatori (una volta per partita)${pw.left.domanda?"":" (usata)"}</option><option value="elimina" ${ph==="arringa"&&V.arr?.done&&pw.left.elimina?"":"disabled"}>Elimina uno dei due interrogati (dopo le arringhe)${pw.left.elimina?"":" (usata)"}</option></select>`:""}${pw.potion?`<label>Quale pozione?</label><select id="pv"><option value="morte" ${pw.left.morte?"":"disabled"}>Pozione di morte${pw.left.morte?"":" (usata)"}</option><option value="vita" ${pw.left.vita&&V.players.some(p=>!p.alive)?"":"disabled"}>Pozione di resurrezione${!pw.left.vita?" (usata)":V.players.some(p=>!p.alive)?"":" (nessun morto)"}</option></select>`:""}
     ${pw.n>=1?`<label>${me.roleId===61?"Casa (solo per Prepara)":pw.dt?"Bersaglio (tra i morti)":"Bersaglio"}</label>${sel("at")}`:""}${pw.opt2?`<label>Secondo reclutamento (solo se il GM ti dice che il tuo potere è raddoppiato)</label>${sel("at2")}`:""}${pw.n>=2?`<label>${pw.alch?"Secondo giocatore (solo per la domanda)":"Secondo bersaglio"}</label>${sel("at2")}`:""}
-    ${pwAuto(pw)?`<p class="dim">Scegli ${pw.n>=2?"i bersagli":"il bersaglio"}: la richiesta parte subito al GM. Puoi cambiare scelta finché il GM non risponde.</p>`:`<label>${me.roleId===26?"Domanda Sì/No per il morto":me.roleId===10?"Messaggio anonimo (da 1 a 10 parole)":pw.n===0?"Nota per il GM (facoltativa)":"Nota / messaggio per il GM (facoltativa)"}</label><input id="an" maxlength="200">`}
-    ${typeof pw.left==="number"?`<p class="dim">Usi rimasti: ${pw.left}</p>`:""}${pwAuto(pw)?"":`<button class="pri" id="as">Chiedi al GM di approvare</button>`}`}
+    ${!pw.message&&!pw.alch&&!pw.potion&&!pw.opt2&&pw.n>=1?"":`<label>${me.roleId===26?"Domanda Sì/No per il morto":me.roleId===10?"Messaggio anonimo (da 1 a 10 parole)":pw.n===0?"Nota per il GM (facoltativa)":"Nota / messaggio per il GM (facoltativa)"}</label><input id="an" maxlength="200">`}
+    ${typeof pw.left==="number"?`<p class="dim">Usi rimasti: ${pw.left}</p>`:""}<button class="pri" id="as">Rivedi e conferma</button>`}
 const MICP='<path d="M12 4a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V7a3 3 0 0 0-3-3z" fill="#fff"/>',MICX='<path d="M4 4l16 16" stroke="#fff" stroke-width="2.5"/>';
 function mbadge(p){const v=V.vs&&V.vs[p.id];if(!v)return "";const k=v.m===0?"on":v.m===2?"gm":"off";return `<i class="mb2 ${k}"><svg width="13" height="13" viewBox="0 0 24 24">${MICP}${k==="on"?"":MICX}</svg></i>`}
 const VICON='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px"><path d="M5 12h14l-1.2 8H6.2z"/><path d="M8 12V9.5h8V12"/><path d="M9 2.5h6v5.5H9z" fill="currentColor" fill-opacity=".25"/><path d="M10.6 5.2l1 1 1.9-2"/></svg>';
@@ -326,9 +362,8 @@ function bind(me){
   E("#flip",()=>{$("#flip").classList.toggle("on");const c=$("#cmp");if(c)c.hidden=!$("#flip").classList.contains("on")});
   E("#rvh",()=>{$("#flip").classList.remove("on")});E("#sgx",()=>{siglaClosed=true;render()});E("#pwx",()=>{postSeenT=V.post&&V.post.t;render()});E("#rvo",()=>{sheet=null;render()});
   E("#tg",()=>{target=target===sheet.p?null:sheet.p;sheet=null;render()});
-  ["#at","#at2"].forEach(i=>{const e=$(i);if(e)e.onchange=pwSend});
+  bindPowerForm();
   E("#arend",async()=>{const r=await post("/api/arringaend",{token});if(r.error){msg=r.error;render()}});
-  E("#as",async()=>{const g=x=>{const e=$(x);return e?e.value:""};const r=await post("/api/action",{token,target:g("#at"),target2:g("#at2"),variant:g("#pv"),note:g("#an")});target=g("#at")||null;msg=r.error||"Inviato al GM ✓ Attendi la sua conferma.";render()});
 }
 async function send(){const tx=$("#tx");if(!tx||!tx.value.trim())return;const text=tx.value;tx.value="";drafts[chan]="";const r=await post("/api/chat",{token,chan,text});if(r.error){msg=r.error;tx.value=text;drafts[chan]=text;alert(r.error)}}
 async function join(){const r=await post("/api/join",{name:prof.name,color:prof.color,photo:prof.photo,spec:$("#sp").checked,token,atok});if(r.error){msg=r.error;return render()}token=r.token;try{localStorage.setItem("lupus-token",token)}catch(e){}msg="";connect()}
