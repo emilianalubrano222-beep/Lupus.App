@@ -13,8 +13,28 @@ if (window === window.top) {
     </div>`;
   document.body.append(dialog);
 
+  // Su Android il tasto di sistema può produrre una richiesta di chiusura
+  // senza spostare la cronologia della scheda.
+  const android = /Android/i.test(navigator.userAgent) || navigator.userAgentData?.platform === "Android";
+  let watcher;
+  function showExit() {
+    watcher?.destroy();
+    watcher = null;
+    if (!leaving && !dialog.open) dialog.showModal();
+  }
+  function watchAndroid() {
+    if (!android || !window.CloseWatcher || watcher || leaving || dialog.open) return;
+    try {
+      watcher = new CloseWatcher();
+      watcher.addEventListener("close", showExit, {once:true});
+    } catch {
+      // La pagina può essere in sospensione. Riprova alla prima interazione.
+    }
+  }
+
   // Un solo passaggio interno, anche dopo ricarica o ripetuti annullamenti.
   function arm() {
+    watchAndroid();
     if (history.state?.[key] === "guard") return;
     if (history.state?.[key] !== "base") {
       const previous = window.navigation?.canGoBack ?? history.length > 1;
@@ -24,25 +44,29 @@ if (window === window.top) {
   }
   window.addEventListener("popstate", event => {
     if (leaving || event.state?.[key] !== "base") return;
-    if (!dialog.open) dialog.showModal();
+    showExit();
   });
   const [cancel, exit] = dialog.querySelectorAll("button");
   cancel.onclick = () => {
     dialog.close();
     arm();
   };
-  dialog.addEventListener("cancel", () => arm());
+  dialog.addEventListener("close", () => { if (!leaving) watchAndroid(); });
   exit.onclick = () => {
     dialog.close();
     leaving = true;
-    if (history.state?.previous) history.back();
+    const state = history.state;
+    const previous = state?.previous ?? window.navigation?.canGoBack ?? history.length > 1;
+    if (previous) history.go(state?.[key] === "guard" ? -2 : -1);
     else location.replace("about:blank");
     // Una navigazione bloccata dal browser non deve disattivare gli avvisi.
     setTimeout(() => { leaving = false; }, 1500);
   };
   window.addEventListener("pageshow", () => {
     leaving = false;
+    watchAndroid();
   });
+  watchAndroid();
   // Per la X della scheda e il ricaricamento il testo è deciso dal browser.
   window.addEventListener("beforeunload", event => {
     if (leaving) return;
