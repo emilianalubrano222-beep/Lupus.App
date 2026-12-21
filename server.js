@@ -284,7 +284,7 @@ function planFor(ap,pl){pl=pl||{souls:[],deaths:[],revives:[],sats:[],marks:[],m
       case"mark":if(t)pl.marks.push({id:t.id,text:BY[me.roleId].name+": "+(r.note||"segnato")});break;
       case"msg":if(t&&r.note)pl.msgs.push({id:t.id,text:r.note});break;
       case"ann":if(r.answer)pl.anns.push(r.answer);break;
-      default:pl.notes.push(who+" → "+r.targetName+(r.target2name?" e "+r.target2name:"")+(r.note?" — "+r.note:"")+(r.answer?" (risposta: "+r.answer+")":""))}}
+      default:if(r.when!=="N")pl.notes.push(who+" → "+r.targetName+(r.target2name?" e "+r.target2name:"")+(r.note?" — "+r.note:"")+(r.answer?" (risposta: "+r.answer+")":""))}}
   return pl}
 function applyPlan(pl){cards.apply(G,pl);pl.revives.forEach(x=>{const q=P(x.id);if(q)q.soulDue=false});pl.deaths.forEach(x=>{const q=P(x.id);if(q)setAlive(q,false)});pl.revives.forEach(x=>{const q=P(x.id);if(q)setAlive(q,true)});pl.sats.forEach(id=>{const q=P(id);if(q&&!q.sat){q.sat=true;for(const r of G.reqs)if(r.pid===q.id&&r.status==="pending")r.status="refused";pushMsg(G.chat.gm[q.id]=G.chat.gm[q.id]||[],{t:now(),from:"GM",text:"Sei stato reclutato dai Satanisti: ora fai parte del loro gruppo ma perdi i tuoi poteri. Vinci con loro.",gm:true})}});
   pl.marks.forEach(m=>{const q=P(m.id);if(q)log("Nota GM su "+q.name+": "+m.text)});
@@ -295,9 +295,22 @@ function winHint(){const a=G.players.filter(p=>p.alive&&p.roleId);if(!a.length)r
   if(w===0&&!a.some(isSat))return"Nessun Lupo vivo: i Buoni potrebbero aver vinto (controlla Solitari e Satanisti).";
   return null}
 function nightPlan(){const d=G.day,requests=G.reqs.filter(r=>r.kind!=="wolfkill"&&(r.day===d||r.pend)&&r.status==="approved"&&!r.applied).concat(G.phase==="night"?pack.attacks(G):[]);
-  const {ap,notes}=cards.prepare(G,requests.filter(r=>r.when!=="D"));
-  if(ap.some(r=>r.kind==="power"&&r.eff==="sleep")){const z=planFor(ap.filter(r=>r.kind==="power"&&r.eff==="sleep"));z.notes.push("Morfeo ha addormentato il villaggio: tutti gli altri poteri di questa notte sono annullati.");return z}
-  const pl=planFor(ap.filter(r=>r.kind==="power"&&r.when==="N"));pl.notes.push(...notes);pl.bites=[];const prot=[...pl.prot,...ap.filter(r=>r.kind==="protect"&&r.target).map(r=>r.target)];
+  const nightly=requests.filter(r=>r.when!=="D");
+  const {ap,notes}=cards.prepare(G,nightly);
+  const sleeping=ap.some(r=>r.kind==="power"&&r.eff==="sleep");
+  const powers=nightly.map(r=>{
+    const bite=r.kind==="wolfkill";
+    const role=BY[r.roleId||P(r.pid)?.roleId];
+    return {
+      pid:r.pid, name:bite?"Branco":r.name, role:bite?"Sbrano":r.real||role?.name,
+      description:bite?"Il branco attacca le vittime scelte con il voto. Si applicano protezioni e immunità.":role?.desc,
+      targets:[r.target,r.target2].filter(Boolean).map(id=>P(id)?.name||"Giocatore uscito"),
+      variant:r.variant,answer:r.answer,note:r.note,
+      blocked:sleeping&&r.eff!=="sleep"?"Annullato da Morfeo":!ap.includes(r)?"Potere bloccato":""
+    };
+  });
+  if(sleeping){const z=planFor(ap.filter(r=>r.kind==="power"&&r.eff==="sleep"));z.notes.push("Morfeo ha addormentato il villaggio: tutti gli altri poteri di questa notte sono annullati.");z.powers=powers;return z}
+  const pl=planFor(ap.filter(r=>r.kind==="power"&&r.when==="N"));pl.powers=powers;pl.notes.push(...notes);pl.bites=[];const prot=[...pl.prot,...ap.filter(r=>r.kind==="protect"&&r.target).map(r=>r.target)];
   for(const wk of ap.filter(r=>r.kind==="wolfkill"))
   {const t=P(wk.target);if(t&&t.alive){
     if(prot.includes(t.id)&&!ap.some(r=>r.variant==="Fame"))pl.notes.push(t.name+": sbranamento fermato da una protezione.");

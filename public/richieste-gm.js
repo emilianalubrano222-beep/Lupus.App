@@ -59,3 +59,22 @@ function wireRequests(){
     }
   });
 }
+
+function nightPowers(plan,players){
+  const actions=plan.powers||[];
+  const line=(name,role,description,extra="")=>
+    '<div class="night-power"><b>'+esc(name)+'</b> · '+esc(role)+extra+
+    '<p class="sub">'+esc(description||"")+'</p></div>';
+  const items=actions.map(a=>{
+    const detail=[a.variant,a.targets.join(" e ")].filter(Boolean).join(" · ");
+    return line(a.name,a.role,a.description,
+      (detail?' → <strong>'+esc(detail)+'</strong>':'')+
+      (a.blocked?'<div class="err">'+esc(a.blocked)+'</div>':'')+
+      (a.note?'<div>Messaggio · '+esc(a.note)+'</div>':'')+
+      (a.answer?'<div>Risposta · '+esc(a.answer)+'</div>':''));
+  });
+  const others=players.filter(p=>p.roleId&&!actions.some(a=>a.pid===p.id));
+  const rest=others.map(p=>line(p.name,BY[p.roleId].name,p.sat?"Reclutato. Potere originale disattivato.":BY[p.roleId].desc));
+  return (items.length?'<h3>Poteri confermati</h3>'+items.join(""):'')+
+    (rest.length?'<details id="other-powers"><summary>Carte degli altri giocatori ('+rest.length+')</summary>'+rest.join("")+'</details>':'');
+}

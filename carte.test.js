@@ -449,3 +449,15 @@ test("HTTP: invio, approvazione e messaggio per tutti i poteri individuali",asyn
    if(G.phase==="night")assert.doesNotThrow(()=>nightPlan(),role.name);
  }
 });
+
+test("Quando premi Giorno: descrizioni, risposte e bersagli visibili solo al GM",async t=>{
+ const {approve,viewFor,G}=await server(t,8,9,9,25);
+ await approve(0,1,{target2:"p2"});
+ const plan=viewFor({gm:true}).plan;
+ const render=vm.runInNewContext(fs.readFileSync("public/richieste-gm.js","utf8")+"\nnightPowers",{esc:String,BY});
+ const html=render(plan,G.players);
+ assert.ok(html.includes(BY[8].desc));assert.ok(html.includes(BY[9].desc));
+ assert.match(html,/P1 e P2/);assert.match(html,/Uguali/);
+ assert.equal(viewFor({token:"t1"}).plan,undefined);
+ await approve(3);assert.match(render(viewFor({gm:true}).plan,G.players),/Annullato da Morfeo/);
+});

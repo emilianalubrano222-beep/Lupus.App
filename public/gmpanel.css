@@ -49,3 +49,8 @@ input,select,textarea{background:#0009;color:var(--ink);border:1px solid #8a6a2a
 .power-request select{font-size:16px;box-sizing:border-box}
 .power-request button{min-height:44px}
 .power-request .pri{flex:1}
+
+.night-power{border-top:1px solid #87634380;padding:9px 0;overflow-wrap:anywhere}
+.night-power b,.night-power strong,#other-powers summary{color:#ffdc91}
+.night-power .sub{margin:4px 0 0;line-height:1.4}
+#other-powers summary{padding:10px 0;cursor:pointer}
