@@ -1,8 +1,51 @@
-﻿// Il browser sceglie il testo e richiede un'interazione precedente con la pagina.
-// Le anteprime in iframe devono poter cambiare giocatore senza chiudere l'app.
+﻿// Il pannello bot gestisce l'uscita una volta sola, fuori dagli iframe.
 if (window === window.top) {
+  const key = "lupusExit";
+  let leaving = false;
+  const dialog = document.createElement("dialog");
+  dialog.setAttribute("aria-labelledby", "exit-question");
+  dialog.style.cssText = "margin:auto;box-sizing:border-box;width:min(90vw,360px);padding:24px;border:1px solid #cfa658;border-radius:18px;background:#20161c;color:#fff4d8;box-shadow:0 0 0 100vmax #080510aa;text-align:center";
+  dialog.innerHTML = `
+    <p id="exit-question" style="font: bold 21px/1.35 Georgia,serif;margin:0 0 22px">Sei sicuro che vuoi uscire dall'app?</p>
+    <div style="display:flex;gap:12px">
+      <button type="button" autofocus style="flex:1;min-height:46px;background:#f3cd78;color:#261316;border:0;border-radius:10px;font:bold 16px system-ui">Annulla</button>
+      <button type="button" style="flex:1;min-height:46px;background:#792636;color:white;border:1px solid #bc7373;border-radius:10px;font:bold 16px system-ui">Esci</button>
+    </div>`;
+  document.body.append(dialog);
+
+  // Un solo passaggio interno, anche dopo ricarica o ripetuti annullamenti.
+  function arm() {
+    if (history.state?.[key] === "guard") return;
+    if (history.state?.[key] !== "base") {
+      const previous = window.navigation?.canGoBack ?? history.length > 1;
+      history.replaceState({...history.state, [key]:"base", previous}, "");
+    }
+    history.pushState({...history.state, [key]:"guard"}, "");
+  }
+  window.addEventListener("popstate", event => {
+    if (leaving || event.state?.[key] !== "base") return;
+    arm();
+    if (!dialog.open) dialog.showModal();
+  });
+  const [cancel, exit] = dialog.querySelectorAll("button");
+  cancel.onclick = () => dialog.close();
+  exit.onclick = () => {
+    dialog.close();
+    leaving = true;
+    if (history.state?.previous) history.go(-2);
+    else location.replace("about:blank");
+    // Una navigazione bloccata dal browser non deve disattivare gli avvisi.
+    setTimeout(() => { leaving = false; }, 1500);
+  };
+  window.addEventListener("pageshow", () => {
+    leaving = false;
+    arm();
+  });
+  // Per la X della scheda e il ricaricamento il testo è deciso dal browser.
   window.addEventListener("beforeunload", event => {
+    if (leaving) return;
     event.preventDefault();
     event.returnValue = true;
   });
+  arm();
 }
