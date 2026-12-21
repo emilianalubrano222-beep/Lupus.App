@@ -219,8 +219,14 @@ test("Distorto: nessun ruolo reale nelle richieste private",async t=>{
  const {viewFor,act,G}=await server(t,14,9,9);
  await act(0,1);await act(0,2);
  assert.equal(G.reqs[0].status,"replaced");
- assert.equal(viewFor({token:"t0"}).reqs[1].real,undefined);
- assert.equal(viewFor({gm:true}).reqs[1].real,"Distorto");
+ const player=viewFor({token:"t0"}).reqs,gm=viewFor({gm:true}).reqs;
+ for(const rows of [player,gm]){
+   assert.equal(rows.length,1);
+   assert.equal(rows[0].id,G.reqs[1].id);
+   assert.equal(rows[0].status,"pending");
+ }
+ assert.equal(player[0].real,undefined);
+ assert.equal(gm[0].real,"Distorto");
 });
 test("HTTP: Medusa colpisce un solo Lupo, anche con due votanti",async t=>{
  const {gm,G,nightPlan}=await server(t,45,45,60,9);

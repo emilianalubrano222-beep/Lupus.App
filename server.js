@@ -184,13 +184,14 @@ function voiceState(){const o={},ph=G.phase,vm=G.vmute||{};
     else o[p.id]={m:0}}
   if(voice.has("gm"))o.gm={m:micOff.has("gm")?1:0};
   return o}
+function visibleRequests(){return G.reqs.filter(r=>r.status!=="replaced")}
 function viewFor(c){
   const base={arr:G.arr?{ids:G.arr.order,turn:G.arr.turn,done:!!G.arr.done,cur:G.arr.order[G.arr.turn]||null}:null,gmp:G.gmp||null,voice:[...voice],vs:voiceState(),room:ROOM,phase:G.phase,lnight:G.phase==="lobby"&&G.lnight!==false,corvi:G.corvi||0,sirena:G.sirena||0,sigla:G.siglaOn?G.siglaId:null,nSus:G.nSus||2,day:G.day,dealId:G.dealId,players:G.players.map(pub),specs:G.specs.map(s=>({id:s.id,name:s.name,online:isOn(s.token),color:s.color||null,photo:s.photo||null})),
     ver:VER,post:G.post||null,storia:!!G.storia,cards:G.players.some(p=>p.roleId)&&!G.post?shownCards():null,ann:G.ann.slice(0,30),board:G.board,fx:(G.fx||[]).slice(-5),chans:slim(chansFor(c))};
   if(c.gm){
     return Object.assign(base,{gm:true,cardStates:G.players.map(p=>({id:p.id,original:p.originalRole,state:p.state||{}})),poll:pack.view(G,null,true),pin:PIN,rows:G.players.map(p=>({id:p.id,name:p.name,alive:p.alive,photo:p.photo||null,online:isOn(p.token),roleId:p.roleId||null,sat:!!p.sat,extra:p.extra||"",lvl:accOf(p)?lvlOf(accOf(p).xp):null,acc:!!accOf(p),coins:accOf(p)?accOf(p).coins:null})),gmCoins:(gmAcc()||{}).coins||0,gmGifts:(gmAcc()||{}).gifts||{},accs:Object.values(A.accs).map(a=>({name:a.name,lvl:lvlOf(a.xp),games:a.games,wins:a.wins,last:a.last||null,pinReset:!!a.pinReset})),
       dawnPend:G.dawnPend||[],allCards:G.players.some(p=>p.roleId)&&!G.post?inPlay():null,gmThreads:Object.fromEntries(Object.entries(G.chat.gm).map(([k,v])=>[k,v.slice(-60)])),
-      reqs:G.reqs.filter((r,i)=>r.status==="pending"||i>=G.reqs.length-60).map(r=>requestsUI.gmView(G,r)),plan:nightPlan(),pend:(G.pend||[]).filter(x=>!x.done&&(!x.due||x.due<=G.day)),win:[winHint(),cards.hints(G)].filter(Boolean).join(" "),log:G.log.slice(0,60),vote:G.vote?Object.assign(voteView(c,null),{tally:tally()}):null});
+      reqs:visibleRequests().filter((r,i,rows)=>r.status==="pending"||i>=rows.length-60).map(r=>requestsUI.gmView(G,r)),plan:nightPlan(),pend:(G.pend||[]).filter(x=>!x.done&&(!x.due||x.due<=G.day)),win:[winHint(),cards.hints(G)].filter(Boolean).join(" "),log:G.log.slice(0,60),vote:G.vote?Object.assign(voteView(c,null),{tally:tally()}):null});
   }
   const sp=G.specs.find(s=>s.token===c.token);
   if(sp)return Object.assign(base,{me:{id:sp.id,name:sp.name,spec:true},vote:voteView(c,null)});
@@ -198,7 +199,7 @@ function viewFor(c){
   if(!me)return Object.assign(base,{me:null});
   base.me={id:me.id,name:me.name,alive:me.alive,roleId:me.roleId?shownId(me):null,companions:me.roleId?companions(me):[],extra:me.extra||"",pw:me.roleId?pwOf(me):null};
   base.poll=pack.view(G,me);
-  base.reqs=G.reqs.filter(r=>r.pid===me.id).slice(-10).map(r=>({id:r.id,day:r.day,status:r.status,summary:requestsUI.summary(r),targetName:r.targetName,target2name:r.target2name,answer:r.answer}));
+  base.reqs=visibleRequests().filter(r=>r.pid===me.id).slice(-10).map(r=>({id:r.id,day:r.day,status:r.status,summary:requestsUI.summary(r),targetName:r.targetName,target2name:r.target2name,answer:r.answer}));
   base.vote=voteView(c,me);
   return base;
 }
