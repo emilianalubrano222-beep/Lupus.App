@@ -1,0 +1,36 @@
+﻿# Carte e votazione del branco
+
+Questa guida descrive la versione del branch docs/analisi-carte. I due PDF e Lupus-69-carte.md fotografano la situazione precedente.
+
+## Una notte di prova
+
+1. Distribuisci almeno due Lupi, un Bodyguard e tre Contadini. Apri **Lupi** nella stanza di un Lupo vivo e premi **Attiva votazione**.
+2. Ogni Lupo può indicare fino a un numero di persone diverse pari alle vittime consentite. Con una scelta, selezionare un altro nome sposta il voto. Premere di nuovo un nome selezionato toglie la preferenza. La lista scorre e comprende solo vivi esterni al branco.
+3. Il GM apre **Voto Lupi** dalla stanza, **Richieste** oppure la chat Lupi. Solo il GM può modificare il limite. Ridurlo azzera le preferenze per evitare tagli arbitrari.
+4. Approva eventuali bonus prima della chiusura. **Chiudi votazione** conferma i più votati. A parità sul confine sono salvi tutti gli ex aequo. Con due vittime e punteggi 4, 3, 3 passa soltanto il primo. Un giocatore senza voti non viene mai scelto. Il GM può aspettare variazioni di voto.
+5. Il risultato rimane segreto al villaggio. Il GM verifica le protezioni nel piano notturno, preme **Giorno** e conferma le morti da annunciare a voce. Un bersaglio protetto non viene sostituito dal successivo. Non si può passare al giorno con il sondaggio aperto.
+
+[Vista Lupo](bozze/voto-lupi.png) · [Vista GM](bozze/voto-gm.png)
+
+## Decisioni adottate per le prove
+
+- Il branco normalmente ha una vittima. Giocatore d’Azzardo approvato su un Lupo vivo, Baby Lupo al rogo e Lupo Omega rimasto solo portano il limite a due. I bonus non si sommano automaticamente. Il GM può impostare fino a 20 per le eccezioni.
+- Il risultato numerico prevale sulle precedenze di Alfa e Minotauro. Il GM coordina con loro la scelta prima della chiusura. L’Alfa conta due per la vittoria, non per il sondaggio.
+- Cupido conserva l’ultimo legame approvato. L’immunità della coppia vale nella notte della scelta. Il Barbone segue il testo della carta dalla seconda notte. Il Mitomane considera il ruolo reale. Il Devoto consuma la vita extra nel piano notturno. Per il rogo decide il GM.
+- Il server calcola le proposte di vittoria. Il GM conferma la fazione o seleziona i singoli vincitori per una vittoria speciale. L’Usignolo esclude se stesso dal conteggio degli incantati.
+- Un potere annullato dopo l’approvazione resta conteggiato fra gli usi. La Regina conta i colpi arrivati dopo le protezioni. Le resurrezioni dell’Agnello sono disponibili a turni successivi, a partire dalla morte.
+
+## Cosa resta al GM
+
+**Giocatori → Gestisci carta** mostra ruolo iniziale, legami, bersagli memorizzati e dati pertinenti. Il GM può scegliere un nuovo ruolo, correggere la fazione di vittoria, registrare la nomina di Maddalena e tenere note private. Un cambiamento di ruolo azzera effetti e reclutamento. La bacheca di distribuzione resta quella iniziale.
+
+**Richieste** contiene i poteri e le conferme per gli effetti passivi. Anche la chat GM resta disponibile per domande, risposte e decisioni segrete. Verificare le informazioni prima di rispondere, specialmente se la Lupa protegge dopo l’invio di una richiesta.
+
+Restano manuali le risposte vere dell’Alchimista, quelle del morto al Necromante, le visioni distorte, il controllo della voce per Circe, i tre ruoli proposti alla Fenice, le eccezioni del raddoppio su altri poteri e la definizione dei poteri supremi di Lilith. Il testo di Lilith non elenca gli effetti delle singole fazioni. Il GM gestisce anche conflitti simultanei non codificati. Le note riservate non applicano effetti.
+
+## Sviluppo e verifica
+
+- public/roles.js contiene i 69 oggetti del catalogo. Non cambiare gli ID. power descrive la richiesta individuale. Una carta passiva o un Lupo senza potere individuale può avere power nullo.
+- branco.js calcola preferenze e risultato. carte.js gestisce effetti speciali, cambi ruolo e suggerimenti. server.js coordina approvazioni, salvataggi e viste riservate.
+- Eseguire npm test con Node 22. I test HTTP usano il server su loopback con dati fittizi, senza Supabase e senza scrivere i salvataggi. Eseguire la prova da una nuova distribuzione, perché le richieste di sbrano della vecchia versione non vengono convertite in voti.
+- La verifica delle viste per tutti i ruoli non copre ogni interazione fra carte. Provare su telefoni reali prima di pubblicare.

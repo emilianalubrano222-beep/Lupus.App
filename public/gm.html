@@ -5,6 +5,7 @@
 <div class="wrap wide" id="app"></div>
 <div class="modal" id="modal" hidden><div id="mcard"></div></div>
 <script src="roles.js"></script>
+<link rel="stylesheet" href="branco.css"><script src="branco.js"></script><script src="gestione-carte.js"></script>
 <script src="voice.js"></script>
 <script>
 const EFL={none:"Solo risposta (nessun effetto)",kill:"Elimina il bersaglio",revive:"Rianima il bersaglio",sac:"Chi usa il potere muore e rianima il bersaglio",killself:"Elimina il bersaglio e muore anche chi usa il potere",sat:"Recluta come Satanista",judge:"Elimina il bersaglio solo se è Satanista",mark:"Segna il bersaglio (nota)",msg:"Recapita il messaggio anonimo",ann:"Annuncia la risposta a tutti",protect:"Proteggi il bersaglio",swarm:"Sciame: muoiono da 0 a 2 giocatori a caso",judgment:"Giudizio Divino: i Cattivi bersagliati muoiono, i Buoni sono salvati",sleep:"Morfeo: nessun potere ha effetto questa notte",rewind:"Riporta indietro di 24 ore",double:"Raddoppia il potere del bersaglio",soul:"Protegge l'anima: se muore stanotte, torna in vita la notte dopo"};const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));const $=s=>document.querySelector(s),FACN={buono:"Buono",cattivo:"Cattivo",solitario:"Solitario",variabile:"Variabile",satanista:"Satanista"},FACP={buono:"Buoni",cattivo:"Cattivi",solitario:"Solitari",variabile:"Variabili",satanista:"Satanisti"};
@@ -40,7 +41,7 @@ function build(n){const c={};const add=id=>c[id]=(c[id]||0)+1;let left=n;
 function suggest(){const n=Math.min(20,Math.max(3,V.rows.length));const cands=[];for(let i=0;i<500;i++){const c=build(n);cands.push([Math.abs(score(c,n)),c])}
   cands.sort((a,b)=>a[0]-b[0]);counts=cands[rnd(Math.min(5,cands.length))][1];saveLocal();render()}
 const deck=()=>Object.values(counts).reduce((a,b)=>a+b,0);
-function showModal(id){$("#mcard").innerHTML=`<img src="carte/${id}.jpg" style="max-height:92vh;max-width:94vw;border-radius:12px">`;$("#modal").hidden=false}
+function showModal(id){$("#mcard").innerHTML=`<img src="${BY[id].image}" style="max-height:92vh;max-width:94vw;border-radius:12px">`;$("#modal").hidden=false}
 $("#modal").onclick=()=>$("#modal").hidden=true;
 
 function connect(){if(es)es.close();es=new EventSource("/api/stream?pin="+encodeURIComponent(pin));
@@ -76,14 +77,14 @@ function render0(){
   const keep=document.activeElement&&document.activeElement.id,kv=keep?document.activeElement.value:null;
   const ph=V.phase==="night"?`<span class="pill night">Notte ${V.day+1}</span>`:V.phase==="day"?`<span class="pill day">Giorno ${V.day+1}</span>`:V.phase==="lobby"?`<span class="pill">Sala d'attesa</span>`:`<span class="pill day">Giorno ${V.day+1} · ${V.phase==="vote"?"voto":"arringhe"}</span>`;
   let h=`<div class="row" style="justify-content:space-between"><h1>Pannello GM</h1><div class="row">${ph}<span class="pill">${V.rows.length}/20 giocatori</span></div></div>`;
-  const np=V.reqs.filter(r=>r.status==="pending").length+(V.pend||[]).length;
+  const np=(V.poll?.open?1:0)+V.reqs.filter(r=>r.status==="pending").length+(V.pend||[]).length;
   h+=`<div class="tabbar">${[["stanza","Stanza","M3 11l9-7 9 7v9H3zM9 20v-6h6v6"],["rich","Richieste"+(np?" · "+np:""),"M4 6h16M4 12h16M4 18h10"],["gioc","Giocatori","M3 20a6 6 0 0 1 12 0M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"],["chat","Chat"+(Object.values(gUnread).reduce((a,b)=>a+b,0)?" · "+Object.values(gUnread).reduce((a,b)=>a+b,0):""),"M4 5h16v11H9l-5 4z"],["altro","Altro","M5 12h.01M12 12h.01M19 12h.01M5 12h2M11 12h2M17 12h2"]].map(([k,t,d])=>`<button class="tb ${(tab===k||(k==="altro"&&(tab==="ruoli"||tab==="log")))?"on":""}" data-tab="${k}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="${d}"/></svg><span>${t}</span></button>`).join("")}</div>`;
   if(err)h+=`<div class="err">${esc(err)}</div>`;
   if(tab==="ruoli")h+=viewRuoli();else if(tab==="log")h+=viewLog();else if(tab==="stanza")h+=(innerWidth>=1000?`<div class="dsk2"><div>${viewStanza()}</div><aside><div class="dskh">Richieste</div>${viewRich()}</aside></div>`:viewStanza());else if(tab==="rich")h+=viewRich();else if(tab==="chat")h+=viewChat();else if(tab==="gioc")h+=viewGiocatori();else if(tab==="altro")h+=viewAltro();else h+=viewGioco();
   if(tab==="stanza")gbHide=false;
   if(tab!=="stanza"&&V.phase!=="lobby"&&!gbHide)h+=`<div class="gbub" id="gbub" role="button" aria-label="Torna alla stanza"><span class="bubav">♛</span><span class="bubt"><b>Stanza · ${V.phase==="night"?"Notte":"Giorno"} ${V.day+1}</b><small>${Voice.on?"sei in voce · tocca per tornare":"tocca per tornare"}</small></span><button class="bubx" id="gbubx" aria-label="Esci dalla stanza">×</button></div>`;
   h+=gmGiftHTML();
-  h+=gOverlays();a.innerHTML=h;wire();wireGift();document.querySelectorAll("[data-storia]").forEach(b=>b.onclick=()=>api("storia",{on:+b.dataset.storia}));{const sl=$("#gwsel");if(sl)sl.onchange=()=>{gwv=sl.value};const go=$("#gwgo");if(go)go.onclick=()=>{const v=$("#gwsel").value;if(!v){alert("Scegli chi ha vinto.");return}api("endgame",{win:v}).then(r=>{if(!r.error)gwv=""})}}
+  h+=gOverlays();a.innerHTML=h;wire();wireGift();document.querySelectorAll("[data-storia]").forEach(b=>b.onclick=()=>api("storia",{on:+b.dataset.storia}));{const sl=$("#gwsel");if(sl)sl.onchange=()=>{gwv=sl.value};const go=$("#gwgo");if(go)go.onclick=()=>{const v=$("#gwsel").value;if(!v){alert("Scegli chi ha vinto.");return}finishGame(v).then(r=>{if(!r.error)gwv=""})}}
   document.querySelectorAll("[data-rqx]").forEach(b=>b.onclick=()=>{rqSeen.add(b.dataset.rqx);render()});dragBub(document.getElementById("gbub"),"lupus-gbub",()=>{tab="stanza";render()});{const x=document.getElementById("gbubx");if(x)x.onclick=e=>{e.stopPropagation();if(Voice.on&&Voice.leave)Voice.leave();gbHide=true;render()}}
   if(keep&&$("#"+keep)){const el=$("#"+keep);el.focus();if(kv!==null&&"value"in el)el.value=kv}
 }
@@ -98,7 +99,7 @@ function planBox(){const p=V.plan;if(!p)return"";const mk=(c,t)=>`<p style="marg
    ...(p.sats||[]).map(id=>{const r=V.rows.find(z=>z.id===id);return r?mk("#b07cff","<b>"+esc(r.name)+"</b> reclutato tra i Satanisti"):""}),
    ...(p.marks||[]).map(m=>{const r=V.rows.find(z=>z.id===m.id);return `<p class="sub" style="margin:4px 0">Nota su ${r?esc(r.name):"?"}: ${esc(m.text)}</p>`}),...p.notes.map(n=>`<p class="sub" style="margin:4px 0">${esc(n)}</p>`)];
   return `<div class="box"><h2>Quando premi Giorno</h2>${rows.join("")||"<p class='sub'>Nessun morto in base alle richieste confermate.</p>"}<button class="pri big" data-act="dawn" data-siren="1" style="width:100%;margin-top:8px">☀️ Giorno</button></div>`}
-function pendBox(){return (V.pend||[]).length?`<div class="box" style="border-color:#e5484d"><h2>Da confermare</h2>${V.pend.map(e=>`<div class="box" style="margin:8px 0"><b>${esc(e.title)}</b><p class="sub" style="margin:4px 0">${esc(e.text)}</p><div class="row"><select class="po" data-e="${e.id}"><option value="none">Nessun effetto</option><option value="revive">Rianima…</option><option value="kill">Elimina…</option><option value="satana">Muoiono tutti i Satanisti</option></select><select class="pt" data-e="${e.id}"><option value="">— giocatore —</option>${V.rows.map(r=>`<option value="${r.id}">${esc(r.name)}${r.alive?"":" (morto)"}</option>`).join("")}</select><button class="pri" data-pend="${e.id}">Applica</button></div></div>`).join("")}</div>`:""}
+function pendBox(){return (V.pend||[]).length?`<div class="box" style="border-color:#e5484d"><h2>Da confermare</h2>${V.pend.map(e=>`<div class="box" style="margin:8px 0"><b>${esc(e.title)}</b><p class="sub" style="margin:4px 0">${esc(e.text)}</p><div class="row"><select class="po" data-e="${e.id}">${(e.op?[e.op,"none"]:["none","revive","kill"]).map(op=>`<option value="${op}">${({revive:"Rianima",kill:"Elimina",wolf:"Trasforma in Lupo",inherit:"Eredita ruolo",none:"Nessun effetto"})[op]}</option>`).join("")}</select><select class="pt" data-e="${e.id}">${e.target?"":'<option value="">— giocatore —</option>'}${V.rows.filter(x=>!e.target||e.target===x.id).map(r=>`<option value="${r.id}">${esc(r.name)}${r.alive?"":" (morto)"}</option>`).join("")}</select><button class="pri" data-pend="${e.id}">Applica</button></div></div>`).join("")}</div>`:""}
 function stepper(){const ph=V.phase,on=(k)=>({lobby:"lobby",night:"night",day:"day",arringa:"vote",vote:"vote",corvi:"vote"}[ph]===k);
   const st=(k,t,at)=>`<button class="stp ${on(k)?"on":""}" ${at}>${t}</button>`;
   return `<div class="box"><h2>Fase</h2><div class="stepper">${st("night","🌙 Notte",'data-phase="night"')}${st("day","☀️ Giorno",'data-phase="day" data-siren="1"')}${st("vote","🗳 Voto",'data-act="voteopen" data-stage="1"')}</div></div>`}
@@ -128,7 +129,7 @@ function wireGift(){document.querySelectorAll("[data-gfs]").forEach(b=>b.onclick
   const x=document.getElementById("ggx");if(x)x.onclick=()=>{gmGift=null;render()};
   const s=document.getElementById("ggs");if(s)s.onclick=async()=>{s.disabled=true;const r=await api("gift",{to:gmGift.to,gift:gmGift.g,qty:gmGift.q});if(r&&r.error){gmGift.err=r.error;return render()}gmGift=null;render()};
   document.querySelectorAll("[data-rpin]").forEach(b=>b.onclick=()=>{if(confirm("Azzerare il PIN di "+b.dataset.rpin+"? Al prossimo accesso ne sceglierà uno nuovo."))api("resetpin",{name:b.dataset.rpin})});
-  const eg=document.getElementById("egok");if(eg)eg.onclick=()=>{const w=document.getElementById("egw").value,m=document.getElementById("egm").value;if(!w)return alert("Scegli chi ha vinto.");if(confirm("Chiudere la partita e assegnare punti e monete?"))api("endgame",{win:w,mvp:m||null})}}
+  const eg=document.getElementById("egok");if(eg)eg.onclick=()=>{const w=document.getElementById("egw").value,m=document.getElementById("egm").value;if(!w)return alert("Scegli chi ha vinto.");if(confirm("Chiudere la partita e assegnare punti e monete?"))finishGame(w,m||null)}}
 function postBox(){return `<button class="dng pgbtn" id="pgclose">Chiudi la stanza adesso</button>`}
 function endBox(){if(V.post)return postBox();if(V.phase==="lobby")return"";const acc=V.rows.filter(r=>r.acc);
   return `<div class="box"><h2>Fine partita</h2><p class="sub">Scegli chi ha vinto: i giocatori con l'account ricevono punti esperienza e monete.</p><div class="row"><select id="egw"><option value="">Chi ha vinto?</option><option value="buono">Buoni</option><option value="cattivo">Cattivi</option><option value="solitario">Solitari</option><option value="satanista">Satanisti</option><option value="nessuno">Nessuno</option></select><select id="egm"><option value="">Migliore della partita (facoltativo)</option>${acc.map(r=>`<option value="${r.id}">${esc(r.name)}</option>`).join("")}</select><button class="pri" id="egok">Chiudi e assegna</button></div>${V.win?`<p class="sub">Suggerimento: ${esc(V.win)}</p>`:""}</div>`}
@@ -143,7 +144,7 @@ function viewGioco(){let h=dawnBox();const ph=V.phase;
   h+=`<div class="box"><div class="row"><span class="sub" style="flex:1">${ph==="night"?"Notte":"Giorno"} ${V.day+1} · ${V.rows.filter(r=>r.alive).length}/${V.rows.length} vivi</span><button id="gv">${Voice.on?(Voice.micOn?"🎤 In voce · Muta":"🔇 Mic spento · Parla"):"🎤 Entra in stanza"}</button></div></div>`;
   return h}
 let gfil="all";
-function viewGiocatori(){let h="";
+function viewGiocatori(){let h=manageCards();
 const rows=V.rows.filter(r=>gfil==="all"||(gfil==="vivi"?r.alive:!r.alive)),muted=Object.values(V.vs||{}).some(v=>v.m===2);
 h+=`<div class="gfl"><button class="${gfil==="all"?"pri":""}" data-gf="all">Tutti</button><button class="${gfil==="vivi"?"pri":""}" data-gf="vivi">Vivi</button><button class="${gfil==="fant"?"pri":""}" data-gf="fant">Fantasmi</button><span style="flex:1"></span><button class="dng" id="gma">${muted?"🎙 Riattiva tutti":"🔇 Muta tutti"}</button></div>`;
 h+=V.rows.length?`<div class="gplist">`+rows.map(r=>{const R=r.roleId&&BY[r.roleId],inv=(V.voice||[]).includes(r.id),gmu=V.vs&&V.vs[r.id]&&V.vs[r.id].m===2;
@@ -159,7 +160,7 @@ function gmStrip(){const ph=V.phase,v=V.vote,ar=V.arr,lobby=ph==="lobby";
   const b=(t,at,cls)=>`<button class="gsb ${cls||""}" ${at}>${t}</button>`;
   let main;
   if(lobby)main=b("🎴 Distribuisci i ruoli",'data-gdeck="1"',"pri");
-  else if(ph==="night")main=b("☀️ Fai sorgere il giorno",'data-gday="1"',"pri");
+  else if(ph==="night")main=V.poll?.open?b("Voto Lupi · "+V.poll.voted+"/"+V.poll.total,'data-tab="rich"',"pri"):b("☀️ Fai sorgere il giorno",'data-gday="1"',"pri");
   else if(ph==="day")main=b("🗳 Voto",'data-act="voteopen" data-stage="1"',"pri");
   else if(ph==="arringa"){if(ar&&!ar.done){const cur=V.players.find(x=>x.id===ar.cur);main=b("🎤 Prossima arringa"+(cur?" · ora "+esc(cur.name):""),'data-act="arringanext"',"pri")}
     else main=b("👻 Voto finale · prima i Fantasmi",'data-act="voteopen" data-stage="2"',"pri")}
@@ -178,16 +179,29 @@ function gScan(){const cur={};const add=(k,l,label)=>{const a=(l||[]).filter(m=>
   gCnt=cur;gPend=pend;gInit=true}
 function gToast(k,txt){let e=document.getElementById("gtoast");if(!e){e=document.createElement("button");e.id="gtoast";document.body.appendChild(e)}
   e.textContent=txt.length>90?txt.slice(0,90)+"…":txt;e.style.display="block";e.onclick=()=>{e.style.display="none";tab="chat";chatSel=k;render()};clearTimeout(gTT);gTT=setTimeout(()=>{e.style.display="none"},6000)}
+function finishGame(win,mvp){
+  let winners;
+  if(win==="solitario"){
+    const rows=V.rows.filter(x=>x.roleId);
+    const list=rows.map((r,i)=>(i+1)+" · "+r.name+" ("+BY[r.roleId].name+")").join("\n");
+    const selection=prompt("Vittoria speciale. Indica i numeri dei vincitori separati da virgole.\n"+list);
+    if(!selection)return Promise.resolve({error:"annullato"});
+    winners=selection.split(",").map(n=>rows[Number(n.trim())-1]?.id);
+    if(winners.includes(undefined)){alert("Numero non valido.");return Promise.resolve({error:"scelta"});}
+    if(!confirm("Confermi la vittoria di "+rows.filter(r=>winners.includes(r.id)).map(r=>r.name).join(", ")+"?"))return Promise.resolve({error:"annullato"});
+  }
+  return api("endgame",{win,mvp,winners});
+}
 function winBanner(){if(!V.win||V.post||V.phase==="lobby")return"";
   const g=gwv||(/SATANISTI/.test(V.win)?"satanista":/LUPI potrebbero/.test(V.win)?"cattivo":/Nessun Lupo/.test(V.win)?"buono":"");
-  return `<div class="gwin"><b>🏁 ${esc(V.win)}</b>${V.storia?`<div class="row"><select id="gwsel">${[["","Chi ha vinto?"],["buono","Buoni"],["cattivo","Cattivi"],["solitario","Solitari"],["satanista","Satanisti"],["nessuno","Nessuno"]].map(([v,t])=>`<option value="${v}" ${v===g?"selected":""}>${t}</option>`).join("")}</select><button class="pri" id="gwgo">🏆 Annuncia i vincitori</button></div><button data-storia="0">Annulla</button>`:`<button class="pri" data-storia="1">📖 Racconta la storia</button><p class="sub">I giocatori vedranno «Il GM sta per raccontare una storia». Poi annunci i vincitori.</p>`}</div>`}
+  return `<div class="gwin"><b>🏁 ${esc(V.win)}</b>${V.storia?`<div class="row"><select id="gwsel">${[["","Chi ha vinto?"],["buono","Buoni"],["cattivo","Cattivi"],["solitario","Vittoria speciale"],["satanista","Satanisti"],["nessuno","Nessuno"]].map(([v,t])=>`<option value="${v}" ${v===g?"selected":""}>${t}</option>`).join("")}</select><button class="pri" id="gwgo">🏆 Annuncia i vincitori</button></div><button data-storia="0">Annulla</button>`:`<button class="pri" data-storia="1">📖 Racconta la storia</button><p class="sub">I giocatori vedranno «Il GM sta per raccontare una storia». Poi annunci i vincitori.</p>`}</div>`}
 function gSigla(){const id=V.sigla||null;if(id!==lastGSig){gSigX=false;lastGSig=id}let e=document.getElementById("gsig");
   if(id&&!gSigX){if(!e||e.dataset.id!==id){if(e)e.remove();e=document.createElement("div");e.id="gsig";e.dataset.id=id;e.innerHTML=`<div class="gmcard"><h2>🎵 Sigla in corso</h2><div class="yt"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&playsinline=1&rel=0" allow="autoplay; encrypted-media" allowfullscreen title="Sigla"></iframe></div><div class="row"><button id="gsgx">Chiudi</button><button class="dng" data-act="siglaoff">⏹ Ferma per tutti</button></div></div>`;document.body.appendChild(e);
     e.querySelector("#gsgx").onclick=()=>{gSigX=true;e.remove()};e.querySelector("[data-act=siglaoff]").onclick=()=>api("siglaoff",{})}}
   else if(e)e.remove()}
 function gOverlays(){if(tab!=="stanza"||innerWidth>=1000)return"";const r=(V.reqs||[]).find(x=>x.status==="pending"&&!rqSeen.has(x.id));
   return r?`<div class="gmodal"><div class="gmcard"><h2>⚡ Nuova richiesta</h2>${reqCard(r)}<button data-rqx="${r.id}">Più tardi</button></div></div>`:""}
-function dayConfirm(){const pend=(V.reqs||[]).filter(r=>r.status==="pending");
+function dayConfirm(){if(V.poll?.open){tab="rich";render();alert("Chiudi prima la votazione del branco.");return;}const pend=(V.reqs||[]).filter(r=>r.status==="pending");
   if(pend.length&&!confirm(pend.length+(pend.length>1?" richieste sono ancora in attesa":" richiesta è ancora in attesa")+": se passi al giorno adesso non verranno applicate. Vuoi passare al giorno lo stesso?"))return;
   siren();api("dawn",{})}
 function dawnBox(){const d=V.dawnPend||[];if(!d.length)return"";
@@ -239,13 +253,13 @@ function viewRuoli(){
 }
 function viewLog(){return `<div class="box"><h2>Registro</h2>${V.log.map(l=>`<div class="sub">${esc(l)}</div>`).join("")||'<p class="sub">Vuoto.</p>'}</div>`}
 function reqCard(r){return `<div class="box" style="margin:8px 0;${r.status==="pending"?"border-color:#f5c24b":""}">
-   <div class="row"><b>${esc(r.name)}</b> <span class="sub">${esc(r.role)}${r.real!==r.role?" (in realtà "+esc(r.real)+")":""} · Notte ${r.day+1} · ${r.t}</span><span class="pill">${r.status==="pending"?"in attesa":r.status==="approved"?"approvata":"rifiutata"}</span></div>
-   <p style="margin:6px 0">Bersaglio: <b>${esc(r.targetName)}</b>${r.target2name?" e <b>"+esc(r.target2name)+"</b>":""}${r.variant?" · pozione di "+(r.variant==="vita"?"resurrezione":"morte"):""}${r.note?" — "+esc(r.note):""}</p>${r.kind&&r.kind!=="manual"?`<p class="sub" style="margin:4px 0">${{seer:"Veggente: il sistema suggerisce la risposta, tu confermi.",medium:"Medium: il sistema suggerisce la risposta, tu confermi.",protect:"Bodyguard: la protezione vale per questa notte se approvi.",wolfkill:"Lupi: lo sbranamento lo annunci tu quando premi Giorno."}[r.kind]}${r.suggest?" Suggerimento: <b>"+esc(r.suggest)+"</b>":""}</p>`:`<p class="sub" style="margin:4px 0">Effetto non automatico: lo applichi tu.</p>`}
-   ${r.status==="pending"&&r.kind==="power"?`<div class="row" style="margin:6px 0"><span class="sub">Effetto se approvi:</span><select class="eff" data-r="${r.id}">${(r.effs||[]).map(e=>`<option value="${e}" ${e===r.eff?"selected":""}>${esc(EFL[e]||e)}</option>`).join("")}</select></div>`:""}${r.status==="pending"?`<div class="row"><input class="ans" data-r="${r.id}" value="${esc((r.suggest||"").split(" (")[0])}" placeholder="Risposta al giocatore (es. Buono / Cattivo)" style="flex:1"><button class="pri" data-ok="${r.id}">Conferma</button>${r.kind==="manual"?`<button data-ok="${r.id}" data-kill="1" ${r.target?"":"disabled"}>Conferma ed elimina bersaglio</button>`:""}<button class="dng" data-no="${r.id}">Rifiuta</button></div>
+   <div class="row"><b>${esc(r.name)}</b> <span class="sub">${esc(r.role)}${r.real!==r.role?" (in realtà "+esc(r.real)+")":""} · Notte ${r.day+1} · ${r.t}</span><span class="pill">${r.status==="pending"?"in attesa":r.status==="approved"?"approvata":r.status==="replaced"?"sostituita":"rifiutata"}</span></div>
+   <p style="margin:6px 0">Bersaglio: <b>${esc(r.targetName)}</b>${r.target2name?" e <b>"+esc(r.target2name)+"</b>":""}${r.variant?" · "+esc(r.variant):""}${r.note?" — "+esc(r.note):""}</p>${r.kind&&r.kind!=="manual"?`<p class="sub" style="margin:4px 0">${{seer:"Veggente: il sistema suggerisce la risposta, tu confermi.",medium:"Medium: il sistema suggerisce la risposta, tu confermi.",protect:"Bodyguard: la protezione vale per questa notte se approvi.",wolfkill:"Lupi: lo sbranamento lo annunci tu quando premi Giorno."}[r.kind]||"Potere della carta."}${r.suggest?" Suggerimento: <b>"+esc(r.suggest)+"</b>":""}</p>`:`<p class="sub" style="margin:4px 0">Effetto non automatico: lo applichi tu.</p>`}
+   ${r.status==="pending"&&r.kind==="power"&&!r.variant?`<div class="row" style="margin:6px 0"><span class="sub">Effetto se approvi:</span><select class="eff" data-r="${r.id}">${(r.effs||[]).map(e=>`<option value="${e}" ${e===r.eff?"selected":""}>${esc(EFL[e]||e)}</option>`).join("")}</select></div>`:""}${r.status==="pending"?`<div class="row"><input class="ans" data-r="${r.id}" value="${esc((r.suggest||"").split(" (")[0])}" placeholder="Risposta al giocatore (es. Buono / Cattivo)" style="flex:1"><button class="pri" data-ok="${r.id}">Conferma</button>${r.kind==="manual"?`<button data-ok="${r.id}" data-kill="1" ${r.target?"":"disabled"}>Conferma ed elimina bersaglio</button>`:""}<button class="dng" data-no="${r.id}">Rifiuta</button></div>
    <div class="row" style="margin-top:6px"><button data-q="${r.id}" data-a="Buono">Buono</button><button data-q="${r.id}" data-a="Cattivo">Cattivo</button><button data-q="${r.id}" data-a="Sì">Sì</button><button data-q="${r.id}" data-a="No">No</button></div>`:(r.answer?`<p class="sub">Risposta: ${esc(r.answer)}</p>`:"")}</div>`}
 function viewRich(){
-  const L=V.reqs.slice().reverse(),live=V.rows.filter(r=>r.alive);let h=dawnBox();
-  if(V.phase==="night")h+=planBox()+`<div class="box"><div class="row"><select id="kq" style="flex:1"><option value="">Elimina a mano…</option>${live.map(r=>`<option value="${r.id}">${esc(r.name)}</option>`).join("")}</select><button class="dng" id="kb">Elimina</button></div></div>`;
+  const L=V.reqs.slice().reverse(),live=V.rows.filter(r=>r.alive);let h=dawnBox()+pendBox();
+  if(V.phase==="night")h+=packPanel(V.poll,true)+(V.poll?.open?"":planBox())+`<div class="box"><div class="row"><select id="kq" style="flex:1"><option value="">Elimina a mano…</option>${live.map(r=>`<option value="${r.id}">${esc(r.name)}</option>`).join("")}</select><button class="dng" id="kb">Elimina</button></div></div>`;
   return h+(L.length?L.map(reqCard).join(""):'<div class="box"><p class="sub">Nessuna richiesta.</p></div>')}
 const GCI={pub:"💬",off:"☀️",wolves:"🐺",sat:"🔥",ghost:"👻",ghosts:"👻",spec:"👁",dead:"👻"};
 function viewChat(){if(chatSel&&gUnread[chatSel])delete gUnread[chatSel];
@@ -259,7 +273,7 @@ function viewChat(){if(chatSel&&gUnread[chatSel])delete gUnread[chatSel];
   const mm=m=>m.sys?`<div class="gsysm">${esc(m.text)}</div>`:`<div class="gmsg ${m.gm?"gmm":""}"><span class="ma" style="background:${m.gm?"#251a4a;color:#f3c26a":bg(m.from)}">${m.gm?"♛":esc(((m.from||"?").trim()[0]||"?").toUpperCase())}</span><span class="mb"><span class="mn">${esc(m.from)}${m.t?` · ${esc(m.t)}`:""}</span><span class="bub">${esc(m.text)}</span></span></div>`;
   const av=cur.p?gdmAv({name:cur.p.name,color:cur.p.color,photo:cur.p.photo},40):`<span class="gcic">${cur.ic}</span>`;
   return `<div class="gchat full"><div class="gchin"><div class="gdmbar"><button id="gcback" aria-label="Torna alle chat">‹</button>${av}<span class="dmwho"><b>${esc(cur.label)}</b><small>${esc(cur.tag)}</small></span></div>
-   <div class="gmsgs gcmsgs" id="gcm">${cur.msgs.map(mm).join("")||'<p class="sub" style="text-align:center">Nessun messaggio.</p>'}</div>
+   ${cur.id==="wolves"?packPanel(V.poll,true):""}<div class="gmsgs gcmsgs" id="gcm">${cur.msgs.map(mm).join("")||'<p class="sub" style="text-align:center">Nessun messaggio.</p>'}</div>
    ${cur.w?`<div class="gft"><input id="gtx" placeholder="Scrivi${cur.p?" a "+esc(cur.label):" in "+esc(cur.label)} come GM…"><button class="send" id="gsd" aria-label="Invia">➤</button></div>`:'<div class="gft gro">Sola lettura: il GM legge, non scrive qui.</div>'}</div></div>`}
 const GFN={buono:"Buoni",cattivo:"Cattivi",solitario:"Solitari",satanista:"Satanisti",variabile:"Variabili"};
 function gCardsHTML(){const sh=V.cards||[],all=V.allCards||[],rest=all.filter(c=>!sh.some(x=>String(x.id)===String(c.id)));
@@ -318,6 +332,7 @@ function playSnd(name,fallback){try{const AC=window.__AC=window.__AC||new (windo
 function crow(){playSnd("corvo",crowSynth)}
 function siren(){playSnd("sirena",sirenSynth)}
 function wire(){
+  bindPack(V.poll,true);wireCards();
   const kb=$("#kb");if(kb)kb.onclick=()=>{const v=$("#kq").value;if(v)api("alive",{pid:v,alive:false})};
   document.querySelectorAll("[data-pend]").forEach(b=>b.onclick=()=>{const id=b.dataset.pend,o=document.querySelector('.po[data-e="'+id+'"]').value,t=document.querySelector('.pt[data-e="'+id+'"]').value;api("pend",{id,op:o,pid2:t})});
   document.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>{openReq=b.dataset.open;render()});
@@ -336,7 +351,7 @@ function wire(){
   document.querySelectorAll("[data-gnight]").forEach(b=>b.onclick=()=>{crow();api("phase",{phase:"night"})});
   document.querySelectorAll("[data-gday]").forEach(b=>b.onclick=()=>{if(V.phase==="night")dayConfirm();else{siren();api("phase",{phase:"day"})}});
   document.querySelectorAll("[data-phase]").forEach(b=>b.onclick=()=>{if(b.dataset.phase==="day"&&V.phase==="night"){dayConfirm();return}if(b.dataset.siren)siren();api("phase",{phase:b.dataset.phase})});
-  document.querySelectorAll("[data-dok]").forEach(b=>b.onclick=()=>api("dawnok",{i:+b.dataset.dok}));document.querySelectorAll("[data-dno]").forEach(b=>b.onclick=()=>{if(confirm("Non applicare questa "+(b.closest(".dawnr").classList.contains("death")?"morte":"resurrezione")+"?"))api("dawnno",{i:+b.dataset.dno})});
+  document.querySelectorAll("[data-dok]").forEach(b=>b.onclick=()=>api("dawnok",{i:+b.dataset.dok,id:V.dawnPend[b.dataset.dok]?.id}));document.querySelectorAll("[data-dno]").forEach(b=>b.onclick=()=>{if(confirm("Non applicare questa "+(b.closest(".dawnr").classList.contains("death")?"morte":"resurrezione")+"?"))api("dawnno",{i:+b.dataset.dno,id:V.dawnPend[b.dataset.dno]?.id})});
   document.querySelectorAll("[data-alive]").forEach(b=>b.onclick=()=>{const r=V.rows.find(x=>x.id===b.dataset.alive);api("alive",{pid:r.id,alive:!r.alive})});
   document.querySelectorAll("[data-reveal]").forEach(b=>b.onclick=()=>api("reveal",{pid:b.dataset.reveal}));
   document.querySelectorAll("[data-gf]").forEach(b=>b.onclick=()=>{gfil=b.dataset.gf;render()});{const gm_=$("#gma");if(gm_)gm_.onclick=()=>{const on=!Object.values(V.vs||{}).some(v=>v.m===2);const why=on?prompt("Perché muti tutti? (resta visibile ai giocatori)","")||"Silenzio richiesto dal GM":"";api("vmuteall",{on,why})}}

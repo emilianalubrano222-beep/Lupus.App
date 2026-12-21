@@ -1,0 +1,8 @@
+﻿.pack-vote{flex:0 0 auto;max-height:42vh;overflow:auto;background:#24191a;color:#ffe9be;padding:8px 12px;border-block:1px solid #b39258;text-align:center;font:15px/1.35 Georgia,serif;box-sizing:border-box}
+.pack-vote button{color:#fff3db;background:#58252b;border:1px solid #bf9562;border-radius:8px;padding:8px 11px;min-height:40px;font:inherit;overflow-wrap:anywhere;cursor:pointer}
+.pack-vote button[aria-pressed=true]{background:#f9d596;color:#301216;font-weight:bold}
+.pack-vote button:disabled{opacity:1;cursor:default}
+.pack-grid{display:grid;max-height:19vh;overflow:auto;overscroll-behavior:contain;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:5px;margin:6px auto;max-width:680px}
+
+.room .pack-vote{max-height:30vh}
+.pack-vote span{display:inline-block;max-width:45%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;vertical-align:middle}
