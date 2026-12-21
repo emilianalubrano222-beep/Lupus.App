@@ -14,7 +14,8 @@ function reqCard(r){
     (r.priority?'<button data-priority="'+r.priority+'">Controlla la richiesta della Lupa</button>':"")+
     r.warnings.map(x=>message(x,"rwarn")).join("")+
     (r.block?"":message(r.announcement?"Annuncio pubblico · "+r.announcement:"")+
-      message(r.suggest&&!r.checks.length?"Suggerimento · "+r.suggest:"","rsuggest")+fields)+
+      message(r.suggest&&!r.checks.length?"Risposta corretta · "+r.suggest:"","rsuggest")+fields+
+      (fields?'<p class="rwarn" role="alert" data-answer-error hidden></p>':""))+
     '<div class="row">'+(r.block?"":'<button class="pri" data-ok="'+r.id+'">'+(fields?"Conferma e rispondi":"Conferma")+'</button>')+
     '<button class="dng" data-no="'+r.id+'">Rifiuta</button></div>':
     message(r.answer?"Risposta · "+r.answer:"","rsuggest");
@@ -30,7 +31,24 @@ function wireRequests(){
     if(!r||r.status!=="pending")return;
     const fields=[...box.querySelectorAll("[data-answer]")];
     const answers=()=>fields.map(s=>s.value);
-    for(const field of fields)field.onchange=()=>replyDrafts.set(r.id,{context:r.context,values:answers()});
+    const validate=()=>{
+      const wrong=fields.find((el,i)=>{
+        const expected=r.fields[i].expected;
+        return el.value&&expected&&el.value!==expected;
+      });
+      const error=box.querySelector("[data-answer-error]");
+      if(error){
+        error.hidden=!wrong;
+        error.textContent=wrong?"Risposta errata. Seleziona “"+r.fields[Number(wrong.dataset.answer)].expected+"” prima di inviare.":"";
+      }
+      const ok=box.querySelector("[data-ok]");
+      if(ok)ok.disabled=!!wrong||deciding.has(r.id);
+      return !wrong;
+    };
+    for(const field of fields)field.onchange=()=>{
+      replyDrafts.set(r.id,{context:r.context,values:answers()});
+      validate();
+    };
     const priority=box.querySelector("[data-priority]");
     if(priority)priority.onclick=()=>{
       rqSeen.add(r.id);tab="rich";render();
@@ -42,6 +60,7 @@ function wireRequests(){
       btn.onclick=async()=>{
         if(deciding.has(r.id))return;
         const yes=!!btn.dataset.ok;
+        if(yes&&!validate())return;
         const missing=fields.find(f=>!f.value);
         if(yes&&r.checks.length&&!confirm(r.checks.join("\n\n")+"\n\nVuoi rispondere adesso senza attendere? Premi Annulla per aspettare."))return;
         if(yes&&missing){missing.focus();return alert("Seleziona la risposta da comunicare al giocatore.");}
@@ -57,6 +76,7 @@ function wireRequests(){
         }
       };
     }
+    validate();
   });
 }
 

@@ -80,13 +80,18 @@ function review(g,r){
     const first=seen(t),second=seen(other);
     if(first&&second)data.suggest=first===second?"Uguali":"Diversi";
   }else if(reply==="role"&&t){
-    fields.push(field("Ruolo da comunicare",roleNames));
-    if(!protectedByLupa(t))data.suggest=BY[t.roleId]?.name||"";
+    const actual=BY[t.roleId]?.name;
+    const masked=protectedByLupa(t);
+    fields.push(field("Ruolo da comunicare",masked?roleNames.filter(name=>name!==actual):roleNames));
+    if(!masked)data.suggest=actual||"";
+    else warnings.push("Per il Sensitivo scegli un ruolo diverso da quello reale.");
+
   }else if(reply==="yesNo"){
     fields.push(field("Risposta del morto",["Sì","No"]));
   }else if(reply==="pair"&&r.variant==="domanda"){
     for(const p of targets)fields.push(field("Risposta di "+p.name,["Sì","No"]));
   }
+  if(fields.length===1&&data.suggest)fields[0].expected=data.suggest;
   if(id===6&&t)data.announcement=t.name+" vince con la fazione "+cards.faction(t);
   if(id===18&&BY[t?.roleId]?.wolf)warnings.push("Il branco potrà scegliere due vittime. Conferma prima di chiudere la votazione.");
   if(id===10&&!r.note)warnings.push("Il messaggio del Corvo è vuoto.");
@@ -99,14 +104,16 @@ function decide(g,r,b){
   if(info.checks.length&&b.reviewed!==true)throw info.checks.join(" ");
   if(b.context!==undefined&&b.context!==context(info))throw "Le condizioni sono cambiate. Ricontrolla la richiesta.";
   const values=Array.isArray(b.answers)?b.answers:[b.answer];
+  if(info.fields.length&&values.length!==info.fields.length)throw "Completa tutte le risposte richieste.";
   const answers=info.fields.map((f,i)=>{
     if(!f.choices.includes(values[i]))throw "Scegli una risposta valida per "+f.label+".";
+    if(f.expected&&values[i]!==f.expected)throw "Risposta errata. Per questa richiesta la risposta corretta è “"+f.expected+"”.";
     return info.fields.length>1?f.label+": "+values[i]:values[i];
   });
   return info.announcement||answers.join(" · ");
 }
 function context(info){
-  return JSON.stringify([info.suggest,info.checks,info.warnings,info.block,info.announcement]);
+  return JSON.stringify([info.fields.map(f=>f.label),info.suggest,info.checks,info.warnings,info.block,info.announcement]);
 }
 function gmView(g,r){
   const info=review(g,r);

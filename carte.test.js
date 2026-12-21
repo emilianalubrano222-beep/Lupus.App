@@ -84,7 +84,7 @@ async function server(t,...ids){
   const res=await act(i,j,b);assert.ok(res.ok,res.error);
   const rid=env.G.reqs.at(-1).id;
   const fields=env.viewFor({gm:true}).reqs.find(x=>x.id===rid).fields;
-  const r=await gm("req",{rid,decision:"approve",answers:fields.map(f=>f.choices[0])});assert.ok(r.ok,r.error);return rid;
+  const r=await gm("req",{rid,decision:"approve",answers:fields.map(f=>f.expected||f.choices[0])});assert.ok(r.ok,r.error);return rid;
  }
  return {...env,gm,post,approve,act};
 }
@@ -442,7 +442,7 @@ test("HTTP: invio, approvazione e messaggio per tutti i poteri individuali",asyn
    const sent=await act(0,d.targets?1:undefined,body);
    assert.ok(sent.ok,role.name+" "+sent.error);
    const item=viewFor({gm:true}).reqs[0];
-   const response=await gm("req",{rid:item.id,decision:"approve",answers:item.fields.map(f=>f.choices[0]),context:item.context});
+   const response=await gm("req",{rid:item.id,decision:"approve",answers:item.fields.map(f=>f.expected||f.choices[0]),context:item.context});
    assert.ok(response.ok,role.name+" "+response.error);
    assert.equal(G.chat.gm.p0.length,1,role.name);
    assert.match(G.chat.gm.p0[0].text,/approvata/);
@@ -460,4 +460,34 @@ test("Quando premi Giorno: descrizioni, risposte e bersagli visibili solo al GM"
  assert.match(html,/P1 e P2/);assert.match(html,/Uguali/);
  assert.equal(viewFor({token:"t1"}).plan,undefined);
  await approve(3);assert.match(render(viewFor({gm:true}).plan,G.players),/Annullato da Morfeo/);
+});
+
+test("Risposte formalmente valide ma errate non raggiungono il giocatore",async t=>{
+ const {G,gm,act}=await server(t,33,50,8,45,31,23,9);
+ G.players[6].alive=false;
+ for(const [who,to,extra,bad,good] of [
+   [0,1,{},"Cattivo","Buono"],
+   [2,1,{target2:"p3"},"Uguali","Diversi"],
+   [4,1,{},"Contadino","Mascherato"],
+   [5,6,{},"Cattivo","Buono"]
+ ]){
+   const {id:rid}=await act(who,to,extra);
+   const answer=value=>gm("req",{rid,decision:"approve",answers:[value]});
+   assert.match((await answer(bad)).error,/Risposta errata/);
+   assert.equal(G.reqs.at(-1).status,"pending");
+   assert.equal(G.chat.gm["p"+who]?.length||0,0);
+   assert.ok((await answer(good)).ok);
+   assert.equal(G.chat.gm["p"+who].length,1);
+ }
+});
+test("La Lupa impone la visione invertita ed esclude il ruolo reale dal menu del Sensitivo",async t=>{
+ const {act,approve,viewFor,gm}=await server(t,48,33,31);
+ await approve(0,0);
+ const vision=(await act(1,0)).id,role=(await act(2,0)).id;
+ const send=(rid,answer)=>gm("req",{rid,answer,decision:"approve"});
+ assert.match((await send(vision,"Cattivo")).error,/Risposta errata/);
+ assert.ok((await send(vision,"Buono")).ok);
+ assert.ok(!viewFor({gm:true}).reqs.at(-1).fields[0].choices.includes("Lupa"));
+ assert.ok((await send(role,"Lupa")).error);
+ assert.ok((await send(role,"Contadino")).ok);
 });
