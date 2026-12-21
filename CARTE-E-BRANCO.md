@@ -8,7 +8,8 @@ Questa guida descrive la versione del branch docs/analisi-carte. I due PDF e Lup
 2. Ogni Lupo può indicare fino a un numero di persone diverse pari alle vittime consentite. Con una scelta, selezionare un altro nome sposta il voto. Premere di nuovo un nome selezionato toglie la preferenza. La lista scorre e comprende solo vivi esterni al branco.
 3. Il GM apre **Voto Lupi** dalla stanza, **Richieste** oppure la chat Lupi. Solo il GM può modificare il limite. Ridurlo azzera le preferenze per evitare tagli arbitrari.
 4. Approva eventuali bonus prima della chiusura. **Chiudi votazione** conferma i più votati. La chiusura è bloccata finché non ci sono abbastanza bersagli votati e un risultato univoco. Con due vittime, 4, 3, 3 blocca il sondaggio, mentre 4, 4, 3 seleziona i primi due.
-5. Il risultato rimane segreto al villaggio. Il GM può approvare la protezione del Bodyguard anche dopo la chiusura del voto, prima dell’alba. Verifica le protezioni nel piano notturno, preme **Giorno** e conferma le morti da annunciare a voce. Un bersaglio protetto non viene sostituito dal successivo. Non si può passare al giorno con il sondaggio aperto.
+5. Prima dell’alba il GM può scegliere **Riapri votazione** in Richieste o nella chat Lupi. Le preferenze restano modificabili. Il risultato precedente viene annullato e il GM deve chiudere di nuovo il voto.
+6. Il risultato rimane segreto al villaggio. Il GM può approvare la protezione del Bodyguard anche dopo la chiusura del voto, prima dell’alba. Verifica le protezioni nel piano notturno, preme **Giorno** e conferma le morti da annunciare a voce. Un bersaglio protetto non viene sostituito dal successivo. Non si può passare al giorno con il sondaggio aperto.
 
 [Vista Lupo](bozze/voto-lupi.png) · [Vista GM](bozze/voto-gm.png)
 

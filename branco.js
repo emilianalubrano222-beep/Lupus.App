@@ -36,7 +36,18 @@ function view(g,me,gm=false){
 }
 function act(g,me,b,gm=false){
   const v=view(g,me,gm);
-  if(!v||b.day!==g.day||b.deal!==g.dealId||v.closed)throw "Votazione non disponibile.";
+  if(!v||b.day!==g.day||b.deal!==g.dealId)throw "Votazione non disponibile.";
+  if(v.closed){
+    if(!gm||b.op!=="reopen")throw "Votazione già chiusa.";
+    if(b.version!==v.version||b.n!==v.n)throw "Risultato cambiato. Aggiorna il pannello.";
+    const poll=g.poll;
+    poll.closed=false;
+    delete poll.result;
+    delete poll.snapshot;
+    delete poll.medusa;
+    poll.version++;
+    return;
+  }
   if(b.op==="open"&&!gm&&!v.open){
     if(!v.rows.length)throw "Nessun bersaglio disponibile.";
     g.poll={day:g.day,votes:{},version:1};return;

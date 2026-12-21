@@ -269,3 +269,27 @@ test("Raddoppio a voto iniziato: due bersagli obbligatori, parità interna ammes
  assert.match(html(),/data-pack="close"/);
  close(g);assert.deepEqual(pack.attacks(g).map(r=>r.target),["p2","p3"]);
 });
+
+test("Solo il GM riapre nella stessa notte, conserva i voti e annulla lo sbrano precedente",async t=>{
+ const {gm,G,post,nightPlan,viewFor}=await server(t,45,45,9,9,18);
+ const panel=vm.runInNewContext(fs.readFileSync("public/branco.js","utf8")+"\npackPanel",{esc:String});
+ const view=()=>viewFor({gm:true}).poll;
+ pack.act(G,G.players[0],cmd("open"));vote(G,0,2);vote(G,1,2);
+ close(G);
+ const reopen={...view(),op:"reopen"};
+ assert.match(panel(view(),true),/Riapri votazione/);
+ assert.doesNotMatch(panel(view()),/Riapri votazione/);
+ assert.ok((await post("pack",{...reopen,token:"t0"})).error);
+ assert.equal(nightPlan().deaths[0].id,"p2");
+ assert.ok((await gm("pack",reopen)).ok);
+ assert.equal(view().rows[0].count,2);
+ assert.equal(nightPlan().deaths.length,0);
+ assert.ok((await gm("dawn")).error);
+ vote(G,0,3);assert.ok((await gm("pack",{...view(),op:"close"})).error);
+ vote(G,1,3);assert.ok((await gm("pack",{...view(),op:"close"})).ok);
+ assert.equal(nightPlan().deaths[0].id,"p3");
+ assert.ok((await gm("pack",reopen)).error);
+ const latest={...view(),op:"reopen"};
+ assert.ok((await gm("dawn")).ok);
+ assert.ok((await gm("pack",latest)).error);
+});

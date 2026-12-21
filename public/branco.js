@@ -5,7 +5,8 @@ function packPanel(v,gm=false){
   if(!v.open&&!v.closed)return wrap(gm?"Branco · votazione non ancora aperta":
     '<button data-pack="open">Attiva votazione</button>');
   const names=v.winners.map(id=>v.rows.find(r=>r.id===id)?.name).filter(Boolean);
-  if(v.closed)return wrap("Votazione chiusa · "+esc(names.join(", ")||"Nessuna vittima")+" · Esito all’alba");
+  if(v.closed)return wrap("Votazione chiusa · "+esc(names.join(", ")||"Nessuna vittima")+" · Esito all’alba"+
+    (gm?' <button data-pack="reopen">Riapri votazione</button>':""));
   let h='<strong>Branco · '+v.voted+'/'+v.total+' votanti</strong> · fino a '+v.n+' '+(v.n===1?'scelta':'scelte');
   if(gm)h+=' <button data-pack="limit">Modifica limite</button>';
   h+='<div class="pack-grid" data-night="'+v.deal+'-'+v.day+'">';
@@ -33,6 +34,7 @@ function bindPack(v,gm=false){
       b.limit=Number(prompt("Quante vittime sono consentite? Riducendo il limite si vota di nuovo.",v.n));
       if(!b.limit)return;
     }
+    if(op==="reopen"&&!confirm("Riaprire la votazione? I voti restano modificabili. Dovrai confermare di nuovo il risultato prima dell’alba."))return;
     if(op==="close"&&!confirm("Chiudere la votazione? Bersagli: "+
       (v.winners.map(id=>v.rows.find(r=>r.id===id)?.name).join(", ")||"nessuno")+
       ". Protezioni e immunità saranno applicate all’alba."))return;
