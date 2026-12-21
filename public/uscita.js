@@ -24,22 +24,24 @@ if (window === window.top) {
   }
   window.addEventListener("popstate", event => {
     if (leaving || event.state?.[key] !== "base") return;
-    arm();
     if (!dialog.open) dialog.showModal();
   });
   const [cancel, exit] = dialog.querySelectorAll("button");
-  cancel.onclick = () => dialog.close();
+  cancel.onclick = () => {
+    dialog.close();
+    arm();
+  };
+  dialog.addEventListener("cancel", () => arm());
   exit.onclick = () => {
     dialog.close();
     leaving = true;
-    if (history.state?.previous) history.go(-2);
+    if (history.state?.previous) history.back();
     else location.replace("about:blank");
     // Una navigazione bloccata dal browser non deve disattivare gli avvisi.
     setTimeout(() => { leaving = false; }, 1500);
   };
   window.addEventListener("pageshow", () => {
     leaving = false;
-    arm();
   });
   // Per la X della scheda e il ricaricamento il testo è deciso dal browser.
   window.addEventListener("beforeunload", event => {
@@ -47,5 +49,11 @@ if (window === window.top) {
     event.preventDefault();
     event.returnValue = true;
   });
-  arm();
+  // I browser mobili possono saltare gli stati inseriti senza un gesto reale.
+  function onInteraction(event) {
+    if (event.isTrusted && !dialog.open && !leaving) arm();
+  }
+  for (const type of ["click", "touchend", "keydown"]) {
+    window.addEventListener(type, onInteraction, {capture:true, passive:true});
+  }
 }
