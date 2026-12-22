@@ -27,12 +27,22 @@ Chi usa un potere non può scegliere se stesso in nessuna delle due posizioni. L
 
 ## Come rispondere alle richieste
 
+- Se un giocatore sostituisce una richiesta, la versione precedente scompare sia dal suo elenco sia da quello del GM.
+- Quando il gioco può determinare la risposta, il pannello del GM segnala le scelte errate e indica quale selezionare. Anche il server verifica la risposta prima di inviarla. In caso di errore la richiesta resta in attesa e il giocatore non riceve alcun messaggio.
+- Se la Lupa inverte una visione Buono/Cattivo, il gioco richiede la risposta invertita. Per il Sensitivo il menu esclude il ruolo reale del bersaglio e il GM sceglie quale altro ruolo comunicare.
 - Le azioni dirette richiedono un clic su **Conferma** o **Rifiuta**. L’approvazione registra l’azione, mentre il piano della notte tiene conto delle difese e delle immunità.
 - Veggente, Distorto, Medium, Mitomane e Zingara hanno il menu Buono/Cattivo. Per il Colibrì scegli Uguali/Diversi, per il Sensitivo il ruolo, per il Necromante Sì/No. Per la domanda dell’Alchimista scegli una risposta per ciascun interrogato. Atena produce un annuncio pubblico sulla fazione.
 - Quando la Lupa può ancora alterare una visione, apri prima la sua eventuale richiesta. Se decidi di anticipare la risposta, conferma l’avviso. Un cambiamento delle condizioni invalida la scelta precedente. Le informazioni già comunicate richiedono una correzione manuale in chat.
 - Il giocatore riceve l’esito nella chat privata del GM e, se connesso, in un avviso temporaneo. I suggerimenti e i controlli del GM restano privati.
 
 [Conferma semplice](bozze/conferma-potere.png) · [Avviso Lupa](bozze/avviso-lupa.png) · [Risposta alla Veggente](bozze/risposta-veggente.png)
+
+## Riepilogo della notte
+
+Prima di passare al giorno, consulta **Quando premi Giorno**. Il riepilogo è visibile solo al GM.
+
+- **Poteri confermati** mostra per ogni azione chi l’ha usata, la descrizione del potere e gli eventuali bersagli, variante, messaggio e risposta. Lo sbrano compare sotto **Branco**. Le azioni bloccate o annullate da Morfeo restano visibili con l’indicazione del blocco.
+- Apri **Carte degli altri giocatori** per consultare i ruoli di chi non compare tra le azioni confermate. Per i reclutati trovi un avviso che il potere originale è disattivato.
 
 ## Cosa resta al GM
 
